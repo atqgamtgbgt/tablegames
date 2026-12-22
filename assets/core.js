@@ -5235,8 +5235,8 @@ const COACH_FACTORY = () => {
     chess: { hang: 'chess.routine', missed: 'chess.value', threat: 'chess.tac-fork', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.calc',
       deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
     go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.kyuba' },
-    shogi: { hang: 'shogi.routine', missed: 'shogi.routine', threat: 'shogi.routine', allowmate: 'shogi.uke', missedmate: 'shogi.check', deep: 'shogi.calc',
-      deepmiss: 'shogi.tesuji', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
+    shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.uke', missedmate: 'shogi.check', deep: 'shogi.calc',
+      deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
   };
   const withLinks = (game, rv) => {
     for (const l of rv.lines) if (!l.link && LESSON_LINK[game]?.[l.kind]) l.link = `#/${game}/${LESSON_LINK[game][l.kind]}`;
@@ -16248,6 +16248,7 @@ const NS_LESSON = (() => {
         lesson: this.lesson,
         mount: this.mount,
         alive,
+        isSolved: () => self.solvedThisStep,
         title(t) { if (!alive()) return; self.titleEl.textContent = t; self.titleEl.style.display = ''; },
         prompt(html) { if (!alive()) return; self.promptEl.innerHTML = html; self.promptEl.style.display = ''; },
         say(html, kind) {
@@ -16973,18 +16974,22 @@ const NS_LESSON = (() => {
 
   // ── 「どう指すか」の問題形式 ───────────────────────────────
 
-  /** 危ない自分の駒を全部タップする（相手の狙いを読む訓練） */
+  /**
+   * 危ない自分の駒を全部タップする（相手の狙いを読む訓練）。
+   * take: true なら反対に、取ると得をする相手の駒を全部タップする（浮いた駒を見つける訓練）
+   */
   STEPS.danger = (ctx) => {
     const s = ctx.step;
     const game = ctx.lesson.game;
     const { board, opts, shape } = boardSpec(ctx, s);
     const cctx = game === 'chess' ? opts : shape;
     const position = game === 'chess' ? s.board : s.state.board;
-    const side = game === 'chess' ? (s.side || 'w') : s.state.turn;
+    const me = game === 'chess' ? (s.side || 'w') : s.state.turn;
+    const side = !s.take ? me : game === 'chess' ? (me === 'w' ? 'b' : 'w') : S.opponent(me);   // タップする駒の持ち主
 
     const answer = K.hanging(game, position, side, cctx).map((h) => h.sq);
-    ctx.prompt(s.prompt ||
-      'いま<strong>取られると損をする自分の駒</strong>を、全部タップしてください。');
+    ctx.prompt(s.prompt || (s.take ? '<strong>取ると得をする相手の駒</strong>を、全部タップしてください。'
+      : 'いま<strong>取られると損をする自分の駒</strong>を、全部タップしてください。'));
     board.setPosition(position, s.marks || {});
 
     if (!answer.length) { ctx.solved('この局面では、取られる駒はありません。'); return; }
@@ -16993,18 +16998,25 @@ const NS_LESSON = (() => {
     // 見つけた危ない駒にだけ印を付ける。大丈夫な駒に「正解」と同じ〇を付けると、間違えたのに合っていたように見える
     const marks = () => {
       const m = { ...(s.marks || {}) };
-      for (const sq of picked) if (answer.includes(sq)) m[sq] = 'ng';
+      for (const sq of picked) if (answer.includes(sq)) m[sq] = s.take ? 'ok' : 'ng';
       return m;
+    };
+    /** 取っても得にならない相手の駒：届かないのか、取り返されて損なのかを伝える */
+    const notFree = (sq) => {
+      const name = game === 'chess' ? C.PIECE_JA[C.kindOf(position[sq])] : S.PIECE_JA[S.kindOf(position[sq])];
+      const can = K.realAttackers(game, position, sq, me, cctx);
+      return can.length ? `<b>その${name}は、取っても得になりません</b>守っている駒があるので、${can[0].name}で取っても取り返されます。`
+        : `<b>その${name}には届きません</b>自分の駒の利きを、1枚ずつたどってみてください。`;
     };
     const mine = (sq) => !!position[sq] && (game === 'chess' ? C.colorOf(position[sq]) : S.colorOf(position[sq])) === side;
     board.onPick = (sq) => {
-      // 答えは自分の駒だけ。相手の駒や空きマスに触れても、ミスには数えない
+      // 答えは片方の駒だけ。もう片方の駒や空きマスに触れても、ミスには数えない
       if (picked.has(sq) || !mine(sq)) return;
       picked.add(sq);
       board.setMarks(marks());
       if (!answer.includes(sq)) {
         ctx.miss();
-        ctx.say('<b>その駒は大丈夫です</b>相手のどの駒がどこまで届くかを、1枚ずつたどってみてください。', 'ng');
+        ctx.say(s.take ? notFree(sq) : '<b>その駒は大丈夫です</b>相手のどの駒がどこまで届くかを、1枚ずつたどってみてください。', 'ng');
         return;
       }
       sfx.place(game);
@@ -17013,9 +17025,11 @@ const NS_LESSON = (() => {
         board.onPick = null;
         // 守りのない駒と、守っていても安い駒に狙われている駒では、危ない理由がちがう
         const detail = K.hanging(game, position, side, cctx)
-          .map((h) => (h.defended
-            ? `${h.name}（守りはありますが、${h.by.name}の方が安い駒です。取り合うと${h.loss}点の損）`
-            : `${h.name}（守りがなく、${h.by.name}にタダで取られます）`)).join('、');
+          .map((h) => (s.take
+            ? (h.defended ? `${h.name}（守りはありますが、安い${h.by.name}で取れます）` : `${h.name}（守りがなく、${h.by.name}でタダで取れます）`)
+            : h.defended
+              ? `${h.name}（守りはありますが、${h.by.name}の方が安い駒です。取り合うと${h.loss}点の損）`
+              : `${h.name}（守りがなく、${h.by.name}にタダで取られます）`)).join('、');
         ctx.solved(`<b>全部見つかりました</b>${detail}。${s.why || ''}`);
       } else ctx.say(`あと ${answer.length - hit.length} 枚あります。`);
     };
@@ -17023,9 +17037,9 @@ const NS_LESSON = (() => {
       label: '答えを見る', variant: 'ghost', onClick: () => {
         ctx.miss();
         const m = { ...(s.marks || {}) };
-        for (const sq of answer) m[sq] = 'ng';
+        for (const sq of answer) m[sq] = s.take ? 'ok' : 'ng';
         board.setMarks(m); board.onPick = null;
-        ctx.solved('<b>ここが危ない駒です</b>');
+        ctx.solved(s.take ? '<b>ここが、取ると得をする駒です</b>' : '<b>ここが危ない駒です</b>');
       },
     }]);
   };
@@ -17072,6 +17086,27 @@ const NS_LESSON = (() => {
 
     const same = (a, b) => !!a && !!b && a.to === b.to && (a.from || null) === (b.from || null) && (a.drop || null) === (b.drop || null);
     const accept = (move) => (s.answers ? s.answers.some((a) => same(a, move)) : null);
+
+    /**
+     * 続きのある問題（将棋）。正解のあと、相手の応手を盤に出してから、次の1手を出題する。
+     * 「両取りをかける → 相手が片方を逃がす → 残った駒を取る」のように、得が形になるところまで指せる。
+     * s.follow = { reply: 相手の手, say: 応手の説明, prompt, answers, hint, why, …（bestmove と同じ） }
+     */
+    const goOn = (next, focused) => {
+      const f = s.follow, r = f.reply;
+      ctx.actions([]);
+      ctx.say(`<b>その手です</b>${f.lead || ''}`, 'ok');
+      setTimeout(() => {
+        if (!ctx.alive() || ctx.isSolved()) return;   // 待っている間に「次へ」で飛ばした・画面を離れた
+        const { follow, marks, note, ...rest } = s;
+        ctx.mount.innerHTML = '';
+        STEPS.bestmove({ ...ctx, step: { ...rest, ...f, state: S.applyMove(next, r, shape), marks: { ...(r.from ? { [r.from]: 'last' } : {}), [r.to]: 'last' }, follow: f.follow } });
+        // キーボードで指している人が、そのまま続けられるように、新しい盤を選んだ状態にする
+        if (focused && document.activeElement === document.body) ctx.mount.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
+        sfx.place('shogi');
+        ctx.say(f.say, 'ok');
+      }, 1300);
+    };
 
     const commit = (move, after, nextState) => {
       const mate = game === 'chess'
@@ -17122,8 +17157,10 @@ const NS_LESSON = (() => {
       before[move.to] ? sfx.capture(game) : sfx.place(game);
 
       if (good) {
+        const focused = ctx.mount.contains(document.activeElement);
         board.onPick = null;
         if (handHost) renderHand(handHost, nextState?.hands?.[side] || {}, { label: 'あなたの持ち駒', order: S.HAND_ORDER });
+        if (s.follow && explicit && nextState) return goOn(nextState, focused);
         // 詰み・詰みへの手で正解したときは、駒の損得の講評（「取られる場所です」など）を出さない
         const okText = mate && !(explicit && s.why) ? (game === 'chess' ? 'チェックメイトです。' : '詰みです。')
           : mateNext ? '相手がどう受けても、次の手で詰みます。駒の損得より詰みが先です。'
@@ -17135,6 +17172,7 @@ const NS_LESSON = (() => {
       const l = review.lines[0];
       const stalemate = game === 'chess'
         && C.gameStatus(after, foe, cctx) === 'stalemate';
+      const taken = move.drop && !s.deep && review.level === 'ok' ? K.hanging(game, after, side, cctx).find((h) => h.sq === move.to) : null;
       if (repeated) {
         ctx.say('<b>実戦で指した手と同じです</b>'
           + `${l && review.level !== 'ok' ? `${l.what}<br><span class="note">${l.why || ''}</span>`
@@ -17144,9 +17182,13 @@ const NS_LESSON = (() => {
       } else if (stalemate) {
         ctx.say('<b>ステイルメイトです</b>相手は動ける手がないのに、チェックされていません。これでは引き分けです。'
           + `${s.hint ? `<br>${s.hint}` : ''}`, 'ng');
+      } else if (taken) {
+        // 打つ手は講評の対象にならないので、「打った駒がすぐ取られる」ことだけは、ここで伝える
+        const jp = (q) => `${q[0]}${'一二三四五六七八九'[Number(q[1]) - 1]}`;
+        ctx.say(`<b>打った${taken.name}が、${jp(taken.by.from)}の${taken.by.name}に取られてしまいます</b>${s.hint || ''}`, 'ng');
       } else if (review.level === 'ok') {
         // 危険ではないが、この問題で狙ってほしい手ではない（s.wrong があればその説明を優先）
-        ctx.say(s.wrong ? `<b>${s.wrong}</b>` : `<b>その手も悪くありません</b>ただ、ここで見つけてほしいのは別の手です。`
+        ctx.say(s.wrong ? `<b>${s.wrong}</b>` : `${s.soft || '<b>その手も悪くありません</b>ただ、ここで見つけてほしいのは別の手です。'}`
           + `${s.hint ? `<br>${s.hint}` : ''}`, 'ng');
       } else {
         ctx.say(`<b>${review.level === 'blunder' ? 'それは危ない手です' : 'おしい'}</b>`
