@@ -13,7 +13,7 @@ jobs:
           node-version: '22'
       - run: node tests/smoke.mjs
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # ubuntu-latest (26.04) is not supported by the pinned Playwright version
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
