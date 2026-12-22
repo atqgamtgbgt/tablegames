@@ -1,15 +1,16 @@
 /* 盤戯のオフラインキャッシュ。GitHub Pagesのサブパスでも動く。 */
-const CACHE = 'bangi-assets-v4';
+const CACHE = 'bangi-assets-v5';
 const precache = [
-  './', './index.html', './assets/style.css?v=4',
-  './assets/core.js?v=4', './assets/curriculum.js?v=4', './assets/app.js?v=4',
+  './', './index.html', './assets/style.css?v=5',
+  './assets/core.js?v=5', './assets/curriculum.js?v=5', './assets/app.js?v=5',
   './manifest.webmanifest', './assets/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(precache))
+      // ブラウザの一時キャッシュに残った古いファイルを取り込まないよう、必ずサーバーから取り直す
+      .then((cache) => cache.addAll(precache.map((path) => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });

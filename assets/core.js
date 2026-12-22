@@ -248,6 +248,548 @@ const CHESS_FACTORY = () => {
     return false;
   }
 
+  // ── 強い読み（8×8で、両方にキングが1つずついる盤だけ） ─────────────────
+  // 上の盤（{ e4: 'P' }）は分かりやすいが読みには遅いので、配列の盤に写して「指す・戻す」で読む。
+  // 反復深化 ＋ 置換表 ＋ 取り合いの読み ＋ 駒の働き・玉の安全・ポーンの形の評価。
+  // 「とてもつよい」「さいきょう」の相手と、コーチの読みで使う。小さな盤やポーンだけの盤は、下の従来の読みのまま。
+  const deep = (() => {
+    const MATE = 30000, INF = 32000, MAXPLY = 60;
+    const VAL = [0, 100, 320, 330, 500, 950, 20000];                    // 取り合いの計算用
+    const MGV = [0, 88, 325, 338, 480, 985, 0], EGV = [0, 112, 300, 325, 530, 960, 0];
+    const PHASE = [0, 0, 1, 1, 2, 4, 0];
+    const KIND = 'PNBRQK';                                              // 1〜6。黒は +8
+    const DN = [31, 33, 18, 14, -31, -33, -18, -14], DK = [1, -1, 16, -16, 17, 15, -17, -15];
+    const DB = [17, 15, -17, -15], DR = [1, -1, 16, -16];
+    const sqi = (s) => s.charCodeAt(0) - 97 + (s.charCodeAt(1) - 49) * 16;
+    const sqn = (i) => String.fromCharCode(97 + (i & 7)) + ((i >> 4) + 1);
+
+    // 駒の種類 × マスの点（pm：駒が多いとき、pe：終盤）。白から見た段で決め、黒は上下を入れ替える
+    const pm = new Int16Array(2048), pe = new Int16Array(2048);
+    const PR_M = [0, 0, 3, 9, 17, 30, 62, 0], PR_E = [0, 4, 9, 20, 42, 80, 130, 0];
+    const K_BACK = [22, 34, 18, -8, -8, -4, 36, 24];
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const cf = Math.min(f, 7 - f), c = cf + Math.min(r, 7 - r);       // c：中央に近いほど大きい（0〜6）
+      const center = cf === 3 ? [0, -14, 6, 22, 20, 8, 0, 0][r] : cf === 2 ? [0, 0, 2, 7, 6, 2, 0, 0][r] : [0, 5, 0, -4, -2, 0, 0, 0][r];
+      const m = [0, PR_M[r] + center, 9 * c - 34 + (r >= 3 && r <= 5 ? 9 : 0) - (r === 0 ? 10 : 0),
+        5 * c - 12 - (r === 0 ? 12 : 0) + (r === 1 && cf === 1 ? 12 : 0),
+        (r === 6 ? 20 : 0) + (r === 0 && cf >= 2 ? 6 : 0), 2 * c - 6 - (r >= 2 && r <= 4 ? 3 : 0),
+        r === 0 ? K_BACK[f] : r === 1 ? -12 - 6 * cf : -34 - 9 * r - 5 * cf];
+      const e = [0, PR_E[r], 6 * c - 22, 4 * c - 10, r === 6 ? 14 : 2, 5 * c - 14, 11 * c - 34];
+      for (let k = 1; k <= 6; k++) {
+        const w = k * 128 + r * 16 + f, b = (k + 8) * 128 + (7 - r) * 16 + f;
+        pm[w] = pm[b] = MGV[k] + m[k];
+        pe[w] = pe[b] = EGV[k] + e[k];
+      }
+    }
+    // 局面の番号（置換表と千日手の判定に使う乱数）
+    let seed = 20261222;
+    const rnd32 = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+    const ZL = Int32Array.from({ length: 2048 }, rnd32), ZH = Int32Array.from({ length: 2048 }, rnd32);
+    const CL = Int32Array.from({ length: 16 }, rnd32), CH = Int32Array.from({ length: 16 }, rnd32);
+    const EL = Int32Array.from({ length: 128 }, rnd32), EH = Int32Array.from({ length: 128 }, rnd32);
+    const SL = rnd32(), SH = rnd32();
+    // キャスリング権のうち、そのマスの駒が動いた・取られたら残るもの
+    const CR = new Uint8Array(128).fill(15);
+    CR[4] = 12; CR[0] = 13; CR[7] = 14; CR[116] = 3; CR[112] = 7; CR[119] = 11;
+
+    const bd = new Int8Array(128);
+    let stm = 0, cas = 0, ep = -1, hl = 0, hh = 0, sm = 0, se = 0, ph = 0, half = 0, kw = 0, kb = 0, sp = 0;
+    const uM = new Int32Array(1200), uC = new Int8Array(1200), uCas = new Int8Array(1200), uEp = new Int16Array(1200),
+      uL = new Int32Array(1200), uH = new Int32Array(1200), uSm = new Int32Array(1200), uSe = new Int32Array(1200), uPh = new Int16Array(1200), uHalf = new Int16Array(1200);
+
+    // 置換表（最初に使うときに作る）
+    const TB = 18, TN = 1 << TB;
+    let tK = null, tM = null, tS = null, tD = null, tF = null;
+    const history = new Int32Array(2048), killA = new Int32Array(MAXPLY + 8), killB = new Int32Array(MAXPLY + 8);
+    const mv = new Int32Array((MAXPLY + 8) * 256), ms = new Int32Array((MAXPLY + 8) * 256);
+    // 読み筋：pvT[ply*PW + i] に、その深さからの最善手順を残す
+    const PW = MAXPLY + 4, pvT = new Int32Array(PW * PW), pvN = new Int16Array(PW);
+    const keepPV = (ply, m) => { const a = ply * PW, b = a + PW, n = Math.min(pvN[ply + 1], PW - 2); pvT[a] = m; for (let i = 0; i < n; i++) pvT[a + 1 + i] = pvT[b + i]; pvN[ply] = n + 1; };
+    let nodes = 0, stopAt = 0, stopped = false;
+
+    const put = (s, p) => { bd[s] = p; const i = p * 128 + s; hl ^= ZL[i]; hh ^= ZH[i]; const v = p > 8 ? -1 : 1; sm += v * pm[i]; se += v * pe[i]; ph += PHASE[p & 7]; };
+    const take = (s) => { const p = bd[s]; bd[s] = 0; const i = p * 128 + s; hl ^= ZL[i]; hh ^= ZH[i]; const v = p > 8 ? -1 : 1; sm -= v * pm[i]; se -= v * pe[i]; ph -= PHASE[p & 7]; return p; };
+
+    /** マス s に by 側（0 白・8 黒）の利きがあるか */
+    function attacked(s, by) {
+      const a = by ? 15 : -15, b = by ? 17 : -17, pw = 1 + by;
+      if (!((s + a) & 0x88) && bd[s + a] === pw) return true;
+      if (!((s + b) & 0x88) && bd[s + b] === pw) return true;
+      for (let i = 0; i < 8; i++) { const t = s + DN[i]; if (!(t & 0x88) && bd[t] === 2 + by) return true; }
+      for (let i = 0; i < 8; i++) {
+        const d = DK[i], q = i < 4 ? 4 : 3;
+        let t = s + d;
+        if (!(t & 0x88) && bd[t] === 6 + by) return true;
+        while (!(t & 0x88)) { const p = bd[t]; if (p) { if (p === q + by || p === 5 + by) return true; break; } t += d; }
+      }
+      return false;
+    }
+    const checked = () => (stm ? attacked(kb, 0) : attacked(kw, 8));
+
+    // 手：from | to<<7 | 昇格<<14 | 種類<<17（1 アンパッサン・2 キャスリング・3 ポーン2マス）
+    function make(m) {
+      const f = m & 127, t = (m >> 7) & 127, pr = (m >> 14) & 7, fl = (m >> 17) & 3;
+      uM[sp] = m; uCas[sp] = cas; uEp[sp] = ep; uL[sp] = hl; uH[sp] = hh; uSm[sp] = sm; uSe[sp] = se; uPh[sp] = ph; uHalf[sp] = half;
+      const p = take(f);
+      let c = 0;
+      if (fl === 1) c = take(stm ? t + 16 : t - 16); else if (bd[t]) c = take(t);
+      uC[sp++] = c;
+      put(t, pr ? pr + stm : p);
+      if (fl === 2) { if (t > f) put(f + 1, take(f + 3)); else put(f - 1, take(f - 4)); }
+      if ((p & 7) === 6) { if (stm) kb = t; else kw = t; }
+      if (ep >= 0) { hl ^= EL[ep]; hh ^= EH[ep]; ep = -1; }
+      if (fl === 3) {
+        // 取れるポーンが横にいるときだけ記録する（同じ局面を同じ番号にするため）
+        const foe = 9 - stm;
+        if ((!((t + 1) & 0x88) && bd[t + 1] === foe) || (!((t - 1) & 0x88) && bd[t - 1] === foe)) { ep = (f + t) >> 1; hl ^= EL[ep]; hh ^= EH[ep]; }
+      }
+      const nc = cas & CR[f] & CR[t];
+      if (nc !== cas) { hl ^= CL[cas] ^ CL[nc]; hh ^= CH[cas] ^ CH[nc]; cas = nc; }
+      half = c || (p & 7) === 1 ? 0 : half + 1;
+      stm ^= 8; hl ^= SL; hh ^= SH;
+    }
+    function unmake() {
+      const m = uM[--sp], f = m & 127, t = (m >> 7) & 127, pr = (m >> 14) & 7, fl = (m >> 17) & 3, c = uC[sp];
+      stm ^= 8;
+      const p = pr ? 1 + stm : bd[t];
+      bd[t] = 0; bd[f] = p;
+      if (c) bd[fl === 1 ? (stm ? t + 16 : t - 16) : t] = c;
+      if (fl === 2) { if (t > f) { bd[f + 3] = bd[f + 1]; bd[f + 1] = 0; } else { bd[f - 4] = bd[f - 1]; bd[f - 1] = 0; } }
+      if ((p & 7) === 6) { if (stm) kb = f; else kw = f; }
+      cas = uCas[sp]; ep = uEp[sp]; hl = uL[sp]; hh = uH[sp]; sm = uSm[sp]; se = uSe[sp]; ph = uPh[sp]; half = uHalf[sp];
+    }
+    const makeNull = () => { uM[sp] = 0; uEp[sp] = ep; uL[sp] = hl; uH[sp] = hh; uHalf[sp] = half; sp++; if (ep >= 0) { hl ^= EL[ep]; hh ^= EH[ep]; ep = -1; } half = 0; stm ^= 8; hl ^= SL; hh ^= SH; };
+    const unmakeNull = () => { sp--; ep = uEp[sp]; hl = uL[sp]; hh = uH[sp]; half = uHalf[sp]; stm ^= 8; };
+
+    /** 手を作る（自分のキングが取られる手も含む）。caps なら取る手と昇格だけ。返り値は手の数 */
+    function gen(ply, caps) {
+      const base = ply * 256;
+      let n = base;
+      const me = stm, foe = 8 - me;
+      const up = me ? -16 : 16, home = me ? 6 : 1, last = me ? 0 : 7;
+      const own = (p) => p && (p & 8) === me;
+      for (let r = 0; r < 128; r += 16) for (let s = r; s < r + 8; s++) {
+        const p = bd[s];
+        if (!p || (p & 8) !== me) continue;
+        const k = p & 7;
+        if (k === 1) {
+          for (let d = -1; d <= 1; d += 2) {
+            const t = s + up + d;
+            if (t & 0x88) continue;
+            if (bd[t] && (bd[t] & 8) === foe) { if (t >> 4 === last) { mv[n++] = s | t << 7 | 5 << 14; mv[n++] = s | t << 7 | 2 << 14; } else mv[n++] = s | t << 7; }
+            else if (t === ep) mv[n++] = s | t << 7 | 1 << 17;
+          }
+          const t = s + up;
+          if (!(t & 0x88) && !bd[t]) {
+            if (t >> 4 === last) { mv[n++] = s | t << 7 | 5 << 14; if (!caps) mv[n++] = s | t << 7 | 2 << 14; }
+            else if (!caps) { mv[n++] = s | t << 7; if (s >> 4 === home && !bd[t + up]) mv[n++] = s | (t + up) << 7 | 3 << 17; }
+          }
+          continue;
+        }
+        if (k === 2 || k === 6) {
+          const D = k === 2 ? DN : DK;
+          for (let i = 0; i < 8; i++) { const t = s + D[i]; if (t & 0x88) continue; const q = bd[t]; if (q ? !own(q) : !caps) mv[n++] = s | t << 7; }
+          if (k === 6 && !caps && cas) {
+            const q = me ? cas >> 2 : cas;
+            if ((q & 1) && !bd[s + 1] && !bd[s + 2] && !attacked(s, foe) && !attacked(s + 1, foe)) mv[n++] = s | (s + 2) << 7 | 2 << 17;
+            if ((q & 2) && !bd[s - 1] && !bd[s - 2] && !bd[s - 3] && !attacked(s, foe) && !attacked(s - 1, foe)) mv[n++] = s | (s - 2) << 7 | 2 << 17;
+          }
+          continue;
+        }
+        const from = k === 4 ? 0 : k === 3 ? 4 : 0, to = k === 4 ? 4 : 8;
+        for (let i = from; i < to; i++) {
+          const d = DK[i];
+          for (let t = s + d; !(t & 0x88); t += d) { const q = bd[t]; if (!q) { if (!caps) mv[n++] = s | t << 7; continue; } if (!own(q)) mv[n++] = s | t << 7; break; }
+        }
+      }
+      return n - base;
+    }
+
+    /** t での取り合いの損得（先に取る側から見た点）。安い駒から順に取り、損なら途中でやめる */
+    const seeV = new Int32Array(40), seeS = new Int16Array(40), seeP = new Int8Array(40);
+    function lva(t, by) {
+      const a = by ? 15 : -15, b = by ? 17 : -17;
+      if (!((t + a) & 0x88) && bd[t + a] === 1 + by) return t + a;
+      if (!((t + b) & 0x88) && bd[t + b] === 1 + by) return t + b;
+      for (let i = 0; i < 8; i++) { const s = t + DN[i]; if (!(s & 0x88) && bd[s] === 2 + by) return s; }
+      let rk = -1, qn = -1;
+      for (let i = 4; i < 8; i++) { let s = t + DK[i]; while (!(s & 0x88)) { const p = bd[s]; if (p) { if (p === 3 + by) return s; if (p === 5 + by) qn = s; break; } s += DK[i]; } }
+      for (let i = 0; i < 4; i++) { let s = t + DK[i]; while (!(s & 0x88)) { const p = bd[s]; if (p) { if (p === 4 + by) rk = s; else if (p === 5 + by) qn = s; break; } s += DK[i]; } }
+      if (rk >= 0) return rk;
+      if (qn >= 0) return qn;
+      for (let i = 0; i < 8; i++) { const s = t + DK[i]; if (!(s & 0x88) && bd[s] === 6 + by) return s; }
+      return -1;
+    }
+    function see(f, t) {
+      let n = 0, by = bd[f] & 8, onT = VAL[bd[f] & 7], s = f;
+      seeV[0] = VAL[bd[t] & 7];
+      for (;;) {
+        seeS[n] = s; seeP[n] = bd[s]; bd[s] = 0; n++;                    // 取った駒を盤から外し、後ろの利きを通す
+        by ^= 8;
+        s = lva(t, by);
+        if (s < 0 || n > 30) break;
+        if ((bd[s] & 7) === 6) { const q = bd[s]; bd[s] = 0; const back = lva(t, by ^ 8) >= 0; bd[s] = q; if (back) break; }   // キングは守られた駒を取れない
+        seeV[n] = onT - seeV[n - 1]; onT = VAL[bd[s] & 7];
+      }
+      for (let i = n - 1; i >= 0; i--) bd[seeS[i]] = seeP[i];
+      for (let i = n - 1; i > 0; i--) seeV[i - 1] = -Math.max(-seeV[i - 1], seeV[i]);
+      return seeV[0];
+    }
+
+    // ── 評価（手番側から見た点。ポーン1枚＝100） ──
+    const wF = new Int8Array(10), bF = new Int8Array(10), wMin = new Int8Array(10), bMax = new Int8Array(10);
+    const dist = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
+    const PASS_M = [0, 2, 4, 9, 20, 38, 60, 0], PASS_E = [0, 8, 13, 26, 48, 82, 125, 0], ATT = [0, 0, 50, 75, 88, 94, 97, 99, 100];
+    function evaluate() {
+      let m = sm, e = se;
+      wF.fill(0); bF.fill(0); wMin.fill(8); bMax.fill(-1);
+      let wb = 0, bb = 0, np = 0;
+      for (let r = 16; r < 112; r += 16) for (let s = r; s < r + 8; s++) {
+        const p = bd[s];
+        if (p === 1) { const f = (s & 7) + 1; wF[f]++; if ((s >> 4) < wMin[f]) wMin[f] = s >> 4; np++; }
+        else if (p === 9) { const f = (s & 7) + 1; bF[f]++; if ((s >> 4) > bMax[f]) bMax[f] = s >> 4; np++; }
+      }
+      let wa = 0, wn = 0, ba = 0, bn = 0;                                // 相手キングのまわりへの利き
+      for (let r = 0; r < 128; r += 16) for (let s = r; s < r + 8; s++) {
+        const p = bd[s];
+        if (!p) continue;
+        const k = p & 7, blk = p > 8, v = blk ? -1 : 1, f = (s & 7) + 1, rk = s >> 4;
+        if (k === 1) {
+          const F = blk ? bF : wF;
+          if (F[f] > 1) { m -= v * 6; e -= v * 11; }
+          if (!F[f - 1] && !F[f + 1]) { m -= v * 11; e -= v * 13; }
+          const passed = blk ? wMin[f - 1] >= rk && wMin[f] >= rk && wMin[f + 1] >= rk : bMax[f - 1] <= rk && bMax[f] <= rk && bMax[f + 1] <= rk;
+          if (passed) {
+            const q = blk ? 7 - rk : rk;
+            m += v * PASS_M[q];
+            const stop = blk ? s - 16 : s + 16, mk = blk ? kb : kw, fk = blk ? kw : kb;
+            e += v * (PASS_E[q] + (q >= 3 ? (dist(fk, stop) * 5 - dist(mk, stop) * 2) * (q - 2) : 0) - (bd[stop] ? PASS_E[q] >> 2 : 0));
+          }
+          continue;
+        }
+        if (k === 6) continue;
+        const ek = blk ? kw : kb, ekf = ek & 7, ekr = ek >> 4;
+        let mob = 0, hit = 0;
+        if (k === 2) {
+          for (let i = 0; i < 8; i++) { const t = s + DN[i]; if (t & 0x88) continue; const q = bd[t]; if (!q || (q > 8) !== blk) mob++; if (Math.abs((t & 7) - ekf) <= 1 && Math.abs((t >> 4) - ekr) <= 1) hit++; }
+          m += v * 4 * (mob - 4); e += v * 4 * (mob - 4);
+          if (hit) { if (blk) { ba += 20 * hit; bn++; } else { wa += 20 * hit; wn++; } }
+          continue;
+        }
+        const from = k === 3 ? 4 : 0, to = k === 4 ? 4 : 8;
+        for (let i = from; i < to; i++) {
+          const d = DK[i];
+          for (let t = s + d; !(t & 0x88); t += d) {
+            const q = bd[t];
+            if (Math.abs((t & 7) - ekf) <= 1 && Math.abs((t >> 4) - ekr) <= 1) hit++;
+            if (!q) { mob++; continue; }
+            if ((q > 8) !== blk) mob++;
+            break;
+          }
+        }
+        if (k === 3) { if (blk) bb++; else wb++; m += v * 4 * (mob - 6); e += v * 5 * (mob - 6); }
+        else if (k === 4) {
+          m += v * 2 * (mob - 7); e += v * 4 * (mob - 7);
+          const own = blk ? bF[f] : wF[f], opp = blk ? wF[f] : bF[f];
+          if (!own) { m += v * (opp ? 10 : 24); e += v * 8; }
+        } else { m += v * (mob - 13); e += v * 2 * (mob - 13); }
+        if (hit) { const w = (k === 3 ? 20 : k === 4 ? 32 : 52) * Math.min(hit, 4); if (blk) { ba += w; bn++; } else { wa += w; wn++; } }
+      }
+      if (wb >= 2) { m += 28; e += 42; }
+      if (bb >= 2) { m -= 28; e -= 42; }
+      m += (wa * ATT[Math.min(8, wn)] - ba * ATT[Math.min(8, bn)]) / 100;
+      // キングの前のポーンの壁
+      for (let side = 0; side < 2; side++) {
+        const ks = side ? kb : kw, f = ks & 7, r = side ? 7 - (ks >> 4) : ks >> 4;
+        if (r > 1) continue;
+        let sh = 0;
+        for (let d = -1; d <= 1; d++) {
+          const g = f + d;
+          if (g < 0 || g > 7) continue;
+          const a = side ? bd[(6 << 4) + g] === 9 : bd[16 + g] === 1, b = side ? bd[(5 << 4) + g] === 9 : bd[32 + g] === 1;
+          sh += a ? 11 : b ? 6 : -9;
+          if (!(side ? bF : wF)[g + 1] && !(side ? wF : bF)[g + 1]) sh -= 10;
+        }
+        m += side ? -sh : sh;
+      }
+      const w = Math.min(24, ph);
+      let v = (m * w + e * (24 - w)) / 24;
+      // 終盤：勝っている側は、相手のキングを端へ追い、自分のキングを近づける
+      if (ph <= 8) {
+        const adv = se, a = Math.abs(adv);
+        if (a > 250 && np <= 4) {
+          const lose = adv > 0 ? kb : kw, win = adv > 0 ? kw : kb;
+          const cd = Math.max(3 - (lose & 7), (lose & 7) - 4) + Math.max(3 - (lose >> 4), (lose >> 4) - 4);
+          const kd = Math.abs((lose & 7) - (win & 7)) + Math.abs((lose >> 4) - (win >> 4));
+          const push = cd * 12 + (14 - kd) * 5;
+          v += adv > 0 ? push : -push;
+        }
+        // ポーンがなく、駒の差が小さいと勝ちきれない
+        if (!np && a < 420) v /= 5;
+        else if (ph <= 2 && (v > 0 ? wF : bF).every((x) => !x) && a < 420) v /= 5;
+      }
+      return (stm ? -v : v) + 10 | 0;
+    }
+
+    /** 引き分けの形：50手・同じ局面のくり返し・駒が足りない */
+    function drawn() {
+      if (half >= 100) return true;
+      for (let i = sp - 4, stop = Math.max(0, sp - half); i >= stop; i -= 2) if (uL[i] === hl && uH[i] === hh) return true;
+      if (ph <= 1) { for (let r = 16; r < 112; r += 16) for (let s = r; s < r + 8; s++) if ((bd[s] & 7) === 1) return false; return true; }
+      return false;
+    }
+    const TIMEUP = {};
+    const tick = () => { if ((++nodes & 1023) === 0 && Date.now() > stopAt) { stopped = true; throw TIMEUP; } };
+
+    /** 取り合いが落ち着くまで読む。王手されているときは全部の逃げ方を読む */
+    function quiet(a, b, ply, qd) {
+      tick();
+      pvN[ply] = 0;
+      if (ply >= MAXPLY) return evaluate();
+      const chk = qd < 4 && checked();
+      let best = -INF;
+      if (!chk) {
+        best = evaluate();
+        if (best >= b) return best;
+        if (best > a) a = best;
+      } else if (drawn()) return 0;
+      const base = ply * 256, n = gen(ply, !chk), foe = 8 - stm, stand = best;
+      for (let i = 0; i < n; i++) {
+        const m = mv[base + i], c = bd[(m >> 7) & 127] & 7;
+        ms[base + i] = c ? 100000 + VAL[c] * 16 - VAL[bd[m & 127] & 7] : ((m >> 14) & 7) === 5 ? 90000 : history[(bd[m & 127] << 7) + ((m >> 7) & 127)] >> 4;
+      }
+      let legal = 0;
+      for (let i = 0; i < n; i++) {
+        let j = i;
+        for (let k = i + 1; k < n; k++) if (ms[base + k] > ms[base + j]) j = k;
+        const m = mv[base + j]; mv[base + j] = mv[base + i]; ms[base + j] = ms[base + i]; mv[base + i] = m;
+        if (!chk) {
+          const f = m & 127, t = (m >> 7) & 127, c = bd[t] & 7;
+          if (!((m >> 14) & 7)) {
+            if (stand + VAL[c || 1] + 180 < a) continue;                 // 取っても届かない
+            if (c && VAL[bd[f] & 7] > VAL[c] && see(f, t) < 0) continue; // 損な取り合い
+          }
+        }
+        make(m);
+        if (stm ? attacked(kw, 8) : attacked(kb, 0)) { unmake(); continue; }
+        legal++;
+        const v = -quiet(-b, -a, ply + 1, qd + 1);
+        unmake();
+        if (v > best) { best = v; if (v > a) { a = v; keepPV(ply, m); if (v >= b) break; } }
+      }
+      if (chk && !legal) return -MATE + ply;
+      return best;
+    }
+
+    /** 手番側に、キングとポーン以外の駒があるか（終盤は「動かないほうが得」なことがあるので、パスの読みを使わない） */
+    function hasPiece() {
+      for (let r = 0; r < 128; r += 16) for (let s = r; s < r + 8; s++) { const p = bd[s]; if (p && (p & 8) === stm && (p & 7) > 1 && (p & 7) < 6) return true; }
+      return false;
+    }
+    const LMR = new Int8Array(64 * 64);
+    for (let d = 1; d < 64; d++) for (let i = 1; i < 64; i++) LMR[d * 64 + i] = Math.max(0, Math.round(0.4 + Math.log(d) * Math.log(i) / 2.3));
+
+    function search(a, b, depth, ply, canNull) {
+      pvN[ply] = 0;
+      if (drawn()) return 0;
+      const chk = checked();
+      if (chk) depth++;
+      if (depth <= 0) return quiet(a, b, ply, 0);
+      tick();
+      if (ply >= MAXPLY) return evaluate();
+      a = Math.max(a, -MATE + ply); b = Math.min(b, MATE - ply - 1);
+      if (a >= b) return a;
+      const pv = b - a > 1;
+      const ti = (hl ^ hl >>> 15) & (TN - 1);
+      let tm = 0;
+      if (tK[ti] === hh) {
+        tm = tM[ti];
+        if (!pv && tD[ti] >= depth) {
+          let v = tS[ti];
+          if (v > MATE - 200) v -= ply; else if (v < -MATE + 200) v += ply;
+          const f = tF[ti];
+          if (f === 1 || (f === 2 && v >= b) || (f === 3 && v <= a)) return v;
+        }
+      }
+      let sv = 0;
+      if (!chk && !pv) {
+        sv = evaluate();
+        if (depth <= 3 && sv - 110 * depth >= b && Math.abs(b) < MATE - 200) return sv;                           // 十分に良い
+        if (canNull && depth >= 3 && sv >= b && hasPiece()) {                                                           // 1手パスしても良いなら読まない
+          makeNull();
+          const v = -search(-b, -b + 1, depth - 3 - (depth >> 2), ply + 1, false);
+          unmakeNull();
+          if (v >= b) return v > MATE - 200 ? b : v;
+        }
+      }
+      if (!tm && depth >= 5) depth--;
+      const base = ply * 256, n = gen(ply, false);
+      for (let i = 0; i < n; i++) {
+        const m = mv[base + i], f = m & 127, t = (m >> 7) & 127, c = bd[t] & 7;
+        ms[base + i] = m === tm ? 1e9
+          : c ? (VAL[bd[f] & 7] > VAL[c] && see(f, t) < 0 ? -2e6 : 1e7) + VAL[c] * 16 - VAL[bd[f] & 7]
+            : ((m >> 14) & 7) === 5 ? 9e6 : (m >> 17 & 3) === 1 ? 1e7 : m === killA[ply] ? 8e6 : m === killB[ply] ? 7e6 : history[(bd[f] << 7) + t];
+      }
+      let best = -INF, bm = 0, legal = 0, flag = 3;
+      const fut = !chk && !pv && depth <= 3 && sv + 90 + 120 * depth <= a;
+      for (let i = 0; i < n; i++) {
+        let j = i;
+        for (let k = i + 1; k < n; k++) if (ms[base + k] > ms[base + j]) j = k;
+        const m = mv[base + j], o = ms[base + j]; mv[base + j] = mv[base + i]; ms[base + j] = ms[base + i]; mv[base + i] = m; ms[base + i] = o;
+        const f = m & 127, t = (m >> 7) & 127, tact = bd[t] !== 0 || (m >> 14) !== 0, piece = bd[f];
+        make(m);
+        if (stm ? attacked(kw, 8) : attacked(kb, 0)) { unmake(); continue; }
+        legal++;
+        const gives = (depth <= 3 || legal > 3) && checked();
+        if (fut && legal > 1 && !tact && !gives) { unmake(); if (best < sv) best = Math.max(best, a); continue; }
+        let v;
+        if (legal === 1) v = -search(-b, -a, depth - 1, ply + 1, true);
+        else {
+          let r = 0;
+          if (depth >= 3 && !tact && !chk && !gives) {
+            r = LMR[Math.min(63, depth) * 64 + Math.min(63, legal)];
+            if (pv && r) r--;
+            if (o > 6000 && r) r--;
+            r = Math.min(r, depth - 2);
+          } else if (o < 0 && tact && depth >= 3 && !gives) r = 1;
+          v = -search(-a - 1, -a, depth - 1 - r, ply + 1, true);
+          if (v > a && r) v = -search(-a - 1, -a, depth - 1, ply + 1, true);
+          if (v > a && v < b) v = -search(-b, -a, depth - 1, ply + 1, true);
+        }
+        unmake();
+        if (v > best) {
+          best = v; bm = m;
+          if (v > a) {
+            a = v; flag = 1; keepPV(ply, m);
+            if (v >= b) {
+              flag = 2;
+              if (!tact) {
+                if (killA[ply] !== m) { killB[ply] = killA[ply]; killA[ply] = m; }
+                const h = (piece << 7) + t;
+                history[h] += depth * depth;
+                if (history[h] > 1e6) for (let q = 0; q < 2048; q++) history[q] >>= 1;
+                for (let q = 0; q < i; q++) { const x = mv[base + q]; if (!(bd[(x >> 7) & 127] || x >> 14)) history[(bd[x & 127] << 7) + ((x >> 7) & 127)] -= depth * depth >> 1; }
+              }
+              break;
+            }
+          }
+        }
+      }
+      if (!legal) return chk ? -MATE + ply : 0;
+      tK[ti] = hh; tM[ti] = bm; tD[ti] = Math.min(120, depth); tF[ti] = flag;
+      tS[ti] = best > MATE - 200 ? best + ply : best < -MATE + 200 ? best - ply : best;
+      return best;
+    }
+
+    /** この読みが使える盤か（8×8・キングが1つずつ・1段目と8段目にポーンがない） */
+    function usable(board, opts = {}) {
+      if ((opts.w ?? 8) !== 8 || (opts.h ?? 8) !== 8 || opts.noPawnDouble) return false;
+      let w = 0, b = 0;
+      for (const [s, p] of Object.entries(board)) {
+        if (p === 'K') w++; else if (p === 'k') b++;
+        else if ((p === 'P' || p === 'p') && (s[1] === '1' || s[1] === '8')) return false;
+      }
+      return w === 1 && b === 1;
+    }
+    function load(board, color, opts = {}) {
+      bd.fill(0); hl = hh = sm = se = ph = 0; sp = 0; half = Math.min(99, opts.quiet || 0);
+      for (const [s, p] of Object.entries(board)) {
+        const k = KIND.indexOf(p.toUpperCase()) + 1, i = sqi(s);
+        put(i, k + (p === p.toUpperCase() ? 0 : 8));
+        if (p === 'K') kw = i; else if (p === 'k') kb = i;
+      }
+      const c = opts.castle || {};
+      cas = (c.w?.k && bd[4] === 6 && bd[7] === 4 ? 1 : 0) | (c.w?.q && bd[4] === 6 && bd[0] === 4 ? 2 : 0)
+        | (c.b?.k && bd[116] === 14 && bd[119] === 12 ? 4 : 0) | (c.b?.q && bd[116] === 14 && bd[112] === 12 ? 8 : 0);
+      stm = color === 'w' ? 0 : 8;
+      ep = -1;
+      if (opts.ep) {
+        const e = sqi(opts.ep), t = stm ? e + 16 : e - 16;                // 直前に2マス進んだポーンのいるマス
+        if ((!((t + 1) & 0x88) && bd[t + 1] === 1 + stm) || (!((t - 1) & 0x88) && bd[t - 1] === 1 + stm)) ep = e;
+      }
+      hl ^= CL[cas]; hh ^= CH[cas];
+      if (ep >= 0) { hl ^= EL[ep]; hh ^= EH[ep]; }
+      if (stm) { hl ^= SL; hh ^= SH; }
+    }
+    const out = (m) => {
+      const pr = (m >> 14) & 7;
+      return { from: sqn(m & 127), to: sqn((m >> 7) & 127), ...(pr && pr !== 5 ? { promo: KIND[pr - 1] } : {}) };
+    };
+
+    /**
+     * いちばん良い手を探す。
+     * o: { timeMs（持ち時間）, depth（読む深さの上限）, jitter（この点数差までなら、手をランダムに変える）,
+     *      only（この手だけを読む。[{ from, to, promo }]）, past（これまでの局面 [{ pos, turn, castle, ep }]。千日手を避ける） }
+     * 返り値 { move, score（手番側から見た点。ポーン1枚＝100。詰みは ±30000 前後）, depth, nodes, pv }
+     */
+    function think(board, color, opts = {}, o = {}) {
+      if (!tK) { tK = new Int32Array(TN); tM = new Int32Array(TN); tS = new Int16Array(TN); tD = new Int8Array(TN); tF = new Uint8Array(TN); }
+      const past = [];
+      for (const q of o.past || []) { load(q.pos, q.turn, { castle: q.castle, ep: q.ep }); past.push([hl, hh]); }
+      load(board, color, opts);
+      // これまでの局面を、読みの記録の前に並べておく（同じ局面に戻る手を引き分けとみなす）
+      if (past.length) { const h0 = hl, h1 = hh; for (const [x, y] of past) { uL[sp] = x; uH[sp] = y; sp++; } hl = h0; hh = h1; half = Math.max(half, past.length); }
+      history.fill(0); killA.fill(0); killB.fill(0);
+      nodes = 0; stopped = false;
+      const t0 = Date.now();
+      stopAt = t0 + (o.timeMs ?? 900);
+      const n = gen(0, false), roots = [];
+      for (let i = 0; i < n; i++) {
+        const m = mv[i];
+        make(m);
+        const bad = stm ? attacked(kw, 8) : attacked(kb, 0);
+        unmake();
+        if (bad) continue;
+        if (o.only) { const q = out(m); if (!o.only.some((x) => x.from === q.from && x.to === q.to && (x.promo || 'Q') === (q.promo || 'Q'))) continue; }
+        roots.push({ m, s: -INF, extra: o.jitter ? Math.random() * o.jitter : 0, k: bd[(m >> 7) & 127] ? VAL[bd[(m >> 7) & 127] & 7] : 0 });
+      }
+      if (!roots.length) return null;
+      roots.sort((x, y) => y.k - x.k);
+      let best = roots[0], score = 0, done = 0, line = [roots[0].m], seen = 0, more = false;   // seen：いまの深さで読み終えた手の数
+      const maxD = Math.min(o.depth || 40, 40);
+      try {
+        for (let d = 1; d <= maxD; d++) {
+          let a = -INF, bi = null;
+          const was = score;
+          seen = 0;
+          for (const r of roots) {
+            make(r.m);
+            let v;
+            try {
+              // extra（ゆらぎ）は、読みの窓の方をずらして足す
+              if (bi === null) v = -search(-INF, INF, d - 1, 1, true) + r.extra;
+              else {
+                const w = Math.floor(a - r.extra);
+                v = -search(-w - 1, -w, d - 1, 1, true) + r.extra;
+                if (v > a) v = -search(-INF, -w, d - 1, 1, true) + r.extra;
+              }
+            } finally { if (!stopped) unmake(); }
+            r.s = v; seen++;
+            // 途中で時間切れになっても、最初に読んだ手より良い手が見つかっていれば採る
+            if (bi === null || v > a) { a = v; bi = r; best = r; score = v - r.extra; line = [r.m, ...pvT.subarray(PW, PW + pvN[1])]; }
+            // 前の深さでいちばん良かった手が、深く読むと悪くなった：ほかの手とくらべる時間を、1回だけ足す
+            if (seen === 1 && d > 1 && !more && roots.length > 1 && score < was - 60) { more = true; stopAt += (o.timeMs ?? 900) * 0.6; }
+          }
+          done = d;
+          // 次の深さは、いま良い手から順に読む
+          roots.sort((x, y) => (x === best ? -1 : y === best ? 1 : y.s - x.s));
+          if (Math.abs(score) > MATE - 200 && d >= MATE - Math.abs(score)) break;   // 詰みまで読み切った
+          if (roots.length === 1 && !o.only && d >= 4) break;
+          if (Date.now() - t0 > (o.timeMs ?? 900) * 0.55) break;                     // 次の深さは読み切れない見込み
+        }
+      } catch (e) {
+        if (e !== TIMEUP) throw e;
+        // 時間切れ：読み終えた手が全部詰まされる手でも、まだ読んでいない手が残っていれば、そちらを選ぶ（「もう詰む」と言い切らない）
+        if (score < -MATE + 200) {
+          const r = roots.slice(seen).find((x) => x.s === -INF || x.s > -MATE + 200);
+          if (r) { best = r; score = r.s === -INF ? 0 : r.s - r.extra; line = [r.m]; }
+        }
+      }
+      return { move: out(best.m), score: Math.round(score), depth: done, nodes, ms: Date.now() - t0, pv: line.slice(0, 12).map(out) };
+    }
+    return { think, usable, MATE };
+  })();
+
   /**
    * 素朴な評価付き先読み。レッスン内の対局相手用（弱く、しかし馬鹿すぎない）。
    * 画面が固まらないよう、浅い読みから順に深くし、持ち時間（timeMs）を過ぎたら
@@ -325,6 +867,22 @@ const CHESS_FACTORY = () => {
     return result;
   }
 
+  /**
+   * 相手の強さに合わせた1手。depth は「ふつう」の読みの深さ。
+   * つよいまでは上の素朴な読み。とてもつよい・さいきょうは強い読み（使えない盤では、素朴な読みを深くする）。
+   * o: { past（これまでの局面。千日手を避ける）, quiet（駒を取らず、ポーンも動かさずに進んだ手数） }
+   */
+  const POWER = { expert: { timeMs: 300, depth: 2, jitter: 50 }, max: { timeMs: 1500, jitter: 10 } };
+  function pickLevel(board, color, opts = {}, level = 'normal', depth = 2, o = {}) {
+    const pw = POWER[level];
+    if (pw && deep.usable(board, opts)) {
+      const r = deep.think(board, color, { ...opts, quiet: o.quiet || 0 }, { ...pw, past: o.past || [] });
+      if (r) return r.move;
+    }
+    const d = { easy: 1, normal: depth, hard: depth + 1, expert: depth + 2, max: depth + 3 }[level] || depth;
+    return pickMove(board, color, opts, d, pw ? 1800 : 900);
+  }
+
   const START_POSITION = (() => {
     const b = {};
     const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
@@ -386,7 +944,7 @@ const CHESS_FACTORY = () => {
     return reps.length > 0 && reps.every((r) => findMateIn1(applyMove(board, r.from, r.to, inner), color, inner).length > 0);
   }
 
-  return { findForcedMate, stillMating, FILES, RANKS, PIECE_JA, PIECE_VALUE, sq, idx, onBoard, colorOf, kindOf, squaresOf, pseudoMoves, attacks, findKing, isAttacked, inCheck, applyMove, legalMoves, castleMoves, nextRights, allLegalMoves, gameStatus, findMateIn1, captureMoves, solitaireSolvable, pickMove, insufficientMaterial, START_POSITION };
+  return { findForcedMate, stillMating, FILES, RANKS, PIECE_JA, PIECE_VALUE, sq, idx, onBoard, colorOf, kindOf, squaresOf, pseudoMoves, attacks, findKing, isAttacked, inCheck, applyMove, legalMoves, castleMoves, nextRights, allLegalMoves, gameStatus, findMateIn1, captureMoves, solitaireSolvable, pickMove, pickLevel, deep, insufficientMaterial, START_POSITION };
 };
 const NS_CHESS = CHESS_FACTORY();
 
@@ -644,6 +1202,582 @@ const SHOGI_FACTORY = () => {
     return `${f}${jp}${PIECE_JA[kindOf(piece)]}${promo}`;
   }
 
+  // ── 強い読み ──────────────────────────────────────────
+  // 上の盤（{ 55: 'P' }）は分かりやすいが読みには遅いので、配列の盤に写して「指す・戻す」で読む。
+  // 反復深化 ＋ 置換表 ＋ 取り合いの読み ＋ 玉の安全度・金銀と玉の距離の評価。盤の大きさは shape に合わせる（9×9・5×5・3×4）。
+  // 「とてもつよい」「さいきょう」の相手と、コーチの読みで使う。
+  const deep = (() => {
+    const MATE = 30000, INF = 32000, MAXPLY = 60, SZ = 154, WALL = 99;
+    const NAME = 'PLNSGBRK';                                     // 1〜8。成り駒は +8、後手の駒は負の数
+    const D = [-11, -12, -10, -1, 1, 10, 12, 11];                // 先手から見て 上・右上・左上・右・左・右下・左下・下（逆向きは 7−i）
+    const bits = (...a) => a.reduce((x, i) => x | 1 << i, 0);
+    const STEP = new Uint8Array(16), RAY = new Uint8Array(16);
+    STEP[1] = bits(0); STEP[4] = bits(0, 1, 2, 5, 6); STEP[8] = 255;
+    for (const k of [5, 9, 10, 11, 12]) STEP[k] = bits(0, 1, 2, 3, 4, 7);
+    STEP[14] = bits(0, 3, 4, 7); STEP[15] = bits(1, 2, 5, 6);
+    RAY[2] = bits(0); RAY[6] = RAY[14] = bits(1, 2, 5, 6); RAY[7] = RAY[15] = bits(0, 3, 4, 7);
+    //              歩   香   桂   銀   金   角   飛   玉    と   成香 成桂 成銀  -   馬    竜
+    const VB = [0, 100, 290, 330, 480, 540, 820, 960, 15000, 540, 520, 530, 540, 0, 1060, 1300];   // 盤の上
+    const VH = [0, 112, 320, 370, 530, 600, 920, 1080];                                             // 持ち駒
+    const CAP = VB.map((v, k) => v + (VH[k > 8 ? k - 8 : k] || 0));                                 // 取ったときの得（盤から消える＋持ち駒になる）
+
+    let W = 9, H = 9, CAMP = 3, big = true;
+    const bd = new Int8Array(SZ).fill(WALL), hd = [new Int8Array(8), new Int8Array(8)];             // hd[0] 先手・hd[1] 後手
+    let sq = [], side = 1, kb = 0, kw = 0, hl = 0, hh = 0, mat = 0, pos = 0, sp = 0;
+    const at = (f, r) => (r + 1) * 11 + f, fileOf = (s) => s % 11, rankOf = (s) => ((s / 11) | 0) - 1;
+    const FILE = new Int8Array(SZ), RANK = new Int8Array(SZ);
+    for (let s = 0; s < SZ; s++) { FILE[s] = fileOf(s); RANK[s] = rankOf(s); }
+
+    let seed = 81238181;
+    const rnd32 = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+    const ZL = Int32Array.from({ length: 32 * SZ }, rnd32), ZH = Int32Array.from({ length: 32 * SZ }, rnd32);
+    const HL = Int32Array.from({ length: 2 * 8 * 20 }, rnd32), HH = Int32Array.from({ length: 2 * 8 * 20 }, rnd32);
+    const SL = rnd32(), SH = rnd32();
+
+    // 位置の点：自玉との位置関係（守り）・相手玉との位置関係（攻め）・盤のどこにいるか
+    const OWN = new Int16Array(16 * 9 * 19), FOE = new Int16Array(16 * 9 * 19), PST = new Int16Array(16 * SZ);
+    const rel = (k, df, dr) => (k * 9 + df) * 19 + dr + 9;
+    for (let k = 1; k < 16; k++) for (let df = 0; df < 9; df++) for (let dr = -9; dr <= 9; dr++) {
+      const d = Math.max(df, Math.abs(dr)), front = dr < 0;       // front：玉より前（相手側）にいる
+      let o = 0, e = 0;
+      if (k === 5 || (k >= 9 && k <= 12)) {
+        o = [0, front || dr === 0 ? 34 : 20, 24, 8, 0, -3, -6, -8, -10][Math.min(8, d)] * (k === 5 ? 1 : 0.5);
+        e = [0, 46, 38, 24, 12, 5, 1, 0, 0][Math.min(8, d)];
+      } else if (k === 4) { o = [0, front ? 30 : 14, 22, 9, 1, -2, -4, -6, -8][Math.min(8, d)]; e = [0, 40, 34, 22, 11, 5, 1, 0, 0][Math.min(8, d)]; }
+      else if (k === 3) { o = d <= 2 ? 9 : 0; e = dr >= 2 && dr <= 4 && df <= 2 ? 26 : dr >= 1 && dr <= 5 && df <= 3 ? 10 : 0; }
+      else if (k === 2) { o = d <= 2 ? 8 : 0; e = df === 0 && dr > 0 ? 16 : df === 1 && dr > 0 ? 6 : 0; }
+      else if (k === 1) { o = front && df <= 1 && dr >= -2 ? 14 : d <= 3 ? 4 : 0; e = d <= 2 ? 13 : d === 3 ? 7 : 0; }
+      else if (k === 6) { o = d <= 2 ? 5 : 0; e = [0, 16, 14, 10, 6, 3, 0, 0, 0][Math.min(8, d)]; }
+      else if (k === 7) { o = d === 1 ? -26 : d === 2 ? -12 : 0; e = df === 0 || dr === 0 ? 16 : d <= 3 ? 8 : 0; }
+      else if (k === 14) { o = [0, 48, 40, 26, 10, 3, 0, 0, 0][Math.min(8, d)]; e = [0, 46, 42, 34, 24, 14, 7, 3, 0][Math.min(8, d)]; }
+      else if (k === 15) { o = 0; e = [0, 58, 50, 40, 28, 18, 10, 5, 0][Math.min(8, d)]; }
+      OWN[rel(k, df, dr)] = o; FOE[rel(k, df, dr)] = e;
+    }
+    // 本将棋の盤だけで使う、場所の点（先手から見た筋・段）
+    for (let f = 1; f <= 9; f++) for (let r = 1; r <= 9; r++) {
+      const s = at(f, r), up = 7 - r;                               // up：歩の初期位置から何段進んだか
+      PST[1 * SZ + s] = (f === 7 && r === 6 ? 24 : f === 2 && r <= 6 ? [0, 0, 26, 26, 24, 20, 10][r] || 0 : (f === 1 || f === 9) && r === 6 ? 5 : r <= 6 ? 3 * up : 0);
+      PST[2 * SZ + s] = 0;
+      PST[3 * SZ + s] = r === 9 ? 0 : r === 7 ? 6 : r === 5 ? 2 : 8;
+      PST[4 * SZ + s] = r === 9 ? -8 : r === 8 ? 0 : r === 7 ? 8 : r === 6 ? 12 : r === 5 ? 12 : 8;
+      PST[5 * SZ + s] = r === 9 ? 0 : r === 8 ? 6 : r === 7 ? 4 : r === 6 ? -6 : -4;
+      PST[6 * SZ + s] = (r >= 5 && r <= 8 ? 4 : 0) - (r === 9 ? 6 : 0);
+      PST[7 * SZ + s] = r === 8 ? 8 : r <= 3 ? 14 : r >= 4 && r <= 6 ? 2 : 0;
+      PST[8 * SZ + s] = r >= 8 ? [0, 22, 38, 30, 8, -6, 6, 30, 38, 24][f] + (r === 8 ? 5 : 0) : r === 7 ? -30 : -34 - 12 * (7 - r);
+      for (const k of [9, 10, 11, 12]) PST[k * SZ + s] = r <= 3 ? 10 : 0;
+      PST[14 * SZ + s] = 6 * (4 - Math.abs(5 - f)) / 4; PST[15 * SZ + s] = r <= 3 ? 14 : 0;
+    }
+    const flip = (s) => (big ? at(10 - FILE[s], 10 - RANK[s]) : s);
+    /** 1枚の位置の点（先手の駒ならプラス、後手の駒ならマイナス）。玉は場所の点だけ */
+    function posOf(p, s) {
+      const k = p > 0 ? p : -p, me = p > 0;
+      let v = big ? PST[k * SZ + (me ? s : flip(s))] : 0;
+      if (k !== 8) {
+        const o = me ? kb : kw, e = me ? kw : kb;
+        if (o) { const dr = RANK[s] - RANK[o]; v += OWN[rel(k, Math.abs(FILE[s] - FILE[o]), me ? dr : -dr)]; }
+        if (e) { const dr = RANK[s] - RANK[e]; v += FOE[rel(k, Math.abs(FILE[s] - FILE[e]), me ? dr : -dr)]; }
+      }
+      return me ? v : -v;
+    }
+    const posAll = () => { let v = 0; for (const s of sq) if (bd[s]) v += posOf(bd[s], s); return v; };
+
+    const uM = new Int32Array(1400), uC = new Int8Array(1400), uL = new Int32Array(1400), uH = new Int32Array(1400), uMat = new Int32Array(1400), uPos = new Int32Array(1400), uChk = new Uint8Array(1400);
+    const zi = (p, s) => (p + 16) * SZ + s;
+    const hi = (w, k, n) => (w * 8 + k) * 20 + n;
+
+    /** マス s に by 側（1 先手・−1 後手）の利きがあるか */
+    function attacked(s, by) {
+      const n = by > 0 ? 22 : -22;
+      if (bd[s + n - 1] === 3 * by || bd[s + n + 1] === 3 * by) return true;
+      for (let i = 0; i < 8; i++) {
+        const d = D[i], j = by > 0 ? 7 - i : i;                      // その駒から見た、s への向き
+        let t = s + d, p = bd[t];
+        if (p) { if (p !== WALL && p * by > 0) { const k = p > 0 ? p : -p; if ((STEP[k] | RAY[k]) >> j & 1) return true; } continue; }
+        do { t += d; p = bd[t]; } while (!p);
+        if (p !== WALL && p * by > 0 && RAY[p > 0 ? p : -p] >> j & 1) return true;
+      }
+      return false;
+    }
+    /** 利きの数（玉のまわりの安全度に使う） */
+    function count(s, by) {
+      const n = by > 0 ? 22 : -22;
+      let c = 0;
+      if (bd[s + n - 1] === 3 * by) c++;
+      if (bd[s + n + 1] === 3 * by) c++;
+      for (let i = 0; i < 8; i++) {
+        const d = D[i], j = by > 0 ? 7 - i : i;
+        let t = s + d, p = bd[t];
+        if (p) { if (p !== WALL && p * by > 0) { const k = p > 0 ? p : -p; if ((STEP[k] | RAY[k]) >> j & 1) c++; } continue; }
+        do { t += d; p = bd[t]; } while (!p);
+        if (p !== WALL && p * by > 0 && RAY[p > 0 ? p : -p] >> j & 1) c++;
+      }
+      return c;
+    }
+    const checked = () => (side > 0 ? !!kb && attacked(kb, -1) : !!kw && attacked(kw, 1));
+    const exposed = () => (side > 0 ? !!kw && attacked(kw, 1) : !!kb && attacked(kb, -1));   // 指した側の玉が取られる形か
+
+    // 手：行き先 | 元<<8（打つ手は0） | 成り<<16 | 打つ駒<<17
+    function make(m) {
+      const t = m & 255, f = (m >> 8) & 255, pr = (m >> 16) & 1, dk = (m >> 17) & 15, w = side > 0 ? 0 : 1;
+      uM[sp] = m; uL[sp] = hl; uH[sp] = hh; uMat[sp] = mat; uPos[sp] = pos;
+      let c = 0;
+      if (dk) {
+        const p = dk * side, n = hd[w][dk]--;
+        hl ^= HL[hi(w, dk, n)] ^ HL[hi(w, dk, n - 1)]; hh ^= HH[hi(w, dk, n)] ^ HH[hi(w, dk, n - 1)];
+        bd[t] = p; hl ^= ZL[zi(p, t)]; hh ^= ZH[zi(p, t)];
+        mat += side * (VB[dk] - VH[dk]); pos += posOf(p, t);
+      } else {
+        const p = bd[f], k = p > 0 ? p : -p, q = pr ? p + 8 * side : p;
+        c = bd[t];
+        if (k !== 8) pos -= posOf(p, f);
+        if (c) {
+          const ck = c > 0 ? c : -c, hk = ck > 8 ? ck - 8 : ck;
+          pos -= posOf(c, t); hl ^= ZL[zi(c, t)]; hh ^= ZH[zi(c, t)]; mat += side * VB[ck];
+          if (hk < 8) { const n = hd[w][hk]++; mat += side * VH[hk]; hl ^= HL[hi(w, hk, n)] ^ HL[hi(w, hk, n + 1)]; hh ^= HH[hi(w, hk, n)] ^ HH[hi(w, hk, n + 1)]; }
+        }
+        bd[f] = 0; bd[t] = q;
+        hl ^= ZL[zi(p, f)] ^ ZL[zi(q, t)]; hh ^= ZH[zi(p, f)] ^ ZH[zi(q, t)];
+        if (pr) mat += side * (VB[k + 8] - VB[k]);
+        if (k === 8) { if (side > 0) kb = t; else kw = t; pos = posAll(); } else pos += posOf(q, t);
+      }
+      uC[sp++] = c;
+      side = -side; hl ^= SL; hh ^= SH;
+    }
+    function unmake() {
+      side = -side;
+      const m = uM[--sp], t = m & 255, f = (m >> 8) & 255, pr = (m >> 16) & 1, dk = (m >> 17) & 15, w = side > 0 ? 0 : 1, c = uC[sp];
+      if (dk) { bd[t] = 0; hd[w][dk]++; } else {
+        const q = bd[t], p = pr ? q - 8 * side : q, k = p > 0 ? p : -p;
+        bd[f] = p; bd[t] = c;
+        if (c) { const ck = c > 0 ? c : -c, hk = ck > 8 ? ck - 8 : ck; if (hk < 8) hd[w][hk]--; }
+        if (k === 8) { if (side > 0) kb = f; else kw = f; }
+      }
+      hl = uL[sp]; hh = uH[sp]; mat = uMat[sp]; pos = uPos[sp];
+    }
+    const makeNull = () => { uM[sp] = 0; uL[sp] = hl; uH[sp] = hh; uMat[sp] = mat; uPos[sp] = pos; uChk[sp + 1] = 0; sp++; side = -side; hl ^= SL; hh ^= SH; };
+    const unmakeNull = () => { sp--; side = -side; hl = uL[sp]; hh = uH[sp]; };
+
+    const mv = new Int32Array((MAXPLY + 6) * 700), ms = new Int32Array((MAXPLY + 6) * 700);
+    const zone = (s, me) => (me > 0 ? RANK[s] <= CAMP : RANK[s] > H - CAMP);
+    const dead = (k, s, me) => { const r = me > 0 ? RANK[s] : H + 1 - RANK[s]; return (k === 1 || k === 2) ? r <= 1 : k === 3 ? r <= 2 : false; };
+    let allPromo = false;   // 確かめるときだけ true：歩・角・飛の「不成」も作る
+    let mn = 0;
+    function addMove(f, t, k) {
+      if (k < 8 && k !== 5 && (zone(t, side) || zone(f, side))) {
+        mv[mn++] = t | f << 8 | 1 << 16;
+        // 歩・角・飛は成って損をしないので、不成は読まない（打ち歩詰めを避ける不成だけは見落とす）
+        if (!dead(k, t, side) && (allPromo || k === 2 || k === 3 || k === 4)) mv[mn++] = t | f << 8;
+      } else mv[mn++] = t | f << 8;
+    }
+    const mask = new Uint8Array(SZ);   // 王手を受けるとき：合駒・取る手の行き先
+    /** 手を作る（自玉が取られる手も含む）。kind 0：全部 / 1：取る手と成る手だけ / 2：王手を受ける手だけ */
+    function gen(ply, kind) {
+      const base = ply * 700, me = side, w = me > 0 ? 0 : 1;
+      mn = base;
+      let block = null, king = me > 0 ? kb : kw;
+      if (kind === 2) {
+        // 王手している駒と、そのあいだのマス
+        let n = 0; block = [];
+        const nd = me > 0 ? -22 : 22;
+        for (const x of [nd - 1, nd + 1]) if (bd[king + x] === -3 * me) { n++; block.push(king + x); }
+        for (let i = 0; i < 8; i++) {
+          const d = D[i], j = me > 0 ? i : 7 - i, line = [];
+          let t = king + d, p = bd[t], far = false;
+          while (!p) { line.push(t); t += d; p = bd[t]; far = true; }
+          if (p === WALL || p * me > 0) continue;
+          const k = p > 0 ? p : -p;
+          if ((far ? RAY[k] : STEP[k] | RAY[k]) >> j & 1) { n++; block.push(t, ...line); }
+        }
+        if (n > 1) block = [];                                      // 両王手は玉を動かすしかない
+        mask.fill(0);
+        for (const t of block) mask[t] = 1;
+      }
+      for (let q = 0; q < sq.length; q++) {
+        const s = sq[q], p = bd[s];
+        if (!p || p * me < 0) continue;
+        const k = p > 0 ? p : -p;
+        if (k === 3) {
+          for (let x = -1; x <= 1; x += 2) {
+            const t = s - 22 * me + x, c = bd[t];
+            if (c === WALL || c * me > 0) continue;
+            if (kind === 2 && !mask[t]) continue;
+            if (kind === 1 && !c) continue;
+            addMove(s, t, k);
+          }
+          continue;
+        }
+        const st = STEP[k], ra = RAY[k];
+        for (let i = 0; i < 8; i++) {
+          const j = me > 0 ? i : 7 - i, r = ra >> j & 1;
+          if (!r && !(st >> j & 1)) continue;
+          const d = D[i];
+          for (let t = s + d; ; t += d) {
+            const c = bd[t];
+            if (c === WALL || c * me > 0) break;
+            if ((kind !== 2 || k === 8 || mask[t]) && (kind !== 1 || c || (k < 8 && k !== 5 && k !== 4 && k !== 2 && (zone(t, me) || zone(s, me))))) addMove(s, t, k);
+            if (c || !r) break;
+          }
+        }
+      }
+      if (kind !== 1) {
+        const h = hd[w];
+        let files = 0;
+        if (h[1]) for (let q = 0; q < sq.length; q++) if (bd[sq[q]] === me) files |= 1 << FILE[sq[q]];
+        for (let k = 7; k >= 1; k--) {
+          if (!h[k]) continue;
+          const list = kind === 2 ? block : sq;
+          for (let q = 0; q < list.length; q++) {
+            const t = list[q];
+            if (bd[t] || dead(k, t, me) || (k === 1 && files >> FILE[t] & 1)) continue;
+            mv[mn++] = t | k << 17;
+          }
+        }
+      }
+      return mn - base;
+    }
+    /** 打ち歩詰めか（m を指したあとに呼ぶ） */
+    function dropMate(m, ply) {
+      if ((m >> 17 & 15) !== 1) return false;
+      const k = side > 0 ? kb : kw;
+      if (!k || (m & 255) !== k - 11 * side) return false;          // 玉の真正面に打った歩だけ
+      const n = gen(ply, 2), base = ply * 700;
+      for (let i = 0; i < n; i++) { make(mv[base + i]); const bad = exposed(); unmake(); if (!bad) return false; }
+      return true;
+    }
+
+    // 取り合いの損得（t の駒を f の駒で取る）
+    const seeV = new Int32Array(50), seeS = new Int16Array(50), seeP = new Int8Array(50);
+    function lva(t, by) {
+      let bs = -1, bv = 1e9;
+      const n = by > 0 ? 22 : -22;
+      if (bd[t + n - 1] === 3 * by) { bs = t + n - 1; bv = VB[3]; }
+      if (bd[t + n + 1] === 3 * by) { bs = t + n + 1; bv = VB[3]; }
+      for (let i = 0; i < 8; i++) {
+        const d = D[i], j = by > 0 ? 7 - i : i;
+        let s = t + d, p = bd[s], far = false;
+        while (!p) { s += d; p = bd[s]; far = true; }
+        if (p === WALL || p * by < 0) continue;
+        const k = p > 0 ? p : -p;
+        if ((far ? RAY[k] : STEP[k] | RAY[k]) >> j & 1 && VB[k] < bv) { bv = VB[k]; bs = s; }
+      }
+      return bs;
+    }
+    function see(f, t, drop = 0) {
+      let n = 0, by, onT, s = f;
+      const c = bd[t];
+      if (drop) { by = side; onT = CAP[drop]; seeV[0] = 0; } else { const p = bd[f]; by = p > 0 ? 1 : -1; onT = CAP[p > 0 ? p : -p]; seeV[0] = CAP[c > 0 ? c : -c]; }
+      for (;;) {
+        if (n || !drop) { seeS[n] = s; seeP[n] = bd[s]; bd[s] = 0; } else { seeS[0] = 0; seeP[0] = WALL; }
+        n++;
+        by = -by;
+        s = lva(t, by);
+        if (s < 0 || n > 40) break;
+        const q = bd[s];
+        if (q === 8 || q === -8) { bd[s] = 0; const back = lva(t, -by) >= 0; bd[s] = q; if (back) break; }
+        seeV[n] = onT - seeV[n - 1]; onT = CAP[q > 0 ? q : -q];
+      }
+      for (let i = n - 1; i >= 0; i--) if (seeP[i] !== WALL) bd[seeS[i]] = seeP[i];
+      for (let i = n - 1; i > 0; i--) seeV[i - 1] = -Math.max(-seeV[i - 1], seeV[i]);
+      return seeV[0];
+    }
+
+    /** 玉の危なさ：まわり8マスへの相手の利き・逃げ道・相手の持ち駒 */
+    function danger(k, me) {
+      let u = 0, esc = 0;
+      for (let i = 0; i < 8; i++) {
+        const n = k + D[i], p = bd[n];
+        if (p === WALL) continue;
+        const e = count(n, -me);
+        if (e) { const o = count(n, me) - 1; u += 2 * e + (e > o ? 3 : 0); } else if (p * me <= 0) esc++;
+      }
+      u += esc === 0 ? 5 : esc === 1 ? 2 : 0;
+      const h = hd[me > 0 ? 1 : 0];
+      const x = Math.min(9, 2 * (h[7] + h[6]) + 1.6 * (h[5] + h[4]) + 0.6 * (h[3] + h[2]) + (h[1] ? 0.5 : 0));
+      return u * (5 + 1.9 * x);
+    }
+    function evaluate(a, b) {
+      let v = mat + pos;
+      const s = side * v;
+      // 差が大きすぎるときは、重い計算（玉の危なさ）を省く
+      if (s > b + 700 || s < a - 700) return s | 0;
+      if (kb) v -= danger(kb, 1);
+      if (kw) v += danger(kw, -1);
+      return side * v + 12 | 0;
+    }
+
+    const TB = 18, TN = 1 << TB;
+    let tK = null, tM = null, tS = null, tD = null, tF = null;
+    const history = new Int32Array(32 * SZ), killA = new Int32Array(MAXPLY + 8), killB = new Int32Array(MAXPLY + 8);
+    const hx = (m) => { const dk = (m >> 17) & 15; return ((dk ? dk * side : bd[(m >> 8) & 255]) + 16) * SZ + (m & 255); };   // 打つ駒は、盤の同じ駒の手と同じ欄を使う
+    // 読み筋：pvT[ply*PW + i] に、その深さからの最善手順を残す
+    const PW = MAXPLY + 4, pvT = new Int32Array(PW * PW), pvN = new Int16Array(PW);
+    const keepPV = (ply, m) => { const a = ply * PW, b = a + PW, n = Math.min(pvN[ply + 1], PW - 2); pvT[a] = m; for (let i = 0; i < n; i++) pvT[a + 1 + i] = pvT[b + i]; pvN[ply] = n + 1; };
+    let nodes = 0, stopAt = 0, stopped = false;
+    const TIMEUP = {};
+    const tick = () => { if ((++nodes & 511) === 0 && Date.now() > stopAt) { stopped = true; throw TIMEUP; } };
+
+    /** 同じ局面に戻ったか。0：戻っていない / 引き分けなら 1 / 片方の王手が続いていれば ±MATE（手番側から見た点） */
+    function repeated(chk) {
+      uChk[sp] = chk ? 1 : 0;
+      for (let i = sp - 4; i >= 0; i -= 2) {
+        if (uL[i] !== hl || uH[i] !== hh) continue;
+        let mine = true, foe = true;
+        for (let k = i + 1; k <= sp; k++) if (!uChk[k]) { if ((sp - k) & 1) mine = false; else foe = false; }
+        // uChk[sp] は「いまの手番側が王手されているか」＝相手の手が王手だったか
+        return foe ? MATE - 500 : mine ? -MATE + 500 : 1;
+      }
+      return 0;
+    }
+
+    function quiet(a, b, ply, qd) {
+      tick();
+      pvN[ply] = 0;
+      if (ply >= MAXPLY) return evaluate(a, b);
+      const chk = qd < 5 && checked();
+      let best = -INF;
+      if (!chk) {
+        best = evaluate(a, b);
+        if (best >= b || qd >= 9) return best;
+        if (best > a) a = best;
+      }
+      const stand = best, base = ply * 700, n = gen(ply, chk ? 2 : 1);
+      for (let i = 0; i < n; i++) {
+        const m = mv[base + i], c = bd[m & 255], f = (m >> 8) & 255;
+        ms[base + i] = c ? CAP[c > 0 ? c : -c] * 8 - (f ? VB[bd[f] > 0 ? bd[f] : -bd[f]] >> 2 : 0) + (m >> 16 & 1 ? 900 : 0) + 20000
+          : m >> 16 & 1 ? 9000 : f && (bd[f] === 8 || bd[f] === -8) ? 500 : f ? 300 : -VH[m >> 17 & 15];
+      }
+      let legal = 0;
+      for (let i = 0; i < n; i++) {
+        let j = i;
+        for (let k = i + 1; k < n; k++) if (ms[base + k] > ms[base + j]) j = k;
+        const m = mv[base + j]; mv[base + j] = mv[base + i]; ms[base + j] = ms[base + i]; mv[base + i] = m;
+        if (!chk) {
+          const c = bd[m & 255], f = (m >> 8) & 255, k = bd[f] > 0 ? bd[f] : -bd[f];
+          const gain = (c ? CAP[c > 0 ? c : -c] : 0) + (m >> 16 & 1 ? VB[k + 8] - VB[k] : 0);
+          if (stand + gain + 180 < a) continue;
+          if (c ? CAP[k] > CAP[c > 0 ? c : -c] && see(f, m & 255) < 0 : see(f, m & 255) < -(VB[k + 8] - VB[k])) continue;
+        }
+        make(m);
+        if (exposed()) { unmake(); continue; }
+        legal++;
+        const v = -quiet(-b, -a, ply + 1, qd + 1);
+        unmake();
+        if (v > best) { best = v; if (v > a) { a = v; keepPV(ply, m); if (v >= b) break; } }
+      }
+      if (chk && !legal) return -MATE + ply;
+      return best;
+    }
+
+    const LMR = new Int8Array(64 * 64);
+    for (let d = 1; d < 64; d++) for (let i = 1; i < 64; i++) LMR[d * 64 + i] = Math.max(0, Math.round(0.5 + Math.log(d) * Math.log(i) / 2));
+
+    function search(a, b, depth, ply, canNull, ext) {
+      pvN[ply] = 0;
+      const chk = checked();
+      const rp = repeated(chk);
+      if (rp) return rp === 1 ? 0 : rp;
+      if (chk && ext < 12) { depth++; ext++; }
+      if (depth <= 0) return quiet(a, b, ply, 0);
+      tick();
+      if (ply >= MAXPLY) return evaluate(a, b);
+      a = Math.max(a, -MATE + ply); b = Math.min(b, MATE - ply - 1);
+      if (a >= b) return a;
+      const pv = b - a > 1, ti = (hl ^ hl >>> 14) & (TN - 1);
+      let tm = 0;
+      if (tK[ti] === hh) {
+        tm = tM[ti];
+        if (!pv && tD[ti] >= depth) {
+          let v = tS[ti];
+          if (v > MATE - 200) v -= ply; else if (v < -MATE + 200) v += ply;
+          const f = tF[ti];
+          if (f === 1 || (f === 2 && v >= b) || (f === 3 && v <= a)) return v;
+        }
+      }
+      let sv = 0;
+      if (!chk && !pv) {
+        sv = evaluate(a - 1, b + 1);
+        if (depth <= 3 && sv - 150 * depth >= b && Math.abs(b) < MATE - 600) return sv;
+        if (canNull && depth >= 3 && sv >= b) {
+          makeNull();
+          const v = -search(-b, -b + 1, depth - 3 - (depth >> 2), ply + 1, false, ext);
+          unmakeNull();
+          if (v >= b) return v > MATE - 600 ? b : v;
+        }
+      }
+      if (!tm && depth >= 5) depth--;
+      const base = ply * 700, n = gen(ply, chk ? 2 : 0);
+      for (let i = 0; i < n; i++) {
+        const m = mv[base + i], t = m & 255, f = (m >> 8) & 255, c = bd[t];
+        if (m === tm) { ms[base + i] = 2e9; continue; }
+        if (c) {
+          const ck = c > 0 ? c : -c, k = bd[f] > 0 ? bd[f] : -bd[f];
+          ms[base + i] = (CAP[k] > CAP[ck] && see(f, t) < 0 ? -1e6 : 1e8) + CAP[ck] * 8 - (VB[k] >> 2) + (m >> 16 & 1 ? 900 : 0);
+        } else if (m === killA[ply]) ms[base + i] = 9e7;
+        else if (m === killB[ply]) ms[base + i] = 8e7;
+        else ms[base + i] = history[hx(m)] + (m >> 16 & 1 ? 6e7 : 0) + (f ? 40 : 0);
+      }
+      let best = -INF, bm = 0, legal = 0, flag = 3;
+      const fut = !chk && !pv && depth <= 3 && sv + 130 + 150 * depth <= a;
+      for (let i = 0; i < n; i++) {
+        let j = i;
+        // 手が多いので、後ろの方（見込みの低い手）は並べ替えを省く
+        if (i < 24) for (let k = i + 1; k < n; k++) if (ms[base + k] > ms[base + j]) j = k;
+        const m = mv[base + j], o = ms[base + j]; mv[base + j] = mv[base + i]; ms[base + j] = ms[base + i]; mv[base + i] = m; ms[base + i] = o;
+        const tact = bd[m & 255] !== 0 || (m >> 16 & 1) === 1, h = hx(m);
+        // 浅い所で、見込みの低い手は読まない（ここまでの手が全部詰まされるときは、受けを読み落とさないよう最後まで読む）
+        if (!pv && !chk && depth <= 2 && legal > 6 + 14 * depth && !tact && o <= 40 && best > -MATE + 600) continue;
+        make(m);
+        if (exposed()) { unmake(); continue; }
+        if (dropMate(m, ply + 1)) { unmake(); continue; }
+        legal++;
+        const gives = checked();
+        if (fut && legal > 1 && !tact && !gives) { unmake(); if (best < a) best = Math.max(best, Math.min(a, sv + 130 + 150 * depth)); continue; }
+        let v;
+        if (legal === 1) v = -search(-b, -a, depth - 1, ply + 1, true, ext);
+        else {
+          let r = 0;
+          if (depth >= 3 && !tact && !chk && !gives) {
+            r = LMR[Math.min(63, depth) * 64 + Math.min(63, legal)];
+            if (pv && r) r--;
+            if (o > 4000 && r) r--;
+            r = Math.min(r, depth - 2);
+          } else if (o < 0 && tact && depth >= 3 && !gives) r = 1;
+          v = -search(-a - 1, -a, depth - 1 - r, ply + 1, true, ext);
+          if (v > a && r) v = -search(-a - 1, -a, depth - 1, ply + 1, true, ext);
+          if (v > a && v < b) v = -search(-b, -a, depth - 1, ply + 1, true, ext);
+        }
+        unmake();
+        if (v > best) {
+          best = v; bm = m;
+          if (v > a) {
+            a = v; flag = 1; keepPV(ply, m);
+            if (v >= b) {
+              flag = 2;
+              if (!tact) {
+                if (killA[ply] !== m) { killB[ply] = killA[ply]; killA[ply] = m; }
+                history[h] += depth * depth;
+                if (history[h] > 1e6) for (let q = 0; q < history.length; q++) history[q] >>= 1;
+              }
+              break;
+            }
+          }
+        }
+      }
+      if (!legal) return -MATE + ply;                                // 将棋は指せる手がなければ負け
+      tK[ti] = hh; tM[ti] = bm; tD[ti] = Math.min(120, depth); tF[ti] = flag;
+      tS[ti] = best > MATE - 200 ? best + ply : best < -MATE + 200 ? best - ply : best;
+      return best;
+    }
+
+    function setShape(sh) {
+      if (W === sh.w && H === sh.h && CAMP === sh.camp && sq.length) return;
+      W = sh.w; H = sh.h; CAMP = sh.camp; big = W === 9 && H === 9;
+      sq = [];
+      for (let r = 1; r <= H; r++) for (let f = 1; f <= W; f++) sq.push(at(f, r));
+      if (tK) tK.fill(0);
+    }
+    function load(st, sh) {
+      setShape(sh);
+      bd.fill(WALL); for (const s of sq) bd[s] = 0;
+      hd[0].fill(0); hd[1].fill(0);
+      hl = hh = mat = 0; kb = kw = 0; sp = 0; uChk[0] = 0;
+      for (const [k, p] of Object.entries(st.board)) {
+        const plus = p[0] === '+', c = plus ? p[1] : p, up = c === c.toUpperCase();
+        const n = NAME.indexOf(c.toUpperCase()) + 1 + (plus ? 8 : 0), s = at(+k[0], +k[1]);
+        bd[s] = up ? n : -n;
+        if (n === 8) { if (up) kb = s; else kw = s; }
+        hl ^= ZL[zi(bd[s], s)]; hh ^= ZH[zi(bd[s], s)];
+        if (n !== 8) mat += (up ? 1 : -1) * VB[n];
+      }
+      for (const [w, c] of [[0, 'b'], [1, 'w']]) for (const [k, n] of Object.entries(st.hands?.[c] || {})) {
+        const i = NAME.indexOf(k) + 1;
+        if (i < 1 || i > 7 || !(n > 0)) continue;
+        hd[w][i] = n; mat += (w ? -1 : 1) * VH[i] * n;
+      }
+      for (let w = 0; w < 2; w++) for (let i = 1; i < 8; i++) { hl ^= HL[hi(w, i, hd[w][i])]; hh ^= HH[hi(w, i, hd[w][i])]; }
+      side = st.turn === 'w' ? -1 : 1;
+      if (side < 0) { hl ^= SL; hh ^= SH; }
+      pos = posAll();
+    }
+    const nm = (s) => `${FILE[s]}${RANK[s]}`;
+    const out = (m) => (m >> 17 & 15 ? { drop: NAME[(m >> 17 & 15) - 1], to: nm(m & 255) } : { from: nm((m >> 8) & 255), to: nm(m & 255), promote: !!(m >> 16 & 1) });
+    const same = (a, b) => a.to === b.to && (a.from || null) === (b.from || null) && (a.drop || null) === (b.drop || null) && !!a.promote === !!b.promote;
+
+    /**
+     * いちばん良い手を探す。
+     * o: { timeMs（持ち時間）, depth（読む深さの上限）, jitter（この点数差までなら、手をランダムに変える）,
+     *      only（この手だけを読む）, past（これまでの局面 [{ board, hands, turn }]。千日手を避ける） }
+     * 返り値 { move, score（手番側から見た点。歩1枚＝100。詰みは ±30000 前後）, depth, nodes, pv }
+     */
+    function think(st, sh, o = {}) {
+      if (!tK) { tK = new Int32Array(TN); tM = new Int32Array(TN); tS = new Int16Array(TN); tD = new Int8Array(TN); tF = new Uint8Array(TN); }
+      const past = [];
+      for (const q of o.past || []) { load(q, sh); past.push([hl, hh, checked() ? 1 : 0]); }
+      load(st, sh);
+      if (past.length) { const h0 = hl, h1 = hh; for (const [x, y, c] of past) { uL[sp] = x; uH[sp] = y; uChk[sp] = c; sp++; } hl = h0; hh = h1; }
+      uChk[sp] = checked() ? 1 : 0;
+      history.fill(0); killA.fill(0); killB.fill(0);
+      nodes = 0; stopped = false;
+      const t0 = Date.now(), limit = o.timeMs ?? 900;
+      stopAt = t0 + limit;
+      allPromo = !!o.only;
+      const n = gen(0, checked() ? 2 : 0), roots = [];
+      allPromo = false;
+      const cand = Array.from(mv.subarray(0, n));
+      for (const m of cand) {
+        make(m);
+        const bad = exposed() || dropMate(m, 1);
+        unmake();
+        if (bad || (o.only && !o.only.some((x) => same(x, out(m))))) continue;
+        const c = bd[m & 255];
+        roots.push({ m, s: -INF, extra: o.jitter ? Math.random() * o.jitter : 0, k: (c ? CAP[c > 0 ? c : -c] : 0) + (m >> 16 & 1 ? 50 : 0) - (m >> 17 ? 20 : 0) });
+      }
+      if (!roots.length) return null;
+      roots.sort((x, y) => y.k - x.k);
+      let best = roots[0], score = 0, done = 0, line = [roots[0].m], seen = 0, more = false;   // seen：いまの深さで読み終えた手の数
+      const maxD = Math.min(o.depth || 30, 30);
+      try {
+        for (let d = 1; d <= maxD; d++) {
+          let a = -INF, bi = null;
+          const was = score;
+          seen = 0;
+          for (let i = 0; i < roots.length; i++) {
+            const r = roots[i];
+            make(r.m);
+            let v;
+            try {
+              if (bi === null) v = -search(-INF, INF, d - 1, 1, true, 0) + r.extra;
+              else {
+                const w = Math.floor(a - r.extra), red = d >= 4 && i > 12 && !bd[r.m & 255] ? 1 : 0;
+                v = -search(-w - 1, -w, d - 1 - red, 1, true, 0) + r.extra;
+                if (v > a && red) v = -search(-w - 1, -w, d - 1, 1, true, 0) + r.extra;
+                if (v > a) v = -search(-INF, -w, d - 1, 1, true, 0) + r.extra;
+              }
+            } finally { if (!stopped) unmake(); }
+            r.s = v; seen++;
+            if (bi === null || v > a) { a = v; bi = r; best = r; score = v - r.extra; line = [r.m, ...pvT.subarray(PW, PW + pvN[1])]; }
+            // 前の深さでいちばん良かった手が、深く読むと悪くなった：ほかの手とくらべる時間を、1回だけ足す
+            if (seen === 1 && d > 1 && !more && roots.length > 1 && score < was - 120) { more = true; stopAt += limit * 0.6; }
+          }
+          done = d;
+          roots.sort((x, y) => (x === best ? -1 : y === best ? 1 : y.s - x.s));
+          if (Math.abs(score) > MATE - 200 && d >= MATE - Math.abs(score)) break;
+          if (roots.length === 1 && !o.only && d >= 3) break;
+          if (Date.now() - t0 > limit * 0.55) break;
+        }
+      } catch (e) {
+        if (e !== TIMEUP) throw e;
+        // 時間切れ：読み終えた手が全部詰まされる手でも、まだ読んでいない手が残っていれば、そちらを選ぶ（「もう詰む」と言い切らない）
+        if (score < -MATE + 200) {
+          const r = roots.slice(seen).find((x) => x.s === -INF || x.s > -MATE + 200);
+          if (r) { best = r; score = r.s === -INF ? 0 : r.s - r.extra; line = [r.m]; }
+        }
+      }
+      return { move: out(best.m), score: Math.round(score), depth: done, nodes, ms: Date.now() - t0, pv: line.slice(0, 12).map(out) };
+    }
+    return { think, MATE };
+  })();
+
   /**
    * レッスン内の対局相手。浅い読み＋少しの揺らぎ。
    * 持ち駒があると手の数が一気に増えるので、反復深化＋持ち時間（timeMs）で打ち切る。
@@ -719,6 +1853,18 @@ const SHOGI_FACTORY = () => {
     return result;
   }
 
+  /**
+   * 相手の強さに合わせた1手。depth は「ふつう」の読みの深さ。
+   * つよいまでは上の素朴な読み。とてもつよい・さいきょうは強い読み。o.past はこれまでの局面（千日手を避ける）
+   */
+  const POWER = { expert: { timeMs: 300, depth: 1, jitter: 60 }, max: { timeMs: 1600, jitter: 12 } };
+  function pickLevel(state, sh = BIG, level = 'normal', depth = 2, o = {}) {
+    const pw = POWER[level];
+    if (!pw) return pickMove(state, sh, { easy: 1, hard: depth + 1 }[level] || depth);
+    const r = deep.think(state, sh, { ...pw, past: o.past || [] });
+    return r ? r.move : null;
+  }
+
   // --- 初期配置 -------------------------------------------------------------
   function startBig() {
     const b = {};
@@ -781,7 +1927,7 @@ const SHOGI_FACTORY = () => {
     return reps.length > 0 && reps.every((r) => findMateIn1(applyMove(state, r, sh), sh).length > 0);
   }
 
-  return { findMateIn, stillMating, PIECE_JA, PIECE_NAME, HAND_ORDER, PIECE_VALUE, sq, idx, colorOf, baseOf, kindOf, isPromoted, opponent, shape, BIG, GOGO, MINI, squaresOf, pseudoMoves, emptyHands, cloneHands, findKing, isAttacked, inCheck, canPromote, mustPromote, applyMove, legalMovesFrom, legalDrops, allLegalMoves, isMate, gameStatus, findMateIn1, moveLabel, pickMove, startBig, startGogo, startMini };
+  return { findMateIn, stillMating, PIECE_JA, PIECE_NAME, HAND_ORDER, PIECE_VALUE, sq, idx, colorOf, baseOf, kindOf, isPromoted, opponent, shape, BIG, GOGO, MINI, squaresOf, pseudoMoves, emptyHands, cloneHands, findKing, isAttacked, inCheck, canPromote, mustPromote, applyMove, legalMovesFrom, legalDrops, allLegalMoves, isMate, gameStatus, findMateIn1, moveLabel, pickMove, pickLevel, deep, startBig, startGogo, startMini };
 };
 const NS_SHOGI = SHOGI_FACTORY();
 
@@ -1260,6 +2406,8 @@ const GO_FACTORY = () => {
       this.mark = new Uint32Array(W * W); this.gen = 1;
       this.lmark = new Uint32Array(W * W); this.lgen = 1;
       this.stack = new Int32Array(W * W);
+      // 空き点の一覧（emp の先頭から ne 個）と、その中での位置。石を置く・取るたびに差分で直す
+      this.emp = new Int32Array(W * W); this.epos = new Int32Array(W * W); this.ne = 0;
       this.dirs = [1, -1, W, -W];
       this.diags = [W + 1, W - 1, -W + 1, -W - 1];
       this.ko = 0; this.caps = [0, 0, 0]; this.lastLib = 0; this.size = 0;
@@ -1270,8 +2418,12 @@ const GO_FACTORY = () => {
       for (let i = 0; i < this.n * this.n; i++) this.cell[this.i2p(i)] = st.s[i] === 'X' ? 1 : st.s[i] === 'O' ? 2 : 0;
       this.ko = st.ko >= 0 ? this.i2p(st.ko) : 0;
       this.caps[1] = st.caps?.X || 0; this.caps[2] = st.caps?.O || 0;
+      this.ne = 0;
+      for (const p of this.pts) if (this.cell[p] === 0) this.addEmpty(p);
     }
-    copy(o) { this.cell.set(o.cell); this.ko = o.ko; this.caps[1] = o.caps[1]; this.caps[2] = o.caps[2]; }
+    addEmpty(p) { this.emp[this.ne] = p; this.epos[p] = this.ne++; }
+    dropEmpty(p) { const k = this.epos[p], q = this.emp[--this.ne]; this.emp[k] = q; this.epos[q] = k; }
+    copy(o) { this.cell.set(o.cell); this.emp.set(o.emp); this.epos.set(o.epos); this.ne = o.ne; this.ko = o.ko; this.caps[1] = o.caps[1]; this.caps[2] = o.caps[2]; }
     /** 呼吸点を max 個まで数える。1つだけのときは this.lastLib にその点、this.size に石の数 */
     libs(p, max = 99) {
       const cell = this.cell, st = this.stack, mark = this.mark, lmark = this.lmark, dirs = this.dirs;
@@ -1292,10 +2444,10 @@ const GO_FACTORY = () => {
     remove(p) {
       const cell = this.cell, st = this.stack, dirs = this.dirs, c = cell[p];
       let sp = 0, cnt = 1;
-      st[sp++] = p; cell[p] = 0;
+      st[sp++] = p; cell[p] = 0; this.addEmpty(p);
       while (sp) {
         const q = st[--sp];
-        for (let d = 0; d < 4; d++) { const r = q + dirs[d]; if (cell[r] === c) { cell[r] = 0; st[sp++] = r; cnt++; } }
+        for (let d = 0; d < 4; d++) { const r = q + dirs[d]; if (cell[r] === c) { cell[r] = 0; this.addEmpty(r); st[sp++] = r; cnt++; } }
       }
       return cnt;
     }
@@ -1312,7 +2464,7 @@ const GO_FACTORY = () => {
     }
     play(p, c) {
       const cell = this.cell, dirs = this.dirs, o = 3 - c;
-      cell[p] = c;
+      cell[p] = c; this.dropEmpty(p);
       let cap = 0, capAt = 0;
       for (let d = 0; d < 4; d++) {
         const r = p + dirs[d];
@@ -1360,12 +2512,12 @@ const GO_FACTORY = () => {
       }
       return 0;
     }
-    randomMove(c, rnd, buf, capture) {
-      let k = 0;
-      for (const p of this.pts) if (this.cell[p] === 0) buf[k++] = p;
-      while (k) {
-        const j = (rnd() * k) | 0, p = buf[j];
-        buf[j] = buf[--k];
+    randomMove(c, rnd, capture) {
+      const emp = this.emp, epos = this.epos;
+      for (let k = this.ne; k;) {
+        // 一度見た点は一覧の後ろへ回し、同じ点を二度引かないようにする
+        const j = (rnd() * k) | 0, p = emp[j], q = emp[--k];
+        emp[j] = q; epos[q] = j; emp[k] = p; epos[p] = k;
         if (!this.legal(p, c)) continue;
         if (!capture && this.eyeish(p, c)) continue;
         if (this.selfAtari(p, c, capture ? 1 : 2) && rnd() < 0.92) continue;
@@ -1467,7 +2619,6 @@ const GO_FACTORY = () => {
     const capture = mode === 'capture';
     const me = turn === 'X' ? 1 : 2;
     const SZ = root.W * root.W;
-    const buf = new Int32Array(SZ);
     const firstB = new Int32Array(SZ), firstW = new Int32Array(SZ);
     const seqP = new Int32Array(n * n * 4 + 40), seqC = new Uint8Array(n * n * 4 + 40);
     const owner = new Float32Array(SZ);
@@ -1512,7 +2663,16 @@ const GO_FACTORY = () => {
     const t0 = Date.now();
     let done = 0;
     while (done < playouts) {
-      if ((done & 31) === 0 && done > 0 && Date.now() - t0 > timeMs) break;
+      if ((done & 31) === 0 && done > 0) {
+        const el = Date.now() - t0;
+        if (el > timeMs) break;
+        // 残りの読みを全部つぎ込んでも、いちばん読んだ手が入れ替わらないなら、そこで終える
+        if ((done & 511) === 0 && done >= 1500) {
+          let a = 0, b = 0;
+          for (const k of rootNode.kids) { if (k.N > a) { b = a; a = k.N; } else if (k.N > b) b = k.N; }
+          if (a - b > Math.min(playouts - done, (done / Math.max(1, el)) * (timeMs - el))) break;
+        }
+      }
       done++;
       fb.copy(root);
       let node = rootNode, c = me, len = 0, lastMove = lastP, passes = 0;
@@ -1544,7 +2704,7 @@ const GO_FACTORY = () => {
           let p = 0;
           if (lastMove && rnd() < 0.9) p = fb.tactical(c, lastMove, rnd);
           if (!p && !capture && lastMove && rnd() < 0.9) p = fb.patternMove(c, lastMove, rnd);
-          if (!p) p = fb.randomMove(c, rnd, buf, capture);
+          if (!p) p = fb.randomMove(c, rnd, capture);
           if (p) { fb.play(p, c); passes = 0; if (len < seqP.length) { seqP[len] = p; seqC[len] = c; len++; } }
           else { passes++; fb.ko = 0; }
           lastMove = p; c = 3 - c;
@@ -1606,7 +2766,7 @@ const GO_FACTORY = () => {
     const rnd = xorshift(seed || (Date.now() ^ 0x5bd1e995));
     const root = new Fast(n), fb = new Fast(n);
     root.load({ s, ko, caps: { X: 0, O: 0 } });
-    const SZ = root.W * root.W, buf = new Int32Array(SZ), own = new Float32Array(SZ);
+    const SZ = root.W * root.W, own = new Float32Array(SZ);
     const t0 = Date.now();
     let done = 0;
     for (; done < playouts; done++) {
@@ -1617,7 +2777,7 @@ const GO_FACTORY = () => {
         let p = 0;
         if (last && rnd() < 0.9) p = fb.tactical(c, last, rnd);
         if (!p && last && rnd() < 0.9) p = fb.patternMove(c, last, rnd);
-        if (!p) p = fb.randomMove(c, rnd, buf, false);
+        if (!p) p = fb.randomMove(c, rnd, false);
         if (p) { fb.play(p, c); passes = 0; } else { passes++; fb.ko = 0; }
         last = p; c = 3 - c;
       }
@@ -1654,14 +2814,14 @@ const GO_FACTORY = () => {
   }
 
   /**
-   * 対局相手の一手。level: easy / normal / hard。
+   * 対局相手の一手。level: easy / normal / hard / expert / max（上ほどたくさん読む）。
    * 地の勝負では、手を打っても形勢が変わらないところまで来たらパスする（相手がパスした直後は、勝っていればパス）。
    */
   function pick({ st, level = 'normal', mode = 'territory', target = 1, komi = 6.5 }) {
     const n = st.n;
-    const cfg = { easy: [mode === 'capture' ? 160 : 110, 600], normal: [1300, 1800], hard: [6000, 3200] }[level] || [1300, 1800];
+    const cfg = { easy: [mode === 'capture' ? 160 : 110, 600], normal: [1300, 1800], hard: [6000, 3200], expert: [18000, 4000], max: [60000, 6000] }[level] || [1300, 1800];
     const res = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, mode, target, komi,
-      playouts: cfg[0] * (n <= 7 ? 1 : n <= 9 ? 1 : 0.6), timeMs: cfg[1], wantOwner: mode !== 'capture' });
+      playouts: cfg[0] * (n <= 9 || level === 'max' ? 1 : 0.6), timeMs: cfg[1], wantOwner: mode !== 'capture' });
     let move = res.move;
     // やさしい：ときどき候補の2番手・3番手を選ぶ（取られる手や眼をつぶす手は選ばない）
     if (level === 'easy' && res.top.length > 1 && Math.random() < (mode === 'capture' ? 0.35 : 0.45)) {
@@ -1689,6 +2849,39 @@ const GO_FACTORY = () => {
       return { move: -1, winrate: res.winrate, visits: res.visits, owner };
     }
     return { move, winrate: res.winrate, visits: res.visits };
+  }
+
+  /**
+   * おすすめの点に打つ理由を、1文で言う（ヒント・棋譜の振り返り・「こうすれば」で使う）。
+   * st は打つ前の状態。盤の形から言えることを、大事な順に1つだけ選ぶ
+   */
+  function whyGood(st, i) {
+    const { n, s } = st, c = st.turn, o = other(c);
+    const r = play(s, n, i, c, st.ko);
+    if (r.illegal) return '';
+    const name = (g) => `${ptName(n, g.stones[0])}${g.stones.length > 1 ? `など${g.stones.length}子` : 'の石'}`;
+    if (r.captured.length) return `相手の石を${r.captured.length}子取れます。`;
+    // 打つ点にとなり合う、自分と相手の石のかたまり（打つ前）
+    const touch = (color) => { const out = []; for (const j of nbr(n)[i]) if (s[j] === color && !out.some((g) => g.stones.includes(j))) out.push(group(s, n, j)); return out; };
+    const mine = touch(c), foes = touch(o), now = group(r.s, n, i);
+    const saved = mine.find((g) => g.libs.length === 1);
+    if (saved && now.libs.length >= 2) return `アタリになっている${name(saved)}を助ける手です。`;
+    const hit = foes.map((g) => group(r.s, n, g.stones[0]));
+    const atari = hit.filter((g) => g.libs.length === 1);
+    if (atari.length >= 2) return '両アタリです。どちらかの石を取れます。';
+    if (atari.length) return `${name(atari[0])}をアタリにする手です。`;
+    const weak = mine.find((g) => g.libs.length <= 2 && now.libs.length > g.libs.length);
+    if (mine.length >= 2) return '分かれている自分の石を、つなぐ手です。つながった石は取られにくくなります。';
+    if (weak) return `呼吸点の少ない${name(weak)}に、余裕を作る手です。`;
+    if (foes.length >= 2) return '相手の石のあいだに入って、つながるのを防ぐ手です。';
+    if (hit.some((g) => g.libs.length === 2)) return '相手の石の呼吸点を減らして、次のアタリをねらう手です。';
+    if (mine.length && foes.length) return '境目で押し合う手です。自分の地を広げながら、相手の地を減らします。';
+    // まわりに石がない、広い所
+    const x = i % n, y = (i / n) | 0, dx = Math.min(x, n - 1 - x), dy = Math.min(y, n - 1 - y), k = n <= 9 ? 3 : 5;
+    let near = false;
+    for (let j = 0; j < n * n; j++) if (s[j] !== '.' && Math.abs((j % n) - x) + Math.abs(((j / n) | 0) - y) <= 2) { near = true; break; }
+    if (!near) return dx < k && dy < k ? '空いている隅です。隅は、少ない石で地を囲めます。' : dx < k || dy < k ? '空いている辺の、大きな場所です。' : '中央の広い場所です。四方の石と連絡しやすくなります。';
+    return foes.length ? '相手の石に近づいて、広がるのを止める手です。' : '読んだ中で、地の見込みがいちばん増える手です。';
   }
 
   // ── コーチ（打った手の講評） ───────────────────────────
@@ -1872,6 +3065,76 @@ const GO_FACTORY = () => {
     return `${head}${moves.map((m) => `;${m.color === 'X' ? 'B' : 'W'}[${c(m.i)}]`).join('')})`;
   }
 
+  /**
+   * コーチの読み：この局面のいちばん良い手と、手番側の勝つ見込み（win。0〜1）・目数の見込み（sc。黒から見て、コミ込み）。
+   * 形だけの講評では、損の大きさや「取れるが、もっと急ぐ所がある」が分からないので、あわせて使う
+   */
+  function judge(st, komi = 6.5, timeMs = 1500) {
+    const { n } = st;
+    const r = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, komi,
+      playouts: n <= 9 ? 3000 : n <= 13 ? 2000 : 1200, timeMs, wantOwner: true });
+    return { move: r.move, win: r.winrate, visits: r.visits, top: r.top, sc: r.owner.reduce((x, y) => x + y, 0) - komi };
+  }
+  /**
+   * 打った手 i の損を読みで量る。st は打つ前、after は打ったあと。a があれば、打つ前の読みとして使う（先に読んでおいた分）。
+   * 打つ前と打ったあとの見込みを直接引くと、読みの偏りで良い手まで損に見える。
+   * そこで「読みで選んだ手を打ったあと」と「実際の手を打ったあと」を、同じ量の読みで比べる。読みが足りないときは null
+   */
+  function lossOf(st, after, i, komi, timeMs, a = null) {
+    a = a || judge(st, komi, timeMs);
+    if (a.move < 0) return null;
+    const ENOUGH = 400;
+    if (a.move === i) return { loss: 0, pts: 0, from: a.win, to: a.win, best: i, top: a.top };
+    const b = judge(after, komi, timeMs), side = st.turn === 'X' ? 1 : -1;
+    if (a.visits < ENOUGH || b.visits < ENOUGH) return null;
+    // ほとんど変わらないときは、くらべる読みを省く
+    if (a.win - (1 - b.win) < 0.04 && (a.sc - b.sc) * side < 4) return { loss: 0, pts: 0, from: 1 - b.win, to: 1 - b.win, best: a.move, top: a.top };
+    const c = judge(apply(st, a.move), komi, timeMs);
+    if (c.visits < ENOUGH) return null;
+    return { loss: Math.max(0, b.win - c.win), pts: Math.max(0, (c.sc - b.sc) * side), from: 1 - c.win, to: 1 - b.win, best: a.move, top: a.top };
+  }
+  // 勝つ見込み（win）か目数（pts）がどれだけ下がったら、指摘するか。どちらも fine 未満なら、形の指摘も取り下げる。
+  // 9路の値。盤が広いほど同じ時間の読みが粗くなるので、weigh の中で大きめに直して使う
+  const LOSS = { win: { fine: 0.03, miss: 0.07, bad: 0.18 }, pts: { fine: 4, miss: 8, bad: 15 } };
+  /**
+   * 形の講評 rv に、読みの結果 q（lossOf）を重ねる。st と i は打つ前の状態と打った点。
+   * 損がなければ形の指摘を取り下げ、大きな損なら（形で分からなくても）代わりの手をつけて伝える
+   */
+  function weigh(rv, st, i, q) {
+    if (!q) return rv;                                                // 読みが足りない（遅い端末など）ときは、形の講評のまま
+    const kw = st.n >= 15 ? 1.4 : 1, kp = st.n <= 9 ? 1 : st.n <= 13 ? 1.3 : 1.8;
+    const P = (k) => ptName(st.n, k), over = (k) => q.loss >= LOSS.win[k] * kw || q.pts >= LOSS.pts[k] * kp;
+    const read = { loss: q.loss, pts: q.pts, from: q.from, to: q.to, best: q.best };
+    const goods = rv.lines.filter((l) => l.kind === 'good'), bads = rv.lines.filter((l) => l.kind !== 'good');
+    // 自分の眼や地を埋める手は、勝敗に響かなくても1目の損なので、いつも伝える
+    const always = bads.filter((l) => l.kind === 'geye' || l.kind === 'gfill');
+    if (!over('fine')) {
+      if (always.length) return { ...rv, level: 'miss', lines: [...always, ...goods], read };
+      const lines = q.best === i && !goods.length ? [{ kind: 'good', what: 'いちばん良い点です。読みでも、ここが1番でした。', why: whyGood(st, i), marks: {}, d: { gbest: true } }] : goods;
+      return { ...rv, level: 'ok', lines, read };
+    }
+    const best = { to: q.best, label: P(q.best), reason: whyGood(st, q.best) }, top0 = q.top.find((t) => t.move === q.best);
+    // 「こうすれば」の点は、読みでも良い手のときだけ残す
+    const fair = (k) => q.top.some((t) => t.move === k && t.visits >= 30 && t.rate >= (top0 ? top0.rate : 1) - 0.06);
+    // 「序盤に端へ打つ」は、説明はそのまま使い、点だけ読みで選んだものに替える
+    const kept = bads.filter((l) => !l.better || l.kind === 'gedge' || fair(l.better.to))
+      .map((l) => (always.includes(l) || (l.better && fair(l.better.to)) ? l : { ...l, better: best, marks: l.better ? { [i]: 'ng' } : l.marks }));
+    if (kept.length) return { ...rv, level: over('miss') ? rv.level : 'miss', lines: [...kept, ...goods], read };
+    // 指摘するほどではない小さな損：責めずに、もう1つの候補だけ見せる（soft の手は、ほめ言葉や「ノーミス」の数に入れない）
+    if (!over('miss')) {
+      return { ...rv, level: 'ok', soft: true, read, lines: [{ kind: 'tip', what: `ほかに、${P(q.best)}も有力でした。`, why: best.reason, marks: {},
+        talk: `${P(q.best)}も見てみたいところでした。${best.reason}`, mood: 'think', d: {} }, ...goods] };
+    }
+    const pc = (x) => Math.round(x * 100), pts = Math.round(q.pts), win = `勝つ見込みが約${pc(q.from)}％から約${pc(q.to)}％に下がりました`;
+    return { ...rv, level: over('bad') ? 'blunder' : 'miss', read, lines: [{
+      kind: 'gloss', sq: i,
+      what: pts < 2 ? `この手で、${win}。` : q.loss < 0.03 ? `読むと、この手は約${pts}目の損です。` : `読むと、この手は約${pts}目の損です。${win}。`,
+      why: `${P(q.best)}のほうが急ぐ所でした。大きく下がる手は、たいてい「危ない石を守らなかった」「もっと大きい所があった」のどちらかです。`,
+      better: best,
+      lesson: '打つ前に、急ぐ所（アタリや眼のない石）→ 大きい所（広い隅や辺）の順に見比べます。',
+      marks: { [i]: 'ng' }, d: { pts, from: pc(q.from), to: pc(q.to) } }, ...goods] };
+  }
+
   /** 盤の向きを変える（問題を回転・反転して増やすため）。k = 0〜7 */
   function transform(n, i, k) {
     let x = i % n, y = (i / n) | 0;
@@ -1891,7 +3154,7 @@ const GO_FACTORY = () => {
   return {
     KANJI, COLOR_JA, other, ptName, nbr, diag, parse, rowsOf, group, groups, play, isLegal, legalMoves, apply, newGame,
     eyeLike, regions, score, resultText, bensonAlive, canCapture, canSave, captureMoves, saveMoves, defendReply,
-    solveLD, ldWinningMoves, ldReply, think, ownership, deadStones, estimate, pick, review, toSGF, transform, transformRows,
+    solveLD, ldWinningMoves, ldReply, think, ownership, deadStones, estimate, pick, whyGood, review, judge, lossOf, weigh, toSGF, transform, transformRows,
   };
 };
 const NS_GO = GO_FACTORY();
@@ -2430,6 +3693,58 @@ const MAHJONG_FACTORY = () => {
     return best;
   }
 
+  // 34種の枚数の配列から、直接シャンテン数を出す速い版（shantenAll と同じ値）。1色ぶんの結果を表に覚えておく。
+  // 表の1マス：雀頭なし・ありのそれぞれについて、面子0〜4組のときの塔子の数（＋1。作れなければ0）を3ビットずつ
+  let SCN = null, SCZ = null;
+  function suitPack(c, at, n) {
+    let key = 0;
+    for (let i = 0; i < n; i++) key = key * 5 + c[at + i];
+    const tab = n === 7 ? SCZ : SCN;
+    let v = tab[key];
+    if (v) return v;
+    const best = new Int8Array(10);
+    for (const [m, p, q] of suitOptions(Array.from({ length: n }, (_, i) => c[at + i]), n === 7)) {
+      if (m > 4) continue;
+      best[m] = Math.max(best[m], Math.min(4, p + q) + 1);
+      if (q) best[5 + m] = Math.max(best[5 + m], Math.min(4, p + q - 1) + 1);
+    }
+    for (let i = 0; i < 10; i++) v |= best[i] << (3 * i);
+    return (tab[key] = v);
+  }
+  const fA = new Int8Array(10), fB = new Int8Array(10);
+  function shantenC(c, sets = 4) {
+    if (!SCN) { SCN = new Int32Array(1953125); SCZ = new Int32Array(78125); }
+    let a = fA, b = fB;
+    a.fill(-1); a[0] = 0;
+    for (let s = 0; s < 4; s++) {
+      const v = suitPack(c, s * 9, s === 3 ? 7 : 9);
+      b.fill(-1);
+      for (let m = 0; m <= 4; m++) for (let h = 0; h < 2; h++) {
+        const x = a[h * 5 + m];
+        if (x < 0) continue;
+        for (let k = 0; k <= 4 - m; k++) {
+          const p0 = (v >> (3 * k)) & 7, p1 = (v >> (15 + 3 * k)) & 7;
+          if (p0) { const i = h * 5 + m + k, y = x + p0 - 1; if (y > b[i]) b[i] = y; }
+          if (p1 && !h) { const i = 5 + m + k, y = x + p1 - 1; if (y > b[i]) b[i] = y; }
+        }
+      }
+      const t = a; a = b; b = t;
+    }
+    let best = sets * 2;
+    for (let m = 0; m <= 4; m++) for (let h = 0; h < 2; h++) {
+      const x = a[h * 5 + m];
+      if (x < 0) continue;
+      const g = Math.min(m, sets), r = sets * 2 - g * 2 - Math.min(x, sets - g) - h;
+      if (r < best) best = r;
+    }
+    if (sets === 4) {
+      let pairs = 0, kinds = 0, n = 0;
+      for (let i = 0; i < 34; i++) { const x = c[i]; if (x) { n += x; kinds++; if (x >= 2) pairs++; } }
+      if (n >= 13) best = Math.min(best, 6 - pairs + Math.max(0, 7 - kinds));
+    }
+    return best;
+  }
+
   /** 役の翻数（鳴いていると下がる役がある） */
   const yakuHan = (k, menzen) => {
     const y = YAKU_JA[k];
@@ -2691,7 +4006,7 @@ const MAHJONG_FACTORY = () => {
     return null;
   }
 
-  return { isRed, norm, SUITS, SUIT_JA, SUIT_YOMI, HONOR_JA, HONOR_YOMI, NUM_YOMI, ALL_TILES, toIndex, fromIndex, isHonor, isTerminal, isYaochu, tileName, tileYomi, toCounts, fromCounts, sortTiles, makeWall, decompose, isAgari, isChiitoi, isKokushi, isWin, waits, isTenpai, WAIT_TYPES, waitType, shanten, shantenAll, YAKU_JA, YAKUMAN, yakuHan, evaluateHand, judgeYaku, countYakuhai, calcFu, basePoints, ronPoints, tsumoPoints, randomWinHand, randomTenpai };
+  return { isRed, norm, SUITS, SUIT_JA, SUIT_YOMI, HONOR_JA, HONOR_YOMI, NUM_YOMI, ALL_TILES, toIndex, fromIndex, isHonor, isTerminal, isYaochu, tileName, tileYomi, toCounts, fromCounts, sortTiles, makeWall, decompose, isAgari, isChiitoi, isKokushi, isWin, waits, isTenpai, WAIT_TYPES, waitType, shanten, shantenAll, shantenC, YAKU_JA, YAKUMAN, yakuHan, evaluateHand, judgeYaku, countYakuhai, calcFu, basePoints, ronPoints, tsumoPoints, randomWinHand, randomTenpai };
 };
 const NS_MAHJONG = MAHJONG_FACTORY();
 
@@ -2793,6 +4108,7 @@ const NS_MJ4 = (() => {
       this.ippatsu = [false, false, false, false];
       this.tempFuriten = [false, false, false, false];   // 見逃し（次に自分が切るまで）
       this.riichiFuriten = [false, false, false, false]; // リーチ後の見逃し（局の終わりまで）
+      this.noYaku = [];       // 当たり牌だが、役がなくてロンできなかった人（いまの捨て牌について）
       this.kuikae = null;     // { p, ban: [...] } 鳴いた直後に切れない牌
       // 「やり直す」で局の途中から戻すときのために、配牌時点の点棒を覚えておく
       this.startScores = [...this.scores];
@@ -2918,7 +4234,6 @@ const NS_MJ4 = (() => {
         tile = added;   // 槍槓で奪われるのは、実際に加えた1枚
       }
       this.drawn = null;
-      for (let i = 0; i < 4; i++) this.ippatsu[i] = false;
       this.log.push({ kind: 'kan', p, type, tile });
       if (type === 'kakan') {
         // 槍槓：加槓した牌でロンできる人がいるか
@@ -2937,8 +4252,9 @@ const NS_MJ4 = (() => {
       return [];
     }
 
-    /** カンのあと：新しいドラ表示牌をめくり、嶺上牌を引く。海底は1枚手前にずれる */
+    /** カンが成立したあと：一発が消え、新しいドラ表示牌をめくって嶺上牌を引く。海底は1枚手前にずれる */
     _afterKan(p) {
+      for (let i = 0; i < 4; i++) this.ippatsu[i] = false;   // 槍槓でロンされたカンは成立しないので、ここでは消えない
       this.kanCount++;
       this.kanBy.push(p);
       if (this.dead.length > 1) this.doraInds.push(this.dead.shift());
@@ -3040,12 +4356,14 @@ const NS_MJ4 = (() => {
     /** その捨て牌に対して、誰が何をできるか */
     collectCalls(from, tile) {
       const calls = [];
+      this.noYaku = [];
       for (let i = 0; i < 4; i++) {
         if (i === from) continue;
         // ロン
         const hand = M.sortTiles([...this.hands[i], tile]);
         if (M.isWin(hand, this.setsNeeded(i)) && !this.isFuriten(i)) {
           if (this.yakuOf(i, tile, false).han > 0) calls.push({ p: i, type: 'ron', tile });
+          else this.noYaku.push(i);   // 形はあがりだが役がない：ロンできず、次に自分が切るまでフリテンになる
         }
         // 河底牌（山が尽きたあとの最後の捨て牌）は、ロン以外では鳴けない
         if (!this.rule.naki || this.riichi[i] || !this.wall.length) continue;
@@ -3083,8 +4401,10 @@ const NS_MJ4 = (() => {
       return out;
     }
 
-    /** ロンできたのに見送った人をフリテンにする（次に自分が切るまで。リーチしていれば局の終わりまで） */
+    /** 当たり牌を見送った人（役がなくてロンできなかった人も）をフリテンにする（次に自分が切るまで。リーチしていれば局の終わりまで） */
     _markPassedRons() {
+      for (const p of this.noYaku || []) this.tempFuriten[p] = true;
+      this.noYaku = [];
       for (const c of this.pending || []) {
         if (c.type !== 'ron') continue;
         this.tempFuriten[c.p] = true;
@@ -3480,7 +4800,7 @@ const NS_SETTINGS = (() => {
     predict: true,      // 相手の応手を予想する練習
     shapes: true,       // 印に色だけでなく形（○×）も使う
     textSize: 'normal', // small | normal | large
-    aiLevel: 'auto',    // やさしい・ふつう・つよい・じどう
+    aiLevel: 'auto',    // やさしい・ふつう・つよい・とてもつよい・さいきょう・じどう
     trainingMinutes: 15, // 日々の上達メニュー（5・15・30分）
   };
 
@@ -3913,10 +5233,10 @@ const COACH_FACTORY = () => {
   // 講評の種類ごとに、練習できるレッスン
   const LESSON_LINK = {
     chess: { hang: 'chess.routine', missed: 'chess.value', threat: 'chess.tac-fork', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.calc',
-      deepmiss: 'chess.tac-drill', stalemate: 'chess.stalemate', opening: 'chess.openings' },
+      deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
     go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.kyuba' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.routine', threat: 'shogi.routine', allowmate: 'shogi.uke', missedmate: 'shogi.check', deep: 'shogi.calc',
-      deepmiss: 'shogi.tesuji', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
+      deepmiss: 'shogi.tesuji', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
   };
   const withLinks = (game, rv) => {
     for (const l of rv.lines) if (!l.link && LESSON_LINK[game]?.[l.kind]) l.link = `#/${game}/${LESSON_LINK[game][l.kind]}`;
@@ -4087,7 +5407,20 @@ const COACH_FACTORY = () => {
    * 時間の許すかぎり1手ずつ深く読み、最後まで読み切れた深さの手順を返す（1つも読めなければ null）
    */
   function readingLines(game, beforePos, afterPos, ctx, timeMs = 1500, alt = null) {
-    const X = makeSearcher(game, ctx);
+    const X = makeSearcher(game, ctx), R = READ[game];
+    if (R.usable(beforePos, ctx) && R.usable(afterPos, game === 'chess' ? { w: 8, h: 8 } : ctx)) {
+      const line = (r) => (r ? { v: r.score / R.point, pv: r.pv } : null);
+      const best = R.think(beforePos, ctx, { timeMs: timeMs * 0.4 });
+      const reply = R.think(afterPos, game === 'chess' ? { w: 8, h: 8 } : ctx, { timeMs: timeMs * 0.3 });
+      let altMove = null, altReply = null;
+      if (alt) {
+        const only = X.moves(beforePos).filter((m) => m.to === alt.to && (m.from || null) === (alt.from || null)
+          && (m.drop || null) === (alt.drop || null) && (alt.promote == null || !!m.promote === !!alt.promote));
+        const r = only.length ? R.think(beforePos, ctx, { timeMs: timeMs * 0.3, only }) : null;
+        if (r) { altMove = r.move; altReply = { v: -r.score / R.point, pv: r.pv.slice(1) }; }
+      }
+      return { best: line(best), reply: line(reply), altMove, altReply };
+    }
     const deadline = Date.now() + timeMs;
     // alt：コーチが「こうすれば」と勧めた手。その手のあとの続きも読む（文章と再生を食い違わせない）。
     // 成り・不成の指定がないときは、合法な両方を読んで良いほうを使う
@@ -4222,6 +5555,237 @@ const COACH_FACTORY = () => {
     return null;
   }
 
+  // ───────────────────────────────────────────────
+  // 強い読みによる講評
+  //   良し悪しは強い読み（相手の「さいきょう」と同じもの）で決め、理由は上の「形」の見つけ方で説明する。
+  //   形だけで決めると「取られる形だが、取られても困らない手」を悪手と言ったり、おすすめの手が悪手だったりする。
+  // ───────────────────────────────────────────────
+  // point：駒の点数1点が、読みの何点か（将棋は取った駒が持ち駒になるので、1枚の損が二重に効く）
+  // miss・bad：指摘を始める損の大きさ。width：点差を「勝ちやすさ」に直す幅（大差がついた局面では、小さな損を責めない）
+  const READ = {
+    chess: { point: 100, miss: 110, missW: 0.07, bad: 260, badW: 0.15, width: 290, cap: 1500, hint: 45,
+      usable: (pos, ctx) => C.deep.usable(pos.b, ctx || {}), think: (pos, ctx, o) => C.deep.think(pos.b, pos.turn, ctx || {}, o) },
+    shogi: { point: 160, miss: 260, missW: 0.07, bad: 640, badW: 0.16, width: 620, cap: 3600, hint: 110,
+      usable: () => true, think: (pos, ctx, o) => S.deep.think(pos, ctx, o) },
+  };
+  const MATE_AT = 29000;                                             // 読みの点がこれ以上なら詰み（30000 − 手数）
+  const points = (game, v) => Math.max(1, Math.round(Math.abs(v) / READ[game].point));
+  /** 手順を進めたときの駒の損得（最初に指す側から見て。取った駒と、成った分を点数で数える） */
+  function tradeOf(game, pos, pv, ctx) {
+    const X = makeSearcher(game, ctx);
+    let p = pos, v = 0, s = 1;
+    for (const m of pv) {
+      v += s * X.victim(p, m);
+      const pc = m.from ? X.board(p)[m.from] : null;
+      if (game === 'shogi') { if (m.promote && pc) v += s * (S.PIECE_VALUE[`+${S.baseOf(pc)}`] - S.PIECE_VALUE[S.baseOf(pc)]); }
+      else if (pc && C.kindOf(pc) === 'P' && (m.to[1] === '8' || m.to[1] === '1')) v += s * (C.PIECE_VALUE[m.promo || 'Q'] - 1);
+      p = X.apply(p, m);
+      s = -s;
+    }
+    return v;
+  }
+  /** 手の言い方（「ナイトをf3へ」「歩で2四の歩を取る」「5二に金を打つ」） */
+  function moveText(game, pos, m, ctx) {
+    const E = ENGINE[game], b = makeSearcher(game, ctx).board(pos);
+    if (m.drop) return `${E.square(m.to)}に${S.PIECE_JA[m.drop]}を打つ`;
+    const pc = b[m.from], took = b[m.to];
+    if (game === 'chess' && C.kindOf(pc) === 'K' && Math.abs(m.from.charCodeAt(0) - m.to.charCodeAt(0)) === 2) return 'キャスリングする';
+    const tail = game === 'shogi' && m.promote ? '（成る）' : m.promo === 'N' ? '（ナイトに昇格）' : '';
+    return took ? `${E.name(pc)}で${E.square(m.to)}の${E.name(took)}を取る${tail}` : `${E.name(pc)}を${E.square(m.to)}へ${tail}`;
+  }
+  const PLAIN = { chess: '読んだ中で、駒の働きがいちばん良くなる手です。', shogi: '読んだ中で、形勢がいちばん良くなる手です。' };
+  /** その手が良い理由を、1文で言う。r は読みの結果（{ move, score, pv }）。pos はその手を指す前の局面 */
+  function whyGood(game, pos, r, ctx) {
+    const E = ENGINE[game], X = makeSearcher(game, ctx), b = X.board(pos), m = r.move, color = pos.turn, foe = E.foe(color);
+    const after = X.apply(pos, m), a = X.board(after);
+    const pc = m.drop ? a[m.to] : b[m.from], chess = game === 'chess';
+    if (r.score > MATE_AT) {
+      const plies = 30000 - r.score;
+      return plies <= 1 ? (chess ? 'チェックメイトです。' : '詰みです。') : chess ? `ここから${(plies + 1) / 2}手でチェックメイトできます。` : `ここから${plies}手詰めです。`;
+    }
+    const gain = tradeOf(game, pos, r.pv || [m], ctx);
+    const took = m.from && b[m.to] ? E.name(b[m.to]) : null;
+    if (took) return gain >= 1 ? `${took}を取って、差し引き約${gain}点の得になります。` : gain === 0 ? `${took}との交換で、駒の損得は五分です。形勢はこちらが良くなります。` : `${took}を取りながら、損をいちばん小さくする手です。`;
+    if (X.inCheck(pos)) return chess ? 'チェックを、いちばん安全に防ぐ手です。' : '王手を、いちばん安全に受ける手です。';
+    // 両取り
+    const worth = (p) => (E.isKing(p) ? 100 : E.value(p));
+    const hits = a[m.to] ? E.reach(a, m.to, ctx).map((q) => a[q]).filter((p) => p && E.colorOf(p) === foe && worth(p) > E.value(pc)) : [];
+    if (hits.length >= 2 && !realAttackers(game, a, m.to, foe, ctx).length) return `${hits.slice(0, 2).map((p) => E.name(p)).join('と')}の両取りです。`;
+    // 狙われていた駒を逃がす・守る
+    const hung = hanging(game, b, color, ctx).filter((h) => h.loss >= 2);
+    if (hung.length) {
+      const still = hanging(game, a, color, ctx);
+      const me = hung.find((h) => h.sq === m.from);
+      if (me && !still.some((h) => h.sq === m.to)) return `狙われていた${me.name}を、取られない場所へ動かす手です。`;
+      const saved = hung.find((h) => h.sq !== m.from && !still.some((x) => x.sq === h.sq));
+      if (saved) return `狙われていた${E.square(saved.sq)}の${saved.name}を守る手です。`;
+    }
+    if (gain >= 2) return `このあとの取り合いで、約${gain}点の駒得になります。`;
+    if (!chess && !X.inCheck(after) && S.findKing(a, foe) && S.findMateIn1({ ...after, turn: color }, ctx).length) return '相手が受けなければ次に詰む、「詰めろ」の手です。';
+    // 次の狙い（いまは取れないが、この手のあとなら得をして取れる駒）
+    const now = freeCaptures(game, b, color, ctx).map((x) => x.to);
+    const next = freeCaptures(game, a, color, ctx).find((x) => x.gain >= 2 && !now.includes(x.to));
+    if (next) return `次に${E.square(next.to)}の${next.target}を取る狙いがあります。`;
+    if (X.inCheck(after)) return chess ? 'チェックで相手の動きをしばりながら、形を良くする手です。' : '王手で相手の動きをしばりながら、攻めを続ける手です。';
+    if (chess) {
+      const k = C.kindOf(pc), home = color === 'w' ? '1' : '8', n = Object.keys(b).length;
+      if (k === 'K' && Math.abs(m.from.charCodeAt(0) - m.to.charCodeAt(0)) === 2) return 'キングを安全な端へ移し、ルークも働きやすくする手です。';
+      if ((k === 'N' || k === 'B') && m.from[1] === home) return 'まだ動いていない駒を、働く場所へ出す手です。';
+      if (k === 'P' && 'de'.includes(m.to[0]) && n >= 26) return '中央を広げて、ほかの駒の通り道を作る手です。';
+      if (k === 'P' && (color === 'w' ? m.to[1] >= '6' : m.to[1] <= '3')) return 'ポーンを昇格に近づける手です。';
+      if (k === 'K' && n <= 12) return '終盤は、キングも前に出して戦力にします。';
+      if (k === 'R' && !Object.entries(b).some(([q, p]) => q[0] === m.to[0] && C.kindOf(p) === 'P' && C.colorOf(p) === color)) return 'ルークを、自分のポーンがいない開いた列へ出す手です。';
+      return r.plain || PLAIN.chess;
+    }
+    const base = S.baseOf(pc), king = S.findKing(a, color);
+    if (m.promote) return '成って、駒の動きを強くする手です。';
+    if (ctx.w === 9 && (color === 'b' ? m.from === '77' && b['88'] === 'B' : m.from === '33' && b['22'] === 'b')) return '角の通り道を開ける、序盤の大事な1手です。';
+    if (ctx.w === 9 && base === 'P' && m.from && (color === 'b' ? m.to[0] === '2' && b['28'] === 'R' : m.to[0] === '8' && b['82'] === 'r')) return '飛車の前の歩を伸ばして、攻めの形を作る手です。';
+    if (base === 'K') return '玉を、戦いの場所から遠ざける手です。';
+    if (king && ['G', 'S'].includes(base) && !m.drop) {
+      const d = (q) => Math.max(Math.abs(q[0] - king[0]), Math.abs(q[1] - king[1]));
+      if (d(m.to) < d(m.from) && d(m.to) <= 3) return `${E.name(pc)}を玉に近づけて、守りを固める手です。`;
+    }
+    const fk = S.findKing(a, foe);
+    if (fk && Math.max(Math.abs(m.to[0] - fk[0]), Math.abs(m.to[1] - fk[1])) <= 3) return `相手玉の近くに${E.name(pc)}を${m.drop ? '打って' : '進めて'}、攻めを厚くする手です。`;
+    return PLAIN.shogi;
+  }
+  /** 「こうすれば」に出す形にする */
+  const asBetter = (game, pos, r, ctx) => ({ from: r.move.from || null, to: r.move.to, drop: r.move.drop || null,
+    ...(r.move.promote != null ? { promote: !!r.move.promote } : {}), label: moveText(game, pos, r.move, ctx), reason: whyGood(game, pos, r, ctx) });
+
+  /**
+   * おすすめの1手（ヒントのボタン・棋譜の振り返り用）。
+   * pos：チェス { b, turn }・将棋 { board, hands, turn }。返り値 { move, label, reason, score（手番側から見た点数差） }。手がなければ null
+   */
+  function recommend(game, pos, ctx, { ms = 900, past = [] } = {}) {
+    const R = READ[game];
+    let r = null;
+    if (R.usable(pos, ctx)) r = R.think(pos, ctx, { timeMs: ms, past });
+    else { const m = C.pickMove(pos.b, pos.turn, ctx, 4, ms); if (m) r = { move: m, score: 0, pv: [m], plain: '4手先まで読んだ中で、いちばん損の少ない手です。' }; }   // 小さな盤
+    if (!r) return null;
+    return { ...asBetter(game, pos, r, ctx), move: r.move, score: r.score / R.point, depth: r.depth || 0 };
+  }
+
+  /**
+   * 指した手を強い読みで判定し、講評 rv を組み直す。使えない盤では null（呼び出し側は、これまでの読みを使う）。
+   * rv は形だけを見た講評（explainMoveRaw）。返り値には、読みの結果 read = { loss, mate } を添える
+   */
+  function strongReview(game, rv, before, after, move, color, ctx, info) {
+    const R = READ[game], E = ENGINE[game], pos = info.search.before, next = info.search.after;
+    if (!R.usable(pos, ctx)) return null;
+    const ms = info.ms || 420;
+    const mine0 = game === 'chess'
+      ? { from: move.from, to: move.to, promo: before[move.from] && C.kindOf(before[move.from]) === 'P' && C.kindOf(after[move.to]) !== 'P' ? C.kindOf(after[move.to]) : undefined }
+      : { from: move.from || null, to: move.to, drop: move.drop || null, promote: !!move.promote };
+    const best = R.think(pos, ctx, { timeMs: ms });
+    const mine = R.think(pos, ctx, { timeMs: ms * 0.7, only: [mine0] });
+    if (!best || !mine) return null;
+    const lim = (v) => Math.max(-R.cap, Math.min(R.cap, v));
+    const top = Math.max(best.score, mine.score), loss = lim(top) - lim(mine.score);
+    const W = (v) => 1 / (1 + Math.exp(-lim(v) / R.width)), dw = W(top) - W(mine.score);
+    const level = loss >= R.bad && dw >= R.badW ? 'blunder' : (loss >= R.miss && dw >= R.missW) || loss >= R.bad * 1.5 ? 'miss' : 'ok';
+    const read = { loss: loss / R.point, mate: mine.score > MATE_AT, lost: best.score < -MATE_AT };
+    const same = sameMove(best.move, mine0);
+    const chess = game === 'chess', bestPlies = best.score > MATE_AT ? 30000 - best.score : 0, minePlies = read.mate ? 30000 - mine.score : 0;
+
+    // どう指しても詰まされる局面なら、その手を責めない
+    if (read.lost) {
+      return { level: 'ok', read, lines: [{ kind: 'good', sq: move.to, what: `もう、どう指しても${chess ? 'チェックメイト' : '詰み'}を防げない局面でした。`,
+        why: 'この手が悪かったのではありません。対局のあとの振り返りで、もっと前の手を見直しましょう。', better: null, lesson: '', marks: {}, d: {} }] };
+    }
+    // 詰みの指摘：1手詰めの見逃しは、勝ちが続いていても伝える
+    let mateLines = rv.lines.filter((l) => l.kind === 'allowmate' || (l.kind === 'missedmate' && (l.d?.n === 1 || !read.mate)));
+    const foePlies = mine.score < -MATE_AT ? 30000 + mine.score - 1 : 0;
+    if (foePlies && mine.pv[1] && !mateLines.some((l) => l.kind === 'allowmate')) {
+      const r = mine.pv[1], t = moveText(game, next, r, ctx);
+      mateLines.unshift({ kind: 'allowmate', sq: r.to,
+        what: `この手のあと、相手に「${t}」から${chess ? `${(foePlies + 1) / 2}手でチェックメイトする手順` : `の${foePlies}手詰め`}があります。`,
+        why: `駒の損得より先に、自分の${chess ? 'キング' : '玉'}が詰まないかを確かめます。`,
+        lesson: `指す前に「相手の${chess ? 'チェック' : '王手'}になる手」を全部見る習慣をつけると、ほとんど防げます。`,
+        marks: { ...(r.from ? { [r.from]: 'hint' } : {}), [r.to]: 'ng' }, arrows: [{ from: r.from || null, to: r.to, c: 'ng' }], d: { n: foePlies } });
+    }
+    if (read.mate && !mateLines.length) {
+      return { ...withMateRun(game, { ...rv, lines: [] }, move, Math.max(1, (minePlies - 1) / 2), E.inCheck(after, E.foe(color), ctx)), read };
+    }
+    if (mateLines.length) {
+      const lv = mateLines.some((l) => l.kind === 'allowmate') ? 'blunder' : 'miss';
+      const b = asBetter(game, pos, best, ctx);
+      mateLines = mateLines.map((l) => (l.kind === 'allowmate' ? { ...l, better: b, arrows: [...(l.arrows || []), ...(b.from ? [{ from: b.from, to: b.to, c: 'ok' }] : [])] } : l));
+      return { level: lv, read, lines: mateLines };
+    }
+
+    if (level === 'ok') {
+      const hang = rv.lines.find((l) => l.kind === 'hang');
+      const g = tradeOf(game, pos, mine.pv, ctx);
+      let line = rv.lines.find((l) => l.kind === 'good');
+      if (hang && hang.d.loss >= 2) {
+        // 取られる形だが、読むと損にならない（取り返せる・もっと大きな得がある）
+        const ab = makeSearcher(game, ctx).board(next), r = mine.pv[1];
+        line = { kind: 'good', sq: move.to, what: `${hang.d.at}の${hang.d.name}は取られる形ですが、読むと損にはなりません。`,
+          why: g >= 1 ? `取り合いが進むと、こちらが約${g}点の得になります。` : r && ab[r.to] ? '取られても、取り返すか、別の所で同じだけ得ができます。' : '相手が取りにくると、もっと大きなお返しがあります。',
+          better: null, lesson: '', marks: { [hang.sq]: 'hint' }, d: {} };
+      } else if (!line) line = goodLine(game, before, after, move, color, ctx);
+      if (same && g >= 2) line = { kind: 'good', sq: move.to, what: `好手です。読むと約${g}点の得になる手でした。`, why: whyGood(game, pos, mine, ctx), better: null, lesson: '', marks: { [move.to]: 'ok' }, d: { ...(line.d || {}), deepGood: g } };
+      // 悪くはないが、もう少し良い手があるときは、参考として見せる
+      else if (!same && loss >= R.hint) { const b = asBetter(game, pos, best, ctx); line = { ...line, better: { ...b, reason: `こちらのほうが少し良い手です。${b.reason}` } }; }
+      return { level: 'ok', read, lines: [line] };
+    }
+
+    // ── 悪手：何が起きるかを説明する ──
+    const better = asBetter(game, pos, best, ctx);
+    const n = points(game, loss), ab = makeSearcher(game, ctx).board(next), reply = mine.pv[1] || null;
+    const gMine = tradeOf(game, pos, mine.pv, ctx), gBest = tradeOf(game, pos, best.pv, ctx);
+    const hitSq = reply && !reply.drop && ab[reply.to] && E.colorOf(ab[reply.to]) === color ? reply.to : null;
+    const hang = rv.lines.find((l) => l.kind === 'hang'), missed = rv.lines.find((l) => l.kind === 'missed');
+    const okArrow = better.from ? [{ from: better.from, to: better.to, c: 'ok' }] : [];
+    // 損の中身：いまの手で失う分（lost）と、取れたはずの得を逃した分（gBest）。大きい方を説明する
+    const lost = gMine < 0 ? Math.min(n, Math.max(1, Math.round(-gMine))) : 0, away = gBest >= 2 && gBest > lost;
+    const gap = lost && n - lost >= 2 ? `いちばん良い手との差は、約${n}点です。` : '';
+    // 「この駒が取られる」という形の説明は、読んだ損の大きさと合うときだけ使う（1点の歩の話で4点の損は説明できない）
+    const fits = hang && Math.abs(hang.d.loss - (gBest >= 2 ? lost : n)) <= Math.max(1, hang.d.loss * 0.35);
+    let line;
+    if (bestPlies && mine.score < MATE_AT) {
+      line = { kind: 'missedmate', sq: better.to,
+        what: chess ? `ここは${(bestPlies + 1) / 2}手でチェックメイトする手順がありました（初手 ${better.label}）。` : `ここは${bestPlies}手詰めがありました（初手 ${better.label}）。`,
+        why: '詰みがある局面では、駒得よりも詰みが優先です。', better, lesson: '自分の番が来たら、まず「王手になる手」から探します。',
+        marks: { ...(better.from ? { [better.from]: 'sel' } : {}), [better.to]: 'ok' }, arrows: okArrow, d: { n: bestPlies } };
+    } else if (fits && !away && (hitSq === hang.sq || (!hitSq && gMine < 0))) line = { ...hang, better };
+    else if (hitSq && gMine < 0 && !away) {
+      const took = ab[hitSq], by = ab[reply.from], back = mine.pv[2] && mine.pv[2].to === hitSq, some = E.value(took) + gMine >= 1;
+      line = { kind: 'deep', sq: hitSq,
+        what: `読んでみると、この手は${E.square(hitSq)}の${E.name(took)}を取られて、約${gBest >= 2 ? lost : n}点の損になります。`,
+        why: `相手に${E.name(by)}で${E.square(hitSq)}の${E.name(took)}を取られます。${back ? '取り返しても、取り合い全体では損です。' : some ? '別の所で駒を取り返しても、差し引きでは損です。' : '取り返すうまい手がありません。'}${gBest >= 2 ? gap : ''}`,
+        better, lesson: `駒を動かす前に「相手のいちばん嫌な返し」を1つだけ想像します。取る手・${chess ? 'チェック' : '王手'}から先に確かめると見落としが減ります。`,
+        marks: { ...(reply.from ? { [reply.from]: 'hint' } : {}), [hitSq]: 'ng' }, arrows: [{ from: reply.from || null, to: hitSq, c: 'ng' }],
+        d: { loss: gBest >= 2 ? lost : n, took: E.name(took), by: E.name(by) } };
+    } else if (missed && best.move.to === missed.sq) line = { ...missed, better, arrows: okArrow };
+    else if (away || (gBest - gMine >= 1 && gBest >= 1 && gMine >= 0)) {
+      const fork = /両取り/.test(better.reason), also = lost ? `いまの手のあとは、逆に${hitSq ? `${E.square(hitSq)}の${E.name(ab[hitSq])}` : '駒'}を取られます。` : '';
+      // 同じ駒を、別の駒で取るほうが良かった
+      const swap = move.from && best.move.from && move.to === best.move.to && before[move.to] && before[move.from] !== before[best.move.from];
+      line = { kind: 'deepmiss', sq: better.to,
+        what: swap ? `${E.square(move.to)}の${E.name(before[move.to])}は、${E.name(before[move.from])}より${E.name(before[best.move.from])}で取るほうが良い場面でした（約${n}点の差）。` : `もっと得をする手がありました（約${n}点の差）。`,
+        why: swap ? '取ったあとの駒の働きと、取り返されたときの損が違います。取れる駒が2枚以上あるときは、どちらで取るかも比べます。' : `${better.label}なら、${better.reason}${also}`, better,
+        lesson: chess ? '自分の番では、まず「チェック・取る手・狙う手」の順に候補を挙げます。2つの駒を同時に狙える場所がないかも探します。' : '自分の番では、まず「王手・取る手・両取り」の順に候補を挙げます。',
+        marks: { ...(better.from ? { [better.from]: 'sel' } : {}), [better.to]: 'ok' }, arrows: okArrow, d: { gain: n, fork, lost } };
+    } else if (gMine < 0) {
+      // 数手あとに駒を取られる
+      line = { kind: 'deep', sq: reply ? reply.to : move.to, what: `数手先まで読むと、この手は約${n}点の損になります。`,
+        why: reply ? `相手に「${moveText(game, next, reply, ctx)}」と指されると、駒を守りきれません。` : '取り合いが進むと、こちらの損になります。', better,
+        lesson: '指す前に「相手のいちばん嫌な返し」を1つだけ想像します。', marks: reply ? { ...(reply.from ? { [reply.from]: 'hint' } : {}), [reply.to]: 'ng' } : {},
+        arrows: reply ? [{ from: reply.from || null, to: reply.to, c: 'ng' }] : [], d: { loss: n, took: null, by: null } };
+    } else {
+      // 駒は取られないが、形勢を損ねる手
+      const threat = reply ? whyGood(game, next, { move: reply, score: 0, pv: mine.pv.slice(1) }, ctx) : '';
+      line = { kind: 'posi', sq: move.to, what: `駒は取られませんが、形勢を約${n}点ぶん損ねる手です。`,
+        why: reply ? `相手に「${moveText(game, next, reply, ctx)}」と指されるのが、いちばん困る手です。${threat && threat !== PLAIN[game] ? `相手にとっては、${threat}` : ''}` : '', better,
+        lesson: chess ? '取る手・取られる手がないときは、「いちばん働いていない駒」と「キングの安全」を見比べます。' : '取る手・取られる手がないときは、「玉の守り」と「働いていない駒」を見比べます。',
+        marks: { ...(better.from ? { [better.from]: 'sel' } : {}), [better.to]: 'ok' }, arrows: okArrow, d: { loss: n } };
+    }
+    return { level, read, lines: [line] };
+  }
+
   /**
    * info.missedMate：指す前に1手詰めがあった（その手）
    * info.allowsMate：指したあと、相手に1手詰めがある（その手）
@@ -4231,8 +5795,13 @@ const COACH_FACTORY = () => {
     coachHands = game === 'shogi' ? info.hands || null : null;
     coachTurn = color;
     try {
-      const rv = info.onlyDeep ? { level: 'ok', lines: [] } : explainMoveRaw(game, before, after, move, color, ctx, info);
-      // 対局中は、形だけでは分からない損を短い読みで補う（悪い指摘がまだないときだけ。ステイルメイトのあとは読まない）
+      const strong = info.search && !info.mate && !info.stalemate && READ[game].usable(info.search.before, ctx);
+      const rv = info.onlyDeep ? { level: 'ok', lines: [] } : explainMoveRaw(game, before, after, move, color, ctx, strong ? { ...info, noBetter: true } : info);
+      if (strong) {
+        const sv = strongReview(game, rv, before, after, move, color, ctx, info);
+        if (sv) return withLinks(game, sv);
+      }
+      // 小さな盤：形だけでは分からない損を短い読みで補う（悪い指摘がまだないときだけ。ステイルメイトのあとは読まない）
       if (info.search && !info.mate && !info.stalemate && !rv.lines.some((l) => l.kind !== 'good')) {
         const d = deepReview(game, info.search.before, info.search.after, move, ctx);
         if (d) {
@@ -4249,6 +5818,41 @@ const COACH_FACTORY = () => {
   const mateName = (game, plies, sep) => (game === 'shogi'
     ? `${sep}${plies}手詰め`
     : `${sep}${(plies + 1) / 2}手でチェックメイトする手順`);
+
+  /** 取られる駒も取り逃がしもない手の、ほめる1行（次に何を見るかも言う） */
+  function goodLine(game, before, after, move, color, ctx) {
+    const E = ENGINE[game];
+    const took = move.from && before[move.to] && E.colorOf(before[move.to]) !== color ? before[move.to] : null;
+    // 良い手のときこそ「次に何を見るか」を言う。ここが抜けると手が続かない
+    const nowHits = E.reach(after, move.to, ctx)
+      .map((sq) => ({ sq, piece: after[sq] }))
+      .filter((x) => x.piece && E.colorOf(x.piece) === E.foe(color));
+    let why;
+    if (took) {
+      why = `${E.value(took)}点ぶん得をしました。取り返される心配もありません。`;
+    } else if (nowHits.length) {
+      why = `この手で${nowHits.map((x) => `${E.square(x.sq)}の${E.name(x.piece)}`).join('と')}`
+        + `に当たりが出ました。相手が守らなければ、次に取れます。`;
+    } else {
+      why = 'いま取られる形の駒はありません。このまま進めて大丈夫です。';
+    }
+    // 両取り：自分より価値の高い駒（か王・キング）を2枚以上同時に狙っている
+    const movedVal = after[move.to] ? E.value(after[move.to]) : 0;
+    const forkHits = nowHits.filter((x) => E.isKing(x.piece) || E.value(x.piece) >= movedVal);
+    const isCheck = !!E.inCheck(after, E.foe(color), ctx);
+    return {
+      kind: 'good',
+      sq: move.to,
+      what: took ? `${E.name(took)}を取りました。安全な手です。` : '安全な手です。',
+      why,
+      better: null,
+      lesson: '次は相手の番です。相手が動かした駒が、新しくどこへ届くようになったかを目でたどってください。狙いはたいていそこにあります。',
+      marks: nowHits.length ? Object.fromEntries(nowHits.map((x) => [x.sq, 'hint'])) : {},
+      arrows: nowHits.slice(0, 3).map((x) => ({ from: move.to, to: x.sq, c: 'tone' })),
+      d: { took: took ? E.name(took) : null, check: isCheck, fork: forkHits.length >= 2,
+        hits: nowHits.map((x) => `${E.square(x.sq)}の${E.name(x.piece)}`), hitNames: nowHits.map((x) => E.name(x.piece)) },
+    };
+  }
 
   function explainMoveRaw(game, before, after, move, color, ctx, info = {}) {
     const E = ENGINE[game];
@@ -4346,7 +5950,7 @@ const COACH_FACTORY = () => {
         why: h.defended
           ? `守ってはいますが、${h.by.name}の方が安い駒です。取り合いになると${h.loss}点ぶん損をします。${weight(h.loss)}`
           : `この駒を守っている味方が1枚もありません。取られたら${h.loss}点がまるごと消えます。${weight(h.loss)}`,
-        better: suggestBetter(game, before, color, ctx, move.from, move),
+        better: info.noBetter ? null : suggestBetter(game, before, color, ctx, move.from, move),
         lesson: LESSON_TEXT.hang[game],
         marks: { [h.sq]: 'ng', [h.by.from]: 'hint' },
         arrows: [{ from: h.by.from, to: h.sq, c: 'ng' }],
@@ -4395,38 +5999,7 @@ const COACH_FACTORY = () => {
       });
     }
 
-    if (!lines.length) {
-      const took = move.from && before[move.to] && E.colorOf(before[move.to]) !== color ? before[move.to] : null;
-      // 良い手のときこそ「次に何を見るか」を言う。ここが抜けると手が続かない
-      const nowHits = E.reach(after, move.to, ctx)
-        .map((sq) => ({ sq, piece: after[sq] }))
-        .filter((x) => x.piece && E.colorOf(x.piece) === E.foe(color));
-      let why;
-      if (took) {
-        why = `${E.value(took)}点ぶん得をしました。取り返される心配もありません。`;
-      } else if (nowHits.length) {
-        why = `この手で${nowHits.map((x) => `${E.square(x.sq)}の${E.name(x.piece)}`).join('と')}`
-          + `に当たりが出ました。相手が守らなければ、次に取れます。`;
-      } else {
-        why = 'いま取られる形の駒はありません。このまま進めて大丈夫です。';
-      }
-      // 両取り：自分より価値の高い駒（か王・キング）を2枚以上同時に狙っている
-      const movedVal = after[move.to] ? E.value(after[move.to]) : 0;
-      const forkHits = nowHits.filter((x) => E.isKing(x.piece) || E.value(x.piece) >= movedVal);
-      const isCheck = !!E.inCheck(after, E.foe(color), ctx);
-      lines.push({
-        kind: 'good',
-        sq: move.to,
-        what: took ? `${E.name(took)}を取りました。安全な手です。` : '安全な手です。',
-        why,
-        better: null,
-        lesson: '次は相手の番です。相手が動かした駒が、新しくどこへ届くようになったかを目でたどってください。狙いはたいていそこにあります。',
-        marks: nowHits.length ? Object.fromEntries(nowHits.map((x) => [x.sq, 'hint'])) : {},
-        arrows: nowHits.slice(0, 3).map((x) => ({ from: move.to, to: x.sq, c: 'tone' })),
-        d: { took: took ? E.name(took) : null, check: isCheck, fork: forkHits.length >= 2,
-          hits: nowHits.map((x) => `${E.square(x.sq)}の${E.name(x.piece)}`), hitNames: nowHits.map((x) => E.name(x.piece)) },
-      });
-    }
+    if (!lines.length) lines.push(goodLine(game, before, after, move, color, ctx));
     return { level, lines };
   }
 
@@ -4559,7 +6132,12 @@ const COACH_FACTORY = () => {
    * pos はチェス { b, turn }、将棋 { board, hands, turn }。詰みは ±1000 前後。
    */
   function evalPosition(game, pos, ctx, timeMs = 120) {
-    const X = makeSearcher(game, ctx);
+    const X = makeSearcher(game, ctx), R = READ[game];
+    if (R.usable(pos, ctx)) {
+      const r = R.think(pos, ctx, { timeMs });
+      if (!r) return X.noMoves(pos);
+      return Math.abs(r.score) > MATE_AT ? Math.sign(r.score) * 1000 : r.score / 100;
+    }
     const deadline = Date.now() + timeMs;
     try { return searchValue(X, pos, 2, deadline).v; } catch (e) {
       if (e !== SEARCH_TIMEOUT) throw e;
@@ -4619,7 +6197,7 @@ const COACH_FACTORY = () => {
   }
 
   // 駒の損得から出す指摘（詰みが続いているときは出さない）
-  const MATERIAL_KINDS = new Set(['hang', 'missed', 'threat', 'deep', 'deepmiss']);
+  const MATERIAL_KINDS = new Set(['hang', 'missed', 'threat', 'deep', 'deepmiss', 'posi']);
   /**
    * 講評 rv を「詰みへの手」に直す。駒の損得の指摘を消し、詰みの手順の1手目だと伝える。
    * 詰みの見逃し（もっと短い詰みがあった）などの指摘は残す。check：その手が王手か（将棋の必至の言い方に使う）
@@ -4649,7 +6227,7 @@ const COACH_FACTORY = () => {
     dealin: '放銃', value: 'ドラ・役の見落とし', riichi: 'リーチ判断のミス',
     gselfatari: '自分からアタリになる', gmisscap: '取れる石の見逃し', gignore: 'アタリの放置', gladder: 'シチョウで逃げる', geye: '自分の眼をつぶす',
     deepmiss: 'もっと良い手の見逃し', stalemate: 'ステイルメイトで引き分け', nopromo: '成れる駒を成らない', slow: '必至の見逃し（寄せの遅れ）',
-    gedge: '序盤に端へ打つ', gfill: '自分の地に打つ', gloss: '形勢を大きく損ねる手',
+    gedge: '序盤に端へ打つ', gfill: '自分の地に打つ', gloss: '形勢を大きく損ねる手', posi: '形勢を損ねる手',
     nakiyaku: '役のない鳴き', agarimiss: 'アガリの見逃し', agarirasu: 'アガリラス',
   };
   /** 対局のはじめに示す「今回のテーマ」の言い方（弱点の種類ごと） */
@@ -4660,7 +6238,7 @@ const COACH_FACTORY = () => {
     shanten: '組を崩さない', narrow: '受け入れの広い牌を残す', push: '危ない牌を押しすぎない', dealin: '振り込まない',
     value: 'ドラと役を見逃さない', riichi: 'リーチの判断',
     gselfatari: '自分からアタリにならない', gmisscap: '取れる石を見逃さない', gignore: 'アタリの石を助ける',
-    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる',
+    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
   const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.betaori',
@@ -4708,7 +6286,7 @@ const COACH_FACTORY = () => {
       `うーん、取り合いを最後まで読むと、${d.loss}点の損になります。`,
       `この手、相手にうまく返されると${d.loss}点の損です。「相手のいちばん嫌な返し」を想像してみましょう。`,
     ],
-    deepmiss: (g, d) => (d.fork ? [`悪くない手です。でも、両取りのチャンスがありました！`, `惜しい！ 2つの駒を同時に狙える手がありました。`]
+    deepmiss: (g, d) => (d.lost ? ['もっと大きく得をする手がありました！ いまの手だと、逆に駒を取られてしまいます。', `うーん、${d.gain}点ぶん良い手がありました。いまの手は、駒を取られる形でもあります。`] : d.fork ? [`悪くない手です。でも、両取りのチャンスがありました！`, `惜しい！ 2つの駒を同時に狙える手がありました。`]
       : [`悪くない手です。でも、もっと得をする手がありました。`, `安全な手ですが、${d.gain}点得をする手を見逃しています。`]),
     stalemate: () => [
       'あちゃー、ステイルメイトです！ 勝っていたのに引き分けになってしまいました。',
@@ -4725,7 +6303,9 @@ const COACH_FACTORY = () => {
     geye: () => ['あっ、自分の眼をつぶしてしまいました。眼は2つ残すのが生きるコツです。'],
     gedge: (g, d) => [`序盤から端に近すぎます（${d.line}線）。まずは隅の3線・4線に打ちましょう。`, `${d.line}線は低すぎて、囲える地が小さくなります。序盤は3線・4線が目安です。`],
     gfill: () => ['そこはもうあなたの地です。自分の地に打つと1目減ってしまいます。打つ所がなければパスでOK！'],
-    gloss: (g, d) => [`うーん、この手で形勢の見込みが約${d.drop}目下がりました。危ない石や、大きい所はありませんでしたか？`, `この手は約${d.drop}目の損になったようです。打つ前に、守る所と大きい所を見比べてみましょう。`],
+    gloss: (g, d) => (d.pts >= 2 ? [`うーん、この手は約${d.pts}目の損になりそうです。もっと急ぐ所があったようです。`, `その前に、急ぐ所がありました（約${d.pts}目の損）。打つ前に、守る所と大きい所を見比べてみましょう。`]
+      : [`うーん、この手で勝つ見込みが約${d.from}％から${d.to}％に下がりました。もっと急ぐ所があったようです。`]),
+    posi: (g, d) => [`うーん、駒は取られませんが、形勢を約${d.loss}点ぶん損ねました。`, `もう少し良い手がありました（約${d.loss}点の差）。指す前に「相手のいちばん嫌な手」を1つ想像してみましょう。`],
     nakiyaku: () => ['その鳴き、役が残らなそうです。鳴く前に「この手の役は何か」を確かめましょう。', '鳴くと役がなくなりそうです。門前なら、リーチという役が使えますよ。'],
     agarimiss: (g, d) => [d.tile ? `あっ、${d.tile}であがれました！ アガリの形でしたよ。` : 'あっ、あがれる形でした！', 'アガリを見逃しています！ ツモったら、まず「あがれる形か」を確かめましょう。'],
     agarirasu: () => ['あがったけれど、4着のまま終わってしまいました。オーラスは「あがったら何着か」を先に計算しましょう。'],
@@ -4749,6 +6329,7 @@ const COACH_FACTORY = () => {
     gsave: () => ['アタリの石を助けました。いい判断です！'],
     gdouble: () => ['両アタリ！ どちらかは取れます。'],
     gatari: () => ['アタリをかけました。相手は逃げられるかな？'],
+    gbest: () => ['いちばん良い点です！ 私の読みと同じでした。', 'おみごと、ここが1番の点です。'],
     gquiet: () => ['いい場所です。', 'いい感じです。', '落ち着いた一手です。'],
   };
   const BAD_KINDS = new Set(Object.keys(TALK));
@@ -4799,6 +6380,7 @@ const COACH_FACTORY = () => {
     else if (d.gsave) key = 'gsave';
     else if (d.gdouble) key = 'gdouble';
     else if (d.gatari) key = 'gatari';
+    else if (d.gbest) key = 'gbest';
     else if (game === 'go') key = 'gquiet';
     let text = pickOne(PRAISE[key](game, d));
     if (key === 'safe' || key === 'gquiet' || key === 'mjgood') {
@@ -4809,7 +6391,7 @@ const COACH_FACTORY = () => {
     return { text, mood, arrows: key === 'fork' || key === 'hits' ? (good.arrows || []) : [], kind: 'good' };
   }
 
-  return { THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, gainOfMove, readingLines, discardRoutes, mateRun, withMateRun };
+  return { recommend, whyGood, THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, gainOfMove, readingLines, discardRoutes, mateRun, withMateRun };
 };
 const NS_COACH = COACH_FACTORY();
 
@@ -4876,10 +6458,12 @@ const THINK_TASKS_FACTORY = () => {
       arrows: [{ from: hit.from || null, to: hit.to, c: 'ok' }],
       d: { hisshi: true, label },
     };
-    return { ...rv, level: 'miss', lines: [line, ...rv.lines.filter((l) => !['good', 'missed', 'deepmiss'].includes(l.kind))] };
+    return { ...rv, level: 'miss', lines: [line, ...rv.lines.filter((l) => !['good', 'missed', 'deepmiss', 'posi'].includes(l.kind))] };
   }
   return {
-    pick: (game, args) => (game === 'chess' ? C : S).pickMove(...args),
+    pick: (game, args) => (game === 'chess' ? C : S).pickLevel(...args),
+    /** おすすめの1手（ヒント・棋譜の振り返り）。理由の文もつける */
+    recommend: (game, pos, ctx, o) => K.recommend(game, pos, ctx, o),
     eval: (game, pos, ctx, ms) => K.evalPosition(game, pos, ctx, ms),
     /** 読み筋の再生用の手順（コーチの読みと同じもの） */
     lines: (game, beforePos, afterPos, ctx, ms, alt) => K.readingLines(game, beforePos, afterPos, ctx, ms, alt),
@@ -4888,6 +6472,9 @@ const THINK_TASKS_FACTORY = () => {
 
     /** 囲碁：相手の一手／終局の死に石の見込み／形勢グラフ */
     goPick: (args) => NS_GO.pick(args),
+    goJudge: (st, komi, ms) => NS_GO.judge(st, komi, ms),
+    /** 囲碁：打った手の講評（形の講評に、読みを重ねる）。a は、打つ前の局面を先に読んでおいた結果 */
+    goReview: (before, after, i, komi, ms, a) => NS_GO.weigh(NS_GO.review(before, i), before, i, NS_GO.lossOf(before, after, i, komi, ms, a)),
     goOwner: (args) => NS_GO.ownership(args),
     /** 囲碁の地の見込み（黒から見た目数・コミ込み）。playouts を省くと速い既定の量で読む */
     goEval: (st, komi, playouts) => NS_GO.estimate(st, komi, playouts),
@@ -4903,11 +6490,13 @@ const THINK_TASKS_FACTORY = () => {
       const allows = mate ? [] : C.findMateIn1(position, foe, opts);
       // 1手で詰まなくても、2手で必ず詰む手順（メイト・イン・2）を見逃していないか／許していないか
       let missedMate = missed[0], missedMateN = 1, allowsMate = allows[0], allowsMateN = 1;
-      if (!mate && !missedMate && !special) {
+      // 8×8の盤では、2手以上の詰みは強い読み（explainMove の中）が見つける
+      const strong = !special && C.deep.usable(beforeMove, beforeOpts);
+      if (!mate && !missedMate && !special && !strong) {
         const fm = C.findForcedMate(beforeMove, me, beforeOpts, 2, 250);
         if (fm && !C.stillMating(position, me, opts)) { missedMate = fm; missedMateN = 3; }
       }
-      if (!mate && !allowsMate && !special) {
+      if (!mate && !allowsMate && !special && !strong) {
         const fa = C.findForcedMate(position, foe, opts, 2, 250);
         if (fa) { allowsMate = fa; allowsMateN = 3; }
       }
@@ -4917,11 +6506,12 @@ const THINK_TASKS_FACTORY = () => {
         { mate, missedMate, missedMateN, allowsMate, allowsMateN, stalemate,
           search: { before: { b: beforeMove, turn: me }, after: { b: position, turn: foe } } });
       // 詰みへの捨て駒：駒を取られる形でも、相手がどう受けても詰むなら悪手ではない（駒の損得の指摘を消す）
-      if (!mate && !stalemate && !special && rv.lines.some((l) => ['hang', 'missed', 'threat', 'deep', 'deepmiss'].includes(l.kind))) {
+      if (!mate && !stalemate && !special && !rv.read && rv.lines.some((l) => ['hang', 'missed', 'threat', 'deep', 'deepmiss'].includes(l.kind))) {
         const run = K.mateRun('chess', position, me, opts, 600);
         if (run) rv = K.withMateRun('chess', rv, { from: mfrom, to: sq }, run, C.inCheck(position, foe, opts));
       }
       const kind = badKind(rv);
+      if (kind === 'allowmate') allowsMateN = rv.lines.find((l) => l.kind === 'allowmate').d?.n || allowsMateN;
       let caps = null, unsolvable = false;
       if (kind === 'missed') caps = K.freeCaptures('chess', beforeMove, me, beforeOpts);
       if (kind === 'allowmate') {
@@ -4935,15 +6525,9 @@ const THINK_TASKS_FACTORY = () => {
     shogiReview({ beforeState, state, mv, shape, win }) {
       const missed = win ? [] : S.findMateIn1(beforeState, shape);
       const allows = win ? [] : S.findMateIn1(state, shape);
-      let missedMate = missed[0], missedMateN = 1, allowsMate = allows[0], allowsMateN = 1;
-      if (!win && !missedMate) {
-        const fm = S.findMateIn(beforeState, 3, shape, 300);
-        if (fm && !S.stillMating(state, shape)) { missedMate = fm; missedMateN = 3; }
-      }
-      if (!win && !allowsMate) {
-        const fa = S.findMateIn(state, 3, shape, 300);
-        if (fa) { allowsMate = fa; allowsMateN = 3; }
-      }
+      // 3手以上の詰みは、強い読み（explainMove の中）が見つける
+      const missedMate = missed[0], missedMateN = 1, allowsMate = allows[0];
+      let allowsMateN = 1;
       const info = { mate: win, missedMate, missedMateN, allowsMate, allowsMateN, hands: beforeState.hands,
         search: { before: beforeState, after: state } };
       // 打つ手は形の講評をせず、1手詰めと読みの講評だけにする
@@ -4952,16 +6536,17 @@ const THINK_TASKS_FACTORY = () => {
         : K.explainMove('shogi', beforeState.board, state.board, { from: null, to: mv.to, drop: mv.drop }, beforeState.turn || 'b', shape,
           { ...info, onlyDeep: !(info.missedMate || info.allowsMate) });
       // 詰みへの捨て駒・必至：駒を取られる形でも、相手がどう受けても詰むなら悪手ではない
-      if (!win && rv.lines.some((l) => ['hang', 'missed', 'threat', 'deep', 'deepmiss'].includes(l.kind))) {
+      if (!win && !rv.read && rv.lines.some((l) => ['hang', 'missed', 'threat', 'deep', 'deepmiss'].includes(l.kind))) {
         const run = K.mateRun('shogi', state, beforeState.turn || 'b', shape, 600);
         if (run) rv = K.withMateRun('shogi', rv, mv, run, S.inCheck(state.board, state.turn, shape));
       }
       // 終盤の速度：詰めろ・必至をかけた手はそう伝え、必至があったのに詰めろにもならない手を指したら教える。
       // 駒の取り逃がしより必至の見逃しの方が大きいので、取り逃がしの指摘だけのときも見る
-      if (!win && !missedMate && !allowsMate && rv.lines.every((l) => ['good', 'goal', 'tip', 'missed', 'deepmiss'].includes(l.kind))) {
+      if (!win && !missedMate && !allowsMate && !rv.read?.mate && !rv.read?.lost && rv.lines.every((l) => ['good', 'goal', 'tip', 'missed', 'deepmiss', 'posi'].includes(l.kind))) {
         rv = speedReview(beforeState, state, mv, shape, rv);
       }
       const kind = badKind(rv);
+      if (kind === 'allowmate') allowsMateN = rv.lines.find((l) => l.kind === 'allowmate').d?.n || allowsMateN;
       let caps = null, unsolvable = false;
       if (kind === 'missed') caps = K.freeCaptures('shogi', beforeState.board, beforeState.turn || 'b', shape);
       if (kind === 'allowmate') {
@@ -6397,11 +7982,11 @@ const NS_STORE = (() => {
     for (const [k, v] of Object.entries(obj(m))) if (SAFE_KEY.test(k) && v && typeof v === 'object') o[k] = fn(v);
     return o;
   };
-  const LEVELS = ['easy', 'normal', 'hard'];
-  const LEVEL_UP = { easy: 'normal', normal: 'hard', hard: 'hard' };
-  const LEVEL_DOWN = { hard: 'normal', normal: 'easy', easy: 'easy' };
+  const LEVELS = ['easy', 'normal', 'hard', 'expert', 'max'];
+  const LEVEL_UP = { easy: 'normal', normal: 'hard', hard: 'expert', expert: 'max', max: 'max' };
+  const LEVEL_DOWN = { max: 'expert', expert: 'hard', hard: 'normal', normal: 'easy', easy: 'easy' };
   /** 持ち点の計算で、相手の強さをどのくらいの持ち点とみなすか（目安） */
-  const AI_RATING = { easy: 700, normal: 1000, hard: 1300 };
+  const AI_RATING = { easy: 700, normal: 1000, hard: 1300, expert: 1600, max: 1900 };
   const RATING_K = 32;
   const emptyRecord = () => ({ rating: 1000, w: 0, l: 0, d: 0, rn: 0, level: 'normal', run: 0, lv: {} });
 
@@ -6932,31 +8517,30 @@ const NS_MJAI = (() => {
     return lo && hi ? 'full' : lo || hi ? 'half' : null;
   }
 
-  /** 場に見えている牌の枚数（全員の捨て牌と鳴いた牌） */
-  function seenCounts(game) {
-    const all = [];
+  /** 場に見えている牌の一覧（捨て牌・鳴いた組・ドラ表示牌）。鳴かれた捨て牌は、鳴いた組の方だけで数える */
+  function seenTiles(game) {
+    const all = [...(game.doraInds || [])];
     for (let p = 0; p < 4; p++) {
-      for (const d of game.discards[p] || []) all.push(d.tile);
+      for (const d of game.discards[p] || []) if (!d.called) all.push(d.tile);
       for (const m of game.melds?.[p] || []) all.push(...m.tiles);
     }
-    return M.toCounts(all);
+    return all;
   }
+  /** 場に見えている牌の枚数（34種） */
+  const seenCounts = (game) => M.toCounts(seenTiles(game));
 
   function danger(game, tile, target) {
     tile = M.norm(tile);
     const safe = genbutsu(game, target);
     if (safe.has(tile)) return 0;
-    const suji = sujiOf(tile, safe, seenCounts(game));
+    const seen = seenCounts(game), suji = sujiOf(tile, safe, seen);
     if (suji === 'full') {
       const n = Number(tile[1]);
       // スジでも単騎・双ポン・嵌張には当たる。端ほど安全
       return n === 1 || n === 9 ? 3 : n === 2 || n === 8 ? 4 : 5;
     }
     if (suji === 'half') return 9;
-    const visible = [
-      ...game.discards.flatMap((d) => d.map((x) => x.tile)),
-      ...game.melds.flatMap((m) => m.flatMap((x) => x.tiles)),
-    ].filter((t) => M.norm(t) === tile).length;
+    const visible = seen[M.toIndex(tile)];
     if (M.isHonor(tile)) return visible >= 3 ? 1 : visible >= 2 ? 3 : 6;
     const n = Number(tile[1]);
     if (n === 1 || n === 9) return 7;
@@ -7031,7 +8615,13 @@ const NS_MJAI = (() => {
       return { action: 'discard', tile: safestDiscard(game, me).tile, reason: 'fold' };
     }
 
-    const rOpts = game.riichiOptions(me);
+    // フリテンのリーチと、待ちの牌が1枚も残っていないリーチはしない（コーチの教え方と同じ）
+    const rOpts = game.riichiOptions(me).filter((t) => {
+      const rest = [...game.fullHand(me)]; rest.splice(rest.indexOf(t), 1);
+      const own = new Set([...game.discards[me].map((d) => M.norm(d.tile)), M.norm(t)]), seen = seenCounts(game), mine = M.toCounts(rest);
+      const w = M.waits(M.sortTiles(rest), game.setsNeeded(me));
+      return !w.some((x) => own.has(x)) && w.some((x) => 4 - seen[M.toIndex(x)] - mine[M.toIndex(x)] > 0);
+    });
     if (rOpts.length && Math.random() < 0.85) {
       // 受け入れがいちばん広くなる牌でリーチ
       const table = ukeire(game.fullHand(me), game.setsNeeded(me));
@@ -7269,16 +8859,6 @@ const NS_MJAI = (() => {
     return `${why.join('。')}。`;
   }
 
-  /** 見えている牌の枚数（捨て牌は鳴かれていないものだけ。鳴かれた牌は鳴いた組の方で数える） */
-  function visibleCounts(game) {
-    const seen = new Array(34).fill(0);
-    for (let p = 0; p < 4; p++) {
-      for (const d of game.discards[p] || []) if (!d.called) seen[M.toIndex(M.norm(d.tile))]++;
-      for (const m of game.melds?.[p] || []) for (const t of m.tiles) seen[M.toIndex(M.norm(t))]++;
-    }
-    return seen;
-  }
-
   /** 鳴くかの助言（ポン・チー・カン）。役が残る鳴きかを、鳴く「前」に見る */
   function callAdvice(game, me, call) {
     const tile = call.tile;
@@ -7298,7 +8878,7 @@ const NS_MJAI = (() => {
       if (i >= 0) after.splice(i, 1);
     }
     const melds = [...game.melds[me].map((m) => ({ type: m.type, tiles: m.tiles })), { type: call.type === 'kan' ? 'kan' : call.type, tiles: [tile, ...used] }];
-    const o = { seatWind: game.seatWind(me), roundWind: game.roundWind(), seen: visibleCounts(game) };
+    const o = { seatWind: game.seatWind(me), roundWind: game.roundWind(), seen: seenCounts(game) };
     const paths = yakuPaths(after, melds, o);
     const sure = paths.filter((x) => x.sure);
     // 「役のあるテンパイ」は、ほかに役の名前が言えるときは言わない
@@ -7713,7 +9293,7 @@ const NS_MJAI = (() => {
     if (eff && yakuhai.includes(M.norm(eff.better.tile)) && cnt[M.toIndex(eff.better.tile)] === 1) {
       base = { ...base, lines: base.lines.map((l) => (l === eff ? { ...l, why: `${l.why}（役牌を1枚残しておく考え方もありますが、受け入れの差が大きいので、先に切るのが基本です。）` } : l)) };
     }
-    const val = valueReview(game, me, before, tile);
+    const val = valueReview(game, me, before, tile, o.seen || []);
     const vlines = val.lines.filter((l) => !(l.better?.tile && (exclude.has(M.norm(l.better.tile)) || safer(l.better.tile)))
       && !(open.length && l.sub === 'dora'));
     if (!vlines.length) return withNote(base);
@@ -7725,11 +9305,11 @@ const NS_MJAI = (() => {
    * 受け入れの枚数だけでは分からない損を見る。
    *  ・受け入れがほぼ同じなのにドラ（赤5）を切った
    *  ・鳴いた手で、役のないテンパイに取った（あがれない）
-   * before は切る前の手牌（ツモ牌を含む）。
+   * before は切る前の手牌（ツモ牌を含む）。seen は場に見えている牌。
    */
-  function valueReview(game, me, before, tile) {
+  function valueReview(game, me, before, tile, seen = []) {
     const sets = game.setsNeeded(me);
-    const table = ukeire(before, sets);
+    const table = ukeire(before, sets, seen);
     const mine = table.find((r) => r.tile === tile);
     const out = { level: 'ok', lines: [] };
     if (!mine) return out;
@@ -7769,7 +9349,298 @@ const NS_MJAI = (() => {
     return out;
   }
 
-  return { valueReview, genbutsu, sujiOf, seenCounts, riichiAdvice, callAdvice, danger, riichiPlayers, shouldFold, safestDiscard, cpuTurn, cpuCall, foldAdvice, reviewDiscard4, reviewTurn, yakuPaths, nakiReason, lateYakuhai, toitoiShanten, visibleCounts, placeAfterWin, allLastRisk, allLastPush, allLastRiichi, allLastRiichiLine };
+  // ───────────────────────────────────────────────
+  // つよいCPU（とヒント）：「あがれる見込み × 打点 − 振り込む見込み × 失点」がいちばん大きい打ち方を選ぶ
+  //   ふつうのCPUは受け入れの枚数だけで打つ。こちらは、場に見えている牌・ドラ・役・危険度もあわせて見る。
+  // ───────────────────────────────────────────────
+  const I = M.toIndex;
+  /** 点数の目安（翻 → 子のロンの点）。小数の翻は、あいだをとる */
+  const PT = [0, 1500, 2800, 5300, 7900, 8600, 12000, 12600, 16000, 16500, 17000, 24000, 24500, 32000];
+  const ptOf = (h, oya) => { const a = Math.max(0, Math.min(12.99, h)), i = a | 0; return (PT[i] + (PT[i + 1] - PT[i]) * (a - i)) * (oya ? 1.5 : 1); };
+
+  /** 卓の状況を1回だけまとめる */
+  function tableOf(game, me) {
+    const field = seenCounts(game), doras = new Array(34).fill(0);
+    for (const d of game.doraTiles()) doras[I(d)]++;
+    const turn = game.discards[me].length;
+    const threats = [];
+    for (let p = 0; p < 4; p++) {
+      if (p === me) continue;
+      const open = game.melds[p].filter((m) => m.type !== 'ankan').length;
+      const shown = game.melds[p].flatMap((m) => m.tiles).reduce((a, t) => a + doras[I(t)] + (M.isRed(t) ? 1 : 0), 0);
+      let ten = 0, han = 0;
+      if (game.riichi[p]) { ten = 1; han = 3.1 + (game.ippatsu[p] ? 0.6 : 0); }
+      else if (open >= 3) { ten = 0.7; han = 1.8 + shown; }
+      else if (open === 2) { ten = Math.min(0.6, 0.08 + 0.04 * turn); han = 1.8 + shown; }
+      else if (open === 1) { ten = Math.min(0.35, 0.02 * turn); han = 1.8 + shown; }
+      if (ten < 0.05) continue;
+      threats.push({ p, ten, loss: ptOf(han, game.isOya(p)) + game.honba * 300, safe: genbutsu(game, p), riichi: game.riichi[p] });
+    }
+    return { game, me, field, doras, threats, turn, oya: game.isOya(me), left: Math.max(1, Math.round(game.wall.length / 4)),
+      seat: game.seatWind(me), round: game.roundWind(), pot: game.riichiSticks * 1000 + game.honba * 300 };
+  }
+  /** その牌で振り込む見込み（1人ぶん）。よく知られた「危険度の順」を、おおよその割合にしたもの */
+  function dealIn(tb, k, th, mine) {
+    const t = M.fromIndex(k);
+    if (th.safe.has(t)) return 0;
+    const seen = tb.field[k] + (mine[k] || 0);
+    let p;
+    if (k >= 27) p = seen >= 4 ? 0 : seen === 3 ? 0.004 : seen === 2 ? 0.02 : 0.045;
+    else {
+      const all = tb.field.map((v, i) => v + (mine[i] || 0)), n = (k % 9) + 1, s = sujiOf(t, th.safe, all);
+      p = s === 'full' ? [0, 0.022, 0.034, 0.044, 0.044, 0.044, 0.044, 0.044, 0.034, 0.022][n] : s === 'half' ? 0.078
+        : [0, 0.052, 0.074, 0.09, 0.115, 0.118, 0.115, 0.09, 0.074, 0.052][n];
+      if (seen >= 4) p *= 0.5;
+    }
+    if (tb.doras[k]) p *= 1.25;
+    return p * th.ten;
+  }
+  const riskOf = (tb, k, mine) => tb.threats.reduce((a, th) => a + dealIn(tb, k, th, mine) * (th.loss + (tb.doras[k] ? 1500 : 0)), 0);
+
+  /** 役の見込み（翻）。hand は34種の枚数、melds は鳴いた組。鳴いていて役の道筋がないときは null */
+  function hanOf(tb, c, melds, reds) {
+    const open = melds.some((m) => m.type !== 'ankan'), mt = melds.map((m) => m.tiles.map(I));
+    let han = open ? 0 : 1.55, sure = open ? 0 : 1;                  // 門前ならリーチ・ツモ・裏ドラなど
+    let dora = reds;
+    for (let i = 0; i < 34; i++) if (tb.doras[i]) dora += tb.doras[i] * (c[i] + mt.reduce((a, m) => a + m.filter((x) => x === i).length, 0));
+    // 役牌
+    for (const t of ['z5', 'z6', 'z7', tb.seat, tb.round]) {
+      const i = I(t);
+      if (c[i] >= 3 || mt.some((m) => m[0] === i)) { han += 1; sure += 1; }
+      else if (c[i] === 2 && 2 - tb.field[i] > 0) { han += 0.35; sure += 0.4; }
+      else if (c[i] === 1 && 3 - tb.field[i] >= 2) han += 0.03;        // 1枚の役牌は、重なれば役になる分だけ残す（役にならない風牌から切る）
+    }
+    // タンヤオ
+    let yao = 0, tiles = 0, trip = 0, pair = 0;
+    for (let i = 0; i < 34; i++) { if (!c[i]) continue; tiles += c[i]; if (i >= 27 || i % 9 === 0 || i % 9 === 8) yao += c[i]; if (c[i] >= 3) trip++; else if (c[i] === 2) pair++; }
+    if (!mt.some((m) => m.some((x) => x >= 27 || x % 9 === 0 || x % 9 === 8))) {
+      const q = yao === 0 ? 0.95 : yao === 1 ? 0.65 : yao === 2 ? 0.3 : yao === 3 ? 0.1 : 0;
+      han += q; sure = Math.max(sure, q);
+    }
+    // 混一色・清一色
+    for (let s = 0; s < 3; s++) {
+      if (mt.some((m) => m[0] < 27 && ((m[0] / 9) | 0) !== s)) continue;
+      let n = 0, z = 0;
+      for (let i = 0; i < 9; i++) n += c[s * 9 + i];
+      for (let i = 27; i < 34; i++) z += c[i];
+      const got = n + z + melds.length * 3, off = tiles - n - z;
+      if (off <= 2 && got >= 10) { const q = [1, 0.6, 0.25][off]; han += q * (open ? 2 : 2.5); sure = Math.max(sure, q); }
+    }
+    // 対々和・七対子
+    if (open && mt.every((m) => m[0] === m[1]) && trip + pair + melds.length >= 5) { han += 1.4; sure = Math.max(sure, 0.7); }
+    if (!open && !trip && pair <= 2) han += 0.3;                      // ピンフ含み
+    if (open && sure < 0.35) return null;
+    return { han: han + dora * 0.92, sure: Math.min(1, sure) };
+  }
+
+  /** 13枚（鳴いていれば 13−3×組）の手の見込み：{ p（あがれる見込み）, v（打点）, sh, u（受け入れの枚数）, ev } */
+  function outlook(tb, c, melds, reds, { deep = true } = {}) {
+    const sets = 4 - melds.length, sh = M.shantenC(c, sets);
+    const live = (i) => Math.max(0, 4 - tb.field[i] - c[i]);
+    let unseen = 0;
+    for (let i = 0; i < 34; i++) unseen += live(i);
+    // 1巡ごとに、ほかの人が先にあがらない見込み（局が進むほど、リーチや鳴きが多いほど下がる）
+    const T = tb.left, press = 0.05 * tb.threats.reduce((a, t) => a + (t.riichi ? 1 : t.ten * 0.6), 0);
+    const sv = (i) => 1 - Math.min(0.4, Math.min(0.1, 0.012 + 0.007 * (tb.turn + i)) + press);
+    const open = melds.some((m) => m.type !== 'ankan');
+    const acc = [];
+    let u = 0;
+    for (let i = 0; i < 34; i++) { const l = live(i); if (!l || c[i] >= 4) continue; c[i]++; if (M.shantenC(c, sets) < sh) { acc.push(i); u += l; } c[i]--; }
+    const h = hanOf(tb, c, melds, reds);
+    const v = h ? ptOf(h.han, tb.oya) * h.sure : 0;
+    /** テンパイの手が、残り t 巡であがれる見込み（w：待ちの残り枚数） */
+    const winIn = (w, t, k = 1.8) => { const q = Math.min(0.8, (w / Math.max(1, unseen)) * k); let s = 0, a = 1; for (let i = 0; i < t; i++) { a *= sv(T - t + i); s += a * q; a *= 1 - q; } return s; };
+    if (sh <= 0) return { sh: 0, u, acc, p: winIn(u, T), v, ev: winIn(u, T) * v, unseen, winIn };
+    // 進んだあとの形の良さ（1つ先の受け入れの枚数）
+    let nextU = sh === 1 ? 5.2 : sh === 2 ? 17 : 26;
+    if (deep && u && sh <= 2) {
+      let sum = 0;
+      for (const i of acc) {
+        c[i]++;
+        let b = 0;
+        for (let d = 0; d < 34; d++) {
+          if (!c[d]) continue;
+          c[d]--;
+          if (M.shantenC(c, sets) === sh - 1) {
+            let n = 0;
+            for (let j = 0; j < 34; j++) { const l = live(j); if (!l || c[j] >= 4) continue; c[j]++; if (M.shantenC(c, sets) < sh - 1) n += l; c[j]--; }
+            if (n > b) b = n;
+          }
+          c[d]++;
+        }
+        c[i]--;
+        sum += b * live(i);
+      }
+      nextU = sum / u;
+    }
+    const callable = open ? 1.9 : 1.1;                               // 鳴いて進められる分
+    const step = (n) => Math.min(0.9, (n / Math.max(1, unseen)) * callable);
+    // 残り t 巡で、k シャンテンからあがれる見込み。k シャンテンの受け入れは us[k]
+    const us = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    us[sh] = u; us[sh - 1] = nextU;
+    for (let k = sh - 2; k >= 0; k--) us[k] = k === 0 ? 5.5 : k === 1 ? 17 : 26;
+    const dp = [];
+    for (let k = 0; k <= sh; k++) {
+      dp[k] = new Float64Array(T + 1);
+      for (let t = 1; t <= T; t++) dp[k][t] = k === 0 ? winIn(us[0], t, open ? 2 : 1.8) : sv(T - t) * (step(us[k]) * dp[k - 1][t - 1] + (1 - step(us[k])) * dp[k][t - 1]);
+    }
+    const p = dp[sh][T];
+    return { sh, u, acc, nextU, p, v, ev: p * v, unseen, winIn };
+  }
+
+  /** テンパイの待ちごとの打点（リーチするとき・しないとき）。wait の残り枚数で平均する */
+  function tenpaiValue(tb, tiles, melds, riichi) {
+    const { game, me } = tb, sets = 4 - melds.length, open = melds.some((m) => m.type !== 'ankan');
+    const ms = melds.map((m) => ({ tiles: m.tiles, closed: m.type === 'ankan' }));
+    const mine = M.toCounts(tiles), all0 = [...tiles, ...melds.flatMap((m) => m.tiles)];
+    const own = new Set(game.discards[me].map((d) => M.norm(d.tile)));
+    let ron = 0, tsu = 0, w = 0, rw = 0, furiten = false;
+    for (const t of M.waits(M.sortTiles(tiles), sets)) {
+      if (own.has(t)) furiten = true;
+      const l = Math.max(0, 4 - tb.field[I(t)] - mine[I(t)]);
+      if (!l) continue;
+      w += l;
+      const all = [...all0, t], dora = all.reduce((a, x) => a + tb.doras[I(x)] + (M.isRed(x) ? 1 : 0), 0);
+      const base = { menzen: !open, seatWind: tb.seat, roundWind: tb.round, winTile: t, melds: ms, riichi };
+      const r = M.evaluateHand(M.sortTiles([...tiles, t]), { ...base, tsumo: false }), s = M.evaluateHand(M.sortTiles([...tiles, t]), { ...base, tsumo: true });
+      const bonus = riichi ? 0.65 : 0;                                // 一発・裏ドラの分
+      const pt = (e) => (!e.han ? 0 : e.yakuman ? 32000 * (tb.oya ? 1.5 : 1) : M.basePoints(e.han + dora, e.fu) >= 2000 || bonus ? ptOf(e.han + dora + bonus, tb.oya) : M.ronPoints(e.han + dora, e.fu, tb.oya));
+      if (r.han) { ron += l * pt(r); rw += l; }
+      tsu += l * pt(s);
+    }
+    return { w, rw, ron: rw ? ron / rw : 0, tsumo: w ? tsu / w : 0, furiten };
+  }
+
+  /**
+   * 切る牌を選ぶ。返り値は良い順の一覧 [{ tile, ev, p, v, sh, u, risk, riichi, fold, … }]。
+   * ev は「あがったときの得」から「振り込んだときの損」を引いた点数の見込み
+   */
+  function rankDiscards(game, me) {
+    const tb = tableOf(game, me), hand = game.fullHand(me), melds = game.melds[me], sets = game.setsNeeded(me);
+    const c = M.toCounts(hand), kinds = new Map();
+    for (const t of hand) { if (!game.canDiscard(me, t)) continue; const n = M.norm(t); if (!kinds.has(n) || M.isRed(kinds.get(n))) kinds.set(n, t); }   // 同じ5なら、赤でないほうを切る
+    const rOpts = new Set(game.riichiOptions(me).map(M.norm)), out = [];
+    const reds = hand.filter(M.isRed).length + melds.flatMap((m) => m.tiles).filter(M.isRed).length;
+    const list = [...kinds.values()].map((t) => { const k = I(t); c[k]--; const s = M.shantenC(c, sets); c[k]++; return { t, k, s }; });
+    const best = Math.min(...list.map((x) => x.s));
+    // 後ろの危険：押し続けると、このあとも危ない牌を切ることになる
+    const hot = tb.threats.filter((th) => th.riichi || th.ten >= 0.5);   // 降りることも考える相手
+    const later = hot.reduce((a, th) => a + th.ten * th.loss * 0.05, 0);
+    for (const { t, k, s } of list) {
+      const risk = riskOf(tb, k, c);
+      // テンパイから遠ざかる切り方は、降りるときだけ選ぶ
+      if (s > best) { out.push({ tile: t, ev: -risk - 260, p: 0, v: 0, sh: s, u: 0, risk, fold: true }); continue; }
+      c[k]--;
+      const o = outlook(tb, c, melds, reds - (M.isRed(t) ? 1 : 0), { deep: s <= 1 || list.length <= 8 });
+      c[k]++;
+      const rest = [...hand]; rest.splice(rest.indexOf(t), 1);
+      let ev = o.ev + o.p * tb.pot, riichi = false, extra = {};
+      if (s <= 0) {
+        // テンパイ：実際の役と点数で比べる
+        const T = tb.left, run = (rate) => later * Math.min(T, 7) * rate;
+        const d = tenpaiValue(tb, rest, melds, false);
+        const lam = d.furiten ? 0.95 : 2.1;
+        const pd = d.rw && !d.furiten ? o.winIn(d.rw, T, lam) : o.winIn(d.w, T, 0.95);
+        ev = pd * ((d.rw && !d.furiten ? d.ron * 0.72 + d.tsumo * 0.28 : d.tsumo) + tb.pot) - run(0.35);
+        extra = { waits: d.w, furiten: d.furiten, p: pd, v: d.rw && !d.furiten ? d.ron : d.tsumo };
+        if (rOpts.has(M.norm(t)) && d.w) {
+          const r = tenpaiValue(tb, rest, melds, true), pr = o.winIn(r.w, T, d.furiten ? 0.95 : 1.8);
+          const er = pr * ((d.furiten ? r.tsumo : r.ron * 0.62 + r.tsumo * 0.38) + tb.pot) - (1 - pr) * 1000 - run(0.75);
+          if (er > ev) { ev = er; riichi = true; extra = { ...extra, p: pr, v: r.ron }; }
+        }
+      } else {
+        if (hot.length) ev -= later * Math.min(3, tb.left) * (s === 1 ? 0.5 : 0.9);
+        if (ev > 0 && k < 27) ev *= 1 - 0.005 * [0.3, 0.6, 1, 1, 1, 1, 1, 0.6, 0.3][k % 9];   // 同じくらいなら、組になりやすい真ん中の牌を残す
+      }
+      out.push({ tile: t, ev: ev - risk, p: o.p, v: o.v, sh: Math.max(0, s), u: o.u, risk, riichi, ...extra });
+      if (hot.length) out.push({ tile: t, ev: -risk - 260, p: 0, v: 0, sh: Math.max(0, s), u: o.u, risk, fold: true });   // この牌を切って降りる
+    }
+    return { list: out.sort((a, b) => b.ev - a.ev || a.risk - b.risk), tb };
+  }
+
+  /** つよいCPUの1手 */
+  function strongTurn(game, me) {
+    if (game.canTsumo(me)) return { action: 'tsumo' };
+    if (game.riichi[me] && game.drawn) {
+      const k = game.kanOptions(me).find((x) => x.type === 'ankan');
+      return k ? { action: 'kan', type: k.type, tile: k.tile } : { action: 'discard', tile: game.drawn };
+    }
+    const { list, tb } = rankDiscards(game, me), top = list[0];
+    // カン：だれかが攻めているときはしない。形が崩れず、手が進んでいるときだけ
+    if (!tb.threats.some((t) => t.riichi)) {
+      const hand = game.fullHand(me), sets = game.setsNeeded(me);
+      for (const k of game.kanOptions(me)) {
+        const rest = hand.filter((t) => M.norm(t) !== k.tile || k.type === 'kakan');
+        if (k.type === 'kakan') { rest.splice(rest.findIndex((t) => M.norm(t) === k.tile), 1); if (top.sh <= 1 && M.shantenC(M.toCounts(rest), sets) <= top.sh) return { action: 'kan', type: k.type, tile: k.tile }; }
+        else if (M.shantenC(M.toCounts(rest), sets - 1) <= top.sh) return { action: 'kan', type: k.type, tile: k.tile };
+      }
+    }
+    return { action: 'discard', tile: top.tile, riichi: !!top.riichi, reason: top.fold ? 'fold' : undefined };
+  }
+  const near = (v) => (v >= 1000 ? Math.round(v / 500) * 500 : Math.round(v / 100) * 100).toLocaleString('ja-JP');
+  /** ヒント：いま切る牌のおすすめを、理由をつけて返す。{ tile, riichi, short（盤の下に出す短い言い方）, what, why } */
+  function hintDiscard(game, me) {
+    if (game.canTsumo(me)) return { tile: game.drawn, short: 'ツモあがり', what: 'あがれます。「ツモ！」を押しましょう。', why: '' };
+    const { list, tb } = rankDiscards(game, me), a = list[0], nm = M.tileName(a.tile);
+    const other = list.find((x) => M.norm(x.tile) !== M.norm(a.tile) && !x.fold && x.ev > 0);
+    const odds = `あがれる見込みは約${Math.max(1, Math.round(a.p * 100))}％、打点の目安は約${near(a.v)}点です`;
+    const danger0 = tb.threats.filter((t) => t.riichi);
+    const safe = danger0.length && danger0.every((t) => t.safe.has(M.norm(a.tile)));
+    if (a.fold) {
+      return { tile: a.tile, short: `${nm}切り（降りる）`, what: `${nm}を切って、降りるのがおすすめです。`,
+        why: `${safe ? 'リーチした人の現物なので、当たりません。' : '手の中で、いちばん当たりにくい牌です。'}${a.sh > 0 ? `手はテンパイまであと${a.sh}枚で、` : ''}押しても得より損の見込みが大きい場面です。` };
+    }
+    if (a.riichi) return { tile: a.tile, riichi: true, short: `${nm}切りリーチ`, what: `${nm}を切って、リーチがおすすめです。`, why: `待ちの残りは${a.waits}枚。${odds}。` };
+    if (a.sh <= 0) {
+      return { tile: a.tile, short: `${nm}切り`, what: `${nm}を切って、${game.isMenzen(me) ? 'リーチせずに（ダマで）' : ''}待つのがおすすめです。`,
+        why: `待ちの残りは${a.waits}枚${a.furiten ? '。フリテンなので、ツモでしかあがれません' : ''}。${odds}。` };
+    }
+    return { tile: a.tile, short: `${nm}切り`, what: `${nm}切りがおすすめです。`,
+      why: `受け入れは${a.u}枚（テンパイまであと${a.sh}枚）。${odds}。${danger0.length && !safe && a.risk > 200 ? 'リーチに当たる危険もありますが、手の価値がそれを上回ります。' : ''}`
+        + `${other ? `次の候補は${M.tileName(other.tile)}切りです。` : ''}` };
+  }
+  /** ヒント：鳴くかどうか。calls は選べる鳴きの一覧 */
+  function hintCall(game, calls) {
+    const rows = calls.filter((c) => c.type !== 'ron').map((c) => ({ c, g: c.type === 'kan' ? null : callGain(game, c) })).filter((x) => x.g).sort((a, b) => b.g.after - a.g.after);
+    const top = rows[0], ja = (c) => (c.type === 'pon' ? 'ポン' : `チー（${c.pat.map(M.tileName).join('')}）`);
+    if (!top || top.g.after <= top.g.before * 1.06 + 60) {
+      return { short: '鳴かない（パス）', what: '鳴かずに進めるのがおすすめです。', why: !top ? '鳴いても、テンパイに近づきません。'
+        : !top.g.o.v ? '鳴くと役がなくなり、テンパイしてもあがれなくなりそうです。'
+          : '鳴くとリーチができなくなり、打点も下がります。早くなる分より、そちらの損が大きい見込みです。' };
+    }
+    return { short: ja(top.c), what: `${ja(top.c)}がおすすめです。鳴いたら${M.tileName(top.g.tile)}を切ります。`, why: `鳴くと${top.g.o.sh > 0 ? `テンパイまであと${top.g.o.sh}枚` : 'テンパイ'}になり、あがれる見込みが上がります。` };
+  }
+  /** 鳴くか：鳴いたあとの見込みが、鳴かないときより良ければ鳴く */
+  function strongCall(game, call) {
+    const p = call.p;
+    if (call.type === 'ron') return true;
+    if (game.riichi[p] || call.type === 'kan') return false;
+    const g = callGain(game, call);
+    return !!g && g.after > g.before * 1.06 + 60;
+  }
+  function callGain(game, call) {
+    const p = call.p, tb = tableOf(game, p), hand = [...game.hands[p]], c = M.toCounts(hand), melds = game.melds[p];
+    const redsOf = (ts) => ts.filter(M.isRed).length;
+    const before = outlook(tb, c, melds, redsOf([...hand, ...melds.flatMap((m) => m.tiles)]));
+    if (before.sh > 4) return null;
+    const used = call.type === 'chi' ? [...call.pat] : [call.tile, call.tile];
+    const rest = [...hand];
+    for (const t of used) { let i = rest.indexOf(t); if (i < 0) i = rest.findIndex((x) => M.norm(x) === M.norm(t)); if (i < 0) return null; rest.splice(i, 1); }
+    const next = [...melds, { type: call.type, tiles: [call.tile, ...used] }], c2 = M.toCounts(rest), reds = redsOf([...rest, call.tile, ...hand.filter((t) => !rest.includes(t)), ...melds.flatMap((m) => m.tiles)]);
+    let best = null;
+    for (const t of new Set(rest)) {
+      const k = I(t);
+      c2[k]--;
+      if (M.shantenC(c2, 4 - next.length) < before.sh || M.shantenC(c2, 4 - next.length) <= 0) {
+        const o = outlook(tb, c2, next, reds), ev = o.ev - riskOf(tb, k, c2) - tb.threats.reduce((a, th) => a + (th.riichi || th.ten >= 0.5 ? th.ten * th.loss * 0.05 : 0), 0) * Math.min(3, tb.left) * (o.sh ? 0.6 : 0.3);
+        if (!best || ev > best.ev) best = { ev, tile: t, o };
+      }
+      c2[k]++;
+    }
+    return best ? { before: before.ev, after: best.ev, tile: best.tile, o: best.o } : null;
+  }
+
+  return { strongTurn, strongCall, rankDiscards, valueReview, genbutsu, sujiOf, seenCounts, riichiAdvice, callAdvice, danger, riichiPlayers, shouldFold, safestDiscard, cpuTurn, cpuCall, foldAdvice, reviewDiscard4, reviewTurn, yakuPaths, nakiReason, lateYakuhai, toitoiShanten, seenTiles, hintDiscard, hintCall, placeAfterWin, allLastRisk, allLastPush, allLastRiichi, allLastRiichiLine };
 })();
 
 // ── js/core/play.js ─────────────────────────────────────────
@@ -8930,7 +10801,7 @@ const NS_PLAY = (() => {
       mine(rv) {
         if (!rv) return null;
         lastWasBad = rv.level !== 'ok';
-        if (rv.level === 'ok') streak++; else streak = 0;
+        if (rv.level === 'ok' && !rv.soft) streak++; else streak = 0;
         if (theme && rv.level !== 'ok' && rv.lines.some((l) => l.kind === theme.kind)) themeN++;
         return K.talk(game, rv, { theme: theme?.kind, themeN, streak });
       },
@@ -9261,8 +11132,17 @@ const NS_PLAY = (() => {
     box.appendChild(note);
   }
 
+  /** 棋譜の振り返りで出す、おすすめの文と印（チェス・将棋）。nx は実際に指した手のコマ（最後の局面なら null） */
+  function suggestText(r, who, nx) {
+    if (!r) return null;
+    const mv = nx?.mv, same = !!mv && mv.to === r.to && (mv.from || null) === (r.from || null) && (mv.drop || null) === (r.drop || null)
+      && (r.promote == null || !!mv.promote === !!r.promote);
+    return { marks: { ...(r.from ? { [r.from]: 'sel' } : {}), [r.to]: 'ok' },
+      text: `${who}の番：おすすめは「${r.label}」。${r.reason}${!nx ? '' : same ? '実際の手と同じです。' : `実際の手は${nx.label}。`}` };
+  }
+
   /**
-   * 相手の強さ。やさしい＝浅く読み、ときどき気まぐれな手／ふつう／つよい＝1手深く読む。
+   * 相手の強さ。やさしい＝浅く読み、ときどき気まぐれな手／ふつう／つよい＝1手深く読む／とてもつよい＝取り合いを最後まで読み、駒の働きや玉の安全も見る／さいきょう＝それを時間いっぱい深く読む。
    * 選んだ強さは設定に保存して、次の対局でも使う。
    */
   /** 対局の途中保存。key ごとに1局。中身は開始局面と手順だけ（局面は手順を並べ直して戻す） */
@@ -9278,8 +11158,8 @@ const NS_PLAY = (() => {
       clear() { try { localStorage.removeItem(key); } catch { } },
     };
   }
-  const AI_LEVELS = [['auto', 'じどう'], ['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'つよい']];
-  const LEVEL_JA = { easy: 'やさしい', normal: 'ふつう', hard: 'つよい' };
+  const AI_LEVELS = [['auto', 'じどう'], ['easy', 'やさしい'], ['normal', 'ふつう'], ['hard', 'つよい'], ['expert', 'とてもつよい'], ['max', 'さいきょう']];
+  const LEVEL_JA = { easy: 'やさしい', normal: 'ふつう', hard: 'つよい', expert: 'とてもつよい', max: 'さいきょう' };
   /**
    * 相手の強さの選び方。「じどう」の強さと成績は盤の種類（variant）ごとに分ける。
    * rated の盤（本物の盤）だけを持ち点に数える。小さな盤や練習の盤で勝ち続けても、持ち点や本番の相手の強さは変わらない
@@ -9324,7 +11204,7 @@ const NS_PLAY = (() => {
     fn.rated = rated;
     return fn;
   }
-  const LEVELS_ORDER = ['easy', 'normal', 'hard'];
+  const LEVELS_ORDER = ['easy', 'normal', 'hard', 'expert', 'max'];
   /** 持ち点に数える盤（本番の盤）。ほかの盤は、強さの自動調整と勝敗だけを盤ごとに記録する */
   const RATED_VARIANTS = { chess: ['full'], shogi: ['big'], go: ['nine', 'thirteen', 'nineteen'] };
   /** 盤の種類の名前（成績の内訳に使う） */
@@ -9352,8 +11232,6 @@ const NS_PLAY = (() => {
   function saveResult(game, level, outcome, extra = {}) {
     store.recordResult(game, outcome, { variant: level.variant, rated: level.rated, opp: level.weakest(), ...extra });
   }
-  const levelDepth = (lvl, normal) => (lvl === 'easy' ? 1 : lvl === 'hard' ? normal + 1 : normal);
-
   function playChess(ctx, { Board, C }) {
     const s = ctx.step;
     const cfg = CHESS_SETUPS[s.variant || 'mini'];
@@ -9425,13 +11303,18 @@ const NS_PLAY = (() => {
       pos: { ...position }, mover: who, turn: who === 'w' ? 'b' : 'w',
       mv: { from: mfrom, to: mto, piece, took, promo },
       label: `${who === 'w' ? '白' : '黒'} ${C.PIECE_JA[C.kindOf(piece)]} ${mfrom}${took ? '×' : '→'}${mto}`,
-      mark: { [mfrom]: 'last', [mto]: 'last' },
+      mark: { [mfrom]: 'last', [mto]: 'last' }, castle: opts.castle || null, ep: opts.ep || null,
     });
+    /** 最後に駒を取った・ポーンが動いた手からあとの局面（読みが、同じ局面のくり返しを避けるのに使う） */
+    const pastOf = () => kifu.slice(Math.max(0, kifu.length - 1 - quiet), -1).map((f) => ({ pos: f.pos, turn: f.turn, castle: f.castle, ep: f.ep }));
+    /** 盤で見せるおすすめ（ヒントと、棋譜の振り返りで使う） */
+    const suggestAt = (pos, side, o, past = []) => NS_THINK.run('recommend', ['chess', { b: pos, turn: side }, o, { ms: 900, past }], 10000, () => null);
     // 途中保存：開始局面と手順（キャスリング権・千日手の記録などは、並べ直すときに同じ処理で戻る）
     const saver = gameSaver(`bangi.save.${ctx.lesson.id}.${s.variant || 'mini'}`);
     const persist = () => (finished ? saver.clear()
       : saver.save({ start: kifu[0].pos, moves: kifu.slice(1).map((f) => ({ f: f.mv.from, t: f.mv.to, p: f.mv.promo || null })) }));
-    const showKifuHere = () => showKifu(kifuBox, kifu, (f) => board.setPosition(f.pos, f.mark), {
+    const showKifuHere = () => showKifu(kifuBox, kifu, (f, extra) => board.setPosition(f.pos, { ...f.mark, ...(extra || {}) }), {
+      suggest: async (f, nx) => suggestText(await suggestAt(f.pos, f.turn, { ...baseOpts, castle: f.castle, ep: f.ep }), f.turn === 'w' ? '白' : '黒', nx),
       me, unit: 1,
       evalOf: (f) => NS_THINK.run('eval', ['chess', { b: f.pos, turn: f.turn }, baseOpts, 90]).then((v) => (f.turn === me ? v : -v)),
       exportName: 'PGN',
@@ -9465,7 +11348,7 @@ const NS_PLAY = (() => {
       level.newGame();
       seen = new Map(); remember();
       history = []; recap = [];
-      kifu = [{ pos: { ...position }, label: '開始', mark: {}, turn: 'w' }];
+      kifu = [{ pos: { ...position }, label: '開始', mark: {}, turn: 'w', castle: opts.castle || null, ep: null }];
       recapBox.innerHTML = ''; kifuBox.innerHTML = '';
       tally?.flush();   // 途中でやめた局も記録する
       tally = makeTally('chess');
@@ -9595,15 +11478,15 @@ const NS_PLAY = (() => {
       // やさしい：4回に1回は気まぐれな手を指す
       const mv = lvl === 'easy' && legal.length && Math.random() < 0.25
         ? legal[(Math.random() * legal.length) | 0]
-        : await NS_THINK.pickMove('chess', [position, foe, opts, levelDepth(lvl, cfg.depth)]);
+        : await NS_THINK.pickMove('chess', [position, foe, opts, lvl, cfg.depth, { past: pastOf(), quiet }]);
       if (my !== token || finished || !ctx.alive()) return;   // 考えている間に待った／最初からが押された
       if (!mv) { busy = false; return finish(verdict() || 'draw:stalemate'); }
       const took = isCapture(position, mv.from, mv.to);
       const movedPiece = position[mv.from];
       // 取られた自分の駒（アンパッサンは行き先が空きマス）
       const victim = took ? (position[mv.to] || position[mv.to[0] + mv.from[1]] || null) : null;
-      play(mv.from, mv.to);
-      record(foe, mv.from, mv.to, movedPiece, took, promoOf(movedPiece, mv.to, 'Q'));
+      play(mv.from, mv.to, mv.promo || 'Q');
+      record(foe, mv.from, mv.to, movedPiece, took, promoOf(movedPiece, mv.to, mv.promo || 'Q'));
       persist();
       lastMarks = { [mv.from]: 'hint', [mv.to]: 'hint' };
       took ? sfx.capture('chess') : sfx.place('chess');
@@ -9822,7 +11705,7 @@ const NS_PLAY = (() => {
         const extra = {};
         if (kind === 'missedmate' && missedMate) {
           Object.assign(extra, { answers: [{ from: missedMate.from, to: missedMate.to }], acceptMate: true, acceptStillMating: missedMateN > 1 });
-        } else if (kind === 'missed') {
+        } else if (kind === 'missed' && !rv.read) {   // 強い読みで判定した局面は、解くときも強い読みで採点する
           const caps = review.caps || [];
           const top = caps.length ? caps[0].gain : 0;
           extra.answers = caps.filter((c) => c.gain === top).map((c) => ({ from: c.from, to: c.to }));
@@ -9884,8 +11767,25 @@ const NS_PLAY = (() => {
       persist();
     };
 
+    /** ヒント：いまの局面のおすすめを、理由をつけて1つ示す（勝敗の記録には影響しない） */
+    const hint = async () => {
+      if (busy || finished || turn !== me || predict.active) return;
+      quiz.clear();
+      const my = ++token;
+      busy = true; from = null; paint(lastMarks); tell('おすすめの手を考えています…');
+      const r = await suggestAt(position, me, opts, pastOf());
+      if (my !== token || !ctx.alive()) return;
+      busy = false;
+      if (!r) { tell('おすすめを出せませんでした。'); return; }
+      paint({ ...lastMarks, [r.from]: 'sel', [r.to]: 'ok' });
+      board.flash([{ from: r.from, to: r.to, c: 'ok' }]);
+      tell(`おすすめ：${r.label}（矢印の手）。${coach.on ? '' : r.reason}`);
+      coach.say({ text: `私なら「${r.label}」と指します。${r.reason}`, mood: 'think' });
+    };
+
     function paintActions() {
       ctx.actions([
+        { label: 'ヒント', variant: 'ghost', onClick: hint },
         { label: '1手もどす', variant: 'ghost', onClick: undo, disabled: !history.length },
         { label: '最初から', variant: 'ghost', onClick: reset },
       ]);
@@ -10134,17 +12034,22 @@ const NS_PLAY = (() => {
       label: `${before.turn === 'b' ? '▲' : '△'}${S.moveLabel(before, mv, shape)}`,
       mark: { ...(mv.from ? { [mv.from]: 'last' } : {}), [mv.to]: 'last' },
     });
+    /** これまでの局面（読みが、千日手を避けるのに使う。長い対局でも最近の40手だけ） */
+    const pastOf = () => kifu.slice(-41, -1).map((f) => ({ board: f.board, hands: f.hands, turn: f.turn }));
+    /** 盤で見せるおすすめ（ヒントと、棋譜の振り返りで使う） */
+    const suggestAt = (st, past = []) => NS_THINK.run('recommend', ['shogi', { board: st.board, hands: st.hands, turn: st.turn }, shape, { ms: 1000, past }], 10000, () => null);
     const saver = gameSaver(`bangi.save.${ctx.lesson.id}.${variant}`);
     const persist = () => (finished ? saver.clear() : saver.save({
       start: { board: kifu[0].board, hands: kifu[0].hands, turn: kifu[0].turn || 'b' },
       ...(gameHc ? { hc: gameHc } : {}),
       moves: kifu.slice(1).map((f) => ({ from: f.mv.from || null, to: f.mv.to, drop: f.mv.drop || null, promote: !!f.mv.promote })),
     }));
-    const showKifuHere = () => showKifu(kifuBox, kifu, (f) => {
-      board.setPosition(f.board, f.mark);
+    const showKifuHere = () => showKifu(kifuBox, kifu, (f, extra) => {
+      board.setPosition(f.board, { ...f.mark, ...(extra || {}) });
       renderHand(foeHandHost, f.hands.w, { label: '相手の持ち駒', order: S.HAND_ORDER });
       renderHand(myHandHost, f.hands.b, { label: 'あなたの持ち駒', order: S.HAND_ORDER });
     }, {
+      suggest: async (f, nx) => suggestText(await suggestAt(f), f.turn === 'b' ? '先手' : '後手', nx),
       me: 'b', unit: 2,
       evalOf: (f) => NS_THINK.run('eval', ['shogi', { board: f.board, hands: f.hands, turn: f.turn }, shape, 110]).then((v) => (f.turn === 'b' ? v : -v)),
       exportName: 'KIF',
@@ -10313,7 +12218,7 @@ const NS_PLAY = (() => {
       const legal = S.allLegalMoves(state, shape);
       let mv = lvl === 'easy' && legal.length && Math.random() < 0.25
         ? legal[(Math.random() * legal.length) | 0]
-        : await NS_THINK.pickMove('shogi', [state, shape, levelDepth(lvl, depth)]);
+        : await NS_THINK.pickMove('shogi', [state, shape, lvl, depth, { past: pastOf() }]);
       if (my !== token || finished || !ctx.alive()) return;
       // 連続王手の千日手になる王手（同じ局面の4回目）は反則負けなので、相手も避ける
       const losesByRepetition = (m) => {
@@ -10396,7 +12301,7 @@ const NS_PLAY = (() => {
         if (kind === 'missedmate' && missedMate) {
           Object.assign(extra, { answers: [{ from: missedMate.from || null, to: missedMate.to, drop: missedMate.drop || null, promote: !!missedMate.promote }],
             acceptMate: true, acceptStillMating: missedMateN > 1 });
-        } else if (kind === 'missed') {
+        } else if (kind === 'missed' && !rv.read) {   // 強い読みで判定した局面は、解くときも強い読みで採点する
           const caps = review.caps || [];
           const top = caps.length ? caps[0].gain : 0;
           extra.answers = caps.filter((c) => c.gain === top).map((c) => ({ from: c.from, to: c.to }));
@@ -10544,8 +12449,25 @@ const NS_PLAY = (() => {
       persist();
     };
 
+    /** ヒント：いまの局面のおすすめを、理由をつけて1つ示す（勝敗の記録には影響しない） */
+    const hint = async () => {
+      if (busy || finished || state.turn !== 'b' || predict.active) return;
+      quiz.clear();
+      const my = ++token;
+      busy = true; from = null; dropKind = null; paint(lastMarks); paintHands(); tell('おすすめの手を考えています…');
+      const r = await suggestAt(state, pastOf());
+      if (my !== token || !ctx.alive()) return;
+      busy = false;
+      if (!r) { tell('おすすめを出せませんでした。'); return; }
+      paint({ ...lastMarks, ...(r.from ? { [r.from]: 'sel' } : {}), [r.to]: 'ok' });
+      board.flash([{ from: r.from, to: r.to, c: 'ok' }]);
+      tell(`おすすめ：${r.label}（矢印の手）。${coach.on ? '' : r.reason}`);
+      coach.say({ text: `私なら「${r.label}」と指します。${r.reason}`, mood: 'think' });
+    };
+
     function paintActions() {
       ctx.actions([
+        { label: 'ヒント', variant: 'ghost', onClick: hint },
         { label: '1手もどす', variant: 'ghost', onClick: undo, disabled: !history.length },
         { label: '最初から', variant: 'ghost', onClick: reset },
       ]);
@@ -10831,14 +12753,12 @@ const NS_PLAY = (() => {
     const EST_PLAYOUTS = n <= 9 ? 400 : n <= 13 ? 250 : 160;
     /** 見込みの文（v は黒から見た目数・コミ込み。あなたは黒） */
     const estText = (v) => (v >= 0.5 ? `黒（あなた）が約${Math.round(v)}目リード` : v <= -0.5 ? `白（相手）が約${Math.round(-v)}目リード` : 'ほぼ互角');
-    // あなたの番の局面の見込みを、考えている間に先に読んでおく（打ったあとに読むのは1回で済む）
-    let estCache = null;
-    const estKey = (x) => `${x.s}${x.turn}${x.ko}`;
-    const estOf = (x) => (estCache && estCache.key === estKey(x) ? estCache.p
-      : NS_THINK.run('goEval', [x, komi, EST_PLAYOUTS], 8000, () => null));
-    const prefetchEst = () => {
+    // コーチの読み（いちばん良い手と、勝つ見込み）。あなたの番の局面は、考えている間に先に読んでおく（打ったあとに読むのは1回で済む）
+    let judgeCache = null;
+    const stKey = (x) => `${x.s}${x.turn}${x.ko}`;
+    const prefetchJudge = () => {
       if (capture || !coach.on || finished || st.turn !== me) return;
-      estCache = { key: estKey(st), p: NS_THINK.run('goEval', [st, komi, EST_PLAYOUTS], 8000, () => null) };
+      judgeCache = { key: stKey(st), p: NS_THINK.run('goJudge', [st, komi, 2500], 8000, () => null) };
     };
 
     const coach = makeCoach(ctx, {
@@ -10921,7 +12841,7 @@ const NS_PLAY = (() => {
       tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
       paintActions();
       if (!quiet && st.turn === foe) aiTurn();   // 置き碁は白（相手）から
-      else prefetchEst();
+      else prefetchJudge();
     };
     /** 保存した手順を並べ直す（自分の手の前の局面は「1手もどす」用に残す） */
     function replay(list) {
@@ -11003,14 +12923,14 @@ const NS_PLAY = (() => {
       // 検討：棋譜の各局面で、相手と同じAIのおすすめを出し、実際の手と比べる
       const suggest = async (f, nx) => {
         if (!f.st || (f.st.passes || 0) >= 2) return null;
-        const res = await NS_THINK.run('goPick', [{ st: f.st, level: 'normal', mode: cfg.mode, target: cfg.target || 1, komi: gameKomi }], 15000, () => null);
+        const res = await NS_THINK.run('goPick', [{ st: f.st, level: 'hard', mode: cfg.mode, target: cfg.target || 1, komi: gameKomi }], 15000, () => null);
         if (!res) return null;
         const who = G.COLOR_JA[f.st.turn];
         const actual = nx ? `実際の手は${nx.label.replace(/^(黒|白) /, '')}。` : '';
         if (res.move < 0) return { marks: {}, text: `${who}の番：おすすめはパスです。${actual}` };
         const same = !!nx && nx.label.replace(/^(黒|白) /, '').startsWith(P(res.move));
         return { marks: { [res.move]: f.st.turn === 'X' ? 'ghostX' : 'ghostO' },
-          text: `${who}の番：おすすめは${P(res.move)}（影の石）。${same ? '実際の手と同じです。' : actual}` };
+          text: `${who}の番：おすすめは${P(res.move)}（影の石）。${G.whyGood(f.st, res.move)}${same ? '実際の手と同じです。' : actual}` };
       };
       showKifu(kifuBox, kifu, (f, extra) => board.setPosition(f.pos, { ...f.mark, ...(extra || {}) }, { turn: f.turn }), capture ? {
         suggest,
@@ -11102,7 +13022,7 @@ const NS_PLAY = (() => {
       warnAtari(prev);
       goTheirs(took);
       paintActions();
-      prefetchEst();
+      prefetchJudge();
     };
 
     /** 相手の手で、自分の石がアタリになったら知らせる */
@@ -11167,7 +13087,7 @@ const NS_PLAY = (() => {
     async function commit(i) {
       const before = st;
       history.push({ st: before, kifuLen: kifu.length, movesLen: moves.length, recapLen: recap.length });
-      const rv = G.review(before, i);
+      let rv = G.review(before, i);
       st = G.apply(st, i);
       const took = st.captured.length;
       record(me, i, took);
@@ -11176,23 +13096,15 @@ const NS_PLAY = (() => {
       ctx.clear();
       showCaps();
       const seq = ++moveSeq;
-      // 形勢の見込み（目数）：形の講評で指摘がない手でも、見込みが大きく下がったら知らせる。
-      // 良い手でもふつうは見込みが上がる（手番の分）ので、8目以上下がったときだけ言う
-      if (!capture && coach.on && rv.level === 'ok') {
+      // 形の講評に、読みを重ねる：損のない手は責めず、形では分からない大きな損は、代わりの手をつけて知らせる
+      if (!capture && coach.on) {
         busy = true; paint({ [i]: 'last' }); tell('相手が考えています…');
-        const [eb, ea] = await Promise.all([estOf(before), estOf(st)]);
+        const pre = judgeCache && judgeCache.key === stKey(before) ? await judgeCache.p : null;
+        if (seq !== moveSeq || finished || !ctx.alive()) return;
+        const read = await NS_THINK.run('goReview', [before, st, i, komi, 1500, pre], 10000, () => null);
         if (seq !== moveSeq || finished || !ctx.alive()) return;
         busy = false;
-        const est = typeof eb === 'number' && typeof ea === 'number' ? { b: eb, a: ea } : null;
-        const drop = est ? Math.round((est.b - est.a) * (me === 'X' ? 1 : -1)) : 0;
-        if (drop >= 8) {
-          rv.level = 'miss';
-          rv.lines = [{ kind: 'gloss', sq: i,
-            what: `この手のあと、形勢の見込みが約${drop}目下がりました（${estText(est.b)} → ${estText(est.a)}）。`,
-            why: 'AIが盤面の地を見積もった目安です。大きく下がる手は、たいてい「危ない石を守らなかった」「もっと大きい所があった」のどちらかです。',
-            lesson: '打つ前に、急ぐ所（アタリや眼のない石）→ 大きい所（広い隅や辺）の順に見比べます。',
-            marks: { [i]: 'ng' }, d: { drop } }, ...rv.lines.filter((l) => l.kind !== 'good')];
-        }
+        if (read) rv = read;
       }
       for (const l of rv.lines) {
         const link = K.lessonFor('go', l.kind);
@@ -11293,19 +13205,21 @@ const NS_PLAY = (() => {
       if (busy || finished || scoring || st.turn !== me) return;
       const my = ++token;
       busy = true; tell('おすすめの手を考えています…');
-      const res = await NS_THINK.run('goPick', [{ st, level: 'normal', mode: cfg.mode, target: cfg.target || 1, komi }], 15000, () => null);
+      const res = await NS_THINK.run('goPick', [{ st, level: 'hard', mode: cfg.mode, target: cfg.target || 1, komi }], 15000, () => null);
       if (my !== token || !ctx.alive()) return;
       busy = false;
       if (!res || res.move < 0) { tell(capture ? 'おすすめが見つかりませんでした。' : 'もう大きなところは残っていないようです。パスしてもよさそうです。'); return; }
+      const why = G.whyGood(st, res.move);
       paint({ ...lastMarks, [res.move]: 'ghostX' });
-      tell(`おすすめ：${P(res.move)}（影の石の点）。理由を考えてから打ってみましょう。`);
+      tell(`おすすめ：${P(res.move)}（影の石の点）。${coach.on ? '' : why}`);
+      coach.say({ text: `私なら${P(res.move)}に打ちます。${why}`, mood: 'think' });
     };
     /** いまの形勢の見込み（目数）を出す。勝敗の記録には影響しない */
     const showEstimate = async () => {
       if (busy || finished || scoring) return;
       const my = ++token;
       busy = true; tell('形勢を見ています…');
-      const v = await estOf(st);
+      const v = await NS_THINK.run('goEval', [st, komi, EST_PLAYOUTS], 8000, () => null);
       if (my !== token || !ctx.alive()) return;
       busy = false;
       if (typeof v !== 'number') { tell('形勢を見られませんでした。'); return; }
@@ -11732,6 +13646,7 @@ const NS_PLAY = (() => {
     for (const v of root.AB || []) { const k = pt(v); if (k >= 0) s0[k] = 'X'; }
     for (const v of root.AW || []) { const k = pt(v); if (k >= 0) s0[k] = 'O'; }
     let st = { n, s: s0.join(''), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 };
+    const km = Number(root.KM?.[0]), komi = root.KM && Number.isFinite(km) && Math.abs(km) <= 30 ? km : (root.AB || []).length ? 0 : 6.5;
     const plies = [];
     const nm = (k) => `${(k % n) + 1}の${KAN19[((k / n) | 0) + 1]}`;
     for (const nd of nodes) {
@@ -11748,14 +13663,14 @@ const NS_PLAY = (() => {
       }
       const after = before.s[k] === '.' ? GE.apply(before, k) : null;
       if (!after) return { error: `${plies.length + 1}手目（${nm(k)}）は、打てない点です。`, plies };
-      plies.push({ side: col, label: `${plies.length + 1} ${col === 'X' ? '●' : '○'}${nm(k)}`, before, after, i: k });
+      plies.push({ side: col, label: `${plies.length + 1} ${col === 'X' ? '●' : '○'}${nm(k)}`, before, after, i: k, komi });
       st = after;
     }
     if (!plies.length) return { error: '手が見つかりませんでした。SGF をそのまま貼り付けてください。' };
     return { plies, n, sides: [['X', `黒（${root.PB?.[0] || '先に打った側'}）`], ['O', `白（${root.PW?.[0] || '後に打った側'}）`]] };
   }
 
-  /** 1手ぶんの講評。チェス・将棋は別スレッドの読み、囲碁はその場で */
+  /** 1手ぶんの講評（別スレッドで読む） */
   async function reviewPly(game, p) {
     if (game === 'chess') {
       const res = await NS_THINK.run('chessReview', [{ beforeMove: p.before, beforeOpts: p.beforeOpts, position: p.after, opts: p.afterOpts,
@@ -11769,7 +13684,8 @@ const NS_PLAY = (() => {
       return res;
     }
     if (p.i < 0) return { rv: { level: 'ok', lines: [] } };
-    return { rv: NS_GO.review(p.before, p.i) };
+    const shapeOnly = () => NS_GO.review(p.before, p.i);
+    return { rv: await NS_THINK.run('goReview', [p.before, p.after, p.i, p.komi ?? 6.5, 700], 8000, shapeOnly) };
   }
   const isBad = (rv) => rv && rv.level !== 'ok' && rv.lines.some((l) => !['good', 'goal', 'tip'].includes(l.kind));
 
@@ -11778,7 +13694,7 @@ const NS_PLAY = (() => {
     const extra = {};
     if (r.kind === 'missedmate' && r.missedMate) {
       Object.assign(extra, { answers: [{ from: r.missedMate.from, to: r.missedMate.to, ...(r.missedMate.drop ? { drop: r.missedMate.drop } : {}) }], acceptMate: true, acceptStillMating: (r.missedMateN || 1) > 1 });
-    } else if (r.kind === 'missed') {
+    } else if (r.kind === 'missed' && !r.rv?.read) {
       const caps = r.caps || [];
       const top = caps.length ? caps[0].gain : 0;
       extra.answers = caps.filter((c) => c.gain === top).map((c) => ({ from: c.from, to: c.to }));
@@ -13278,7 +15194,7 @@ const NS_PLAY = (() => {
 const NS_PLAY4 = (() => {
   const M = NS_MAHJONG;
   const { Game, SEAT_JA } = NS_MJ4;
-  const { cpuTurn, cpuCall, foldAdvice, reviewTurn, riichiPlayers, danger, riichiAdvice, callAdvice, placeAfterWin, allLastRiichi, allLastRiichiLine } = NS_MJAI;
+  const { cpuTurn, cpuCall, strongTurn, strongCall, hintDiscard, hintCall, seenTiles, foldAdvice, reviewTurn, riichiPlayers, danger, riichiAdvice, callAdvice, placeAfterWin, allLastRiichi, allLastRiichiLine } = NS_MJAI;
   const { makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, openMahjongRoutes } = NS_PLAY;
   const K = NS_COACH;
   const { sfx } = NS_AUDIO;
@@ -13338,6 +15254,15 @@ const NS_PLAY4 = (() => {
     }
     const center = el('div', 'mjcenter');
     table.appendChild(center);
+
+    // 相手3人の強さ。ふつう＝受け入れの広さで打つ／つよい＝打点・役・危険度まで見て打つ。局の途中で変えてもよい
+    const LKEY = 'aiLevel.mahjong';
+    const strong = () => settings.get(LKEY) === 'hard';
+    const lvRow = el('label', 'ailevel');
+    lvRow.innerHTML = `相手の強さ <select>${[['normal', 'ふつう'], ['hard', 'つよい']].map(([id, ja]) =>
+      `<option value="${id}" ${(id === 'hard') === strong() ? 'selected' : ''}>${ja}</option>`).join('')}</select>`;
+    lvRow.querySelector('select').addEventListener('change', (e) => settings.set(LKEY, e.target.value));
+    ctx.mount.appendChild(lvRow);
 
     const handWrap = el('div', 'mjhand');
     const status = el('p', 'note');
@@ -13507,6 +15432,17 @@ const NS_PLAY4 = (() => {
           i === last && game.lastDiscard?.p === p ? ' is-new' : ''}">${tileFace(d.tile)}</span>`).join('');
     }
 
+    let hintTile = null;   // ヒントで勧めた牌（手牌に印をつける）
+    /** ヒント：切る牌のおすすめを、理由をつけて1つ示す（成績には影響しない） */
+    function showHint() {
+      if (busy || game.phase !== 'discard' || game.turn !== ME || game.riichi[ME]) return;
+      const h = hintDiscard(game, ME);
+      hintTile = h.tile;
+      paint();
+      tell(coachOn() ? `ヒント：${h.short}（印の牌）。` : `${h.what}${h.why}`);
+      if (coachOn()) showCoach({ level: 'ok', lines: [{ kind: 'tip', what: h.what, why: h.why }] });
+    }
+
     function paintHand() {
       // リーチする牌を選んでいる途中なら、その表示のまま描き直す（危険度の表示を切り替えたときなど）
       if (riichiMode) { paintRiichiHand(); return; }
@@ -13525,6 +15461,7 @@ const NS_PLAY4 = (() => {
       if (game.riichi[ME] && drawn) tiles.forEach((_, i) => { if (i < tiles.length - 1) states[i] = 'dim'; });
       // 鳴いた直後は、喰い替えになる牌を薄くする
       if (game.turn === ME && game.phase === 'discard') tiles.forEach((t, i) => { if (!game.canDiscard(ME, t)) states[i] = 'dim'; });
+      if (hintTile != null) { const i = tiles.lastIndexOf(hintTile); if (i >= 0) states[i] = 'ok'; }
       handWrap.innerHTML = '';
       const box = el('div');
       handWrap.appendChild(box);
@@ -13565,7 +15502,7 @@ const NS_PLAY4 = (() => {
             game.kyuushu(game.turn);
             break;
           }
-          const a = cpuTurn(game, game.turn);
+          const a = strong() ? strongTurn(game, game.turn) : cpuTurn(game, game.turn);
           if (a.action === 'tsumo') { game.tsumo(); break; }
           if (a.action === 'kan') {
             await wait(260);
@@ -13614,7 +15551,7 @@ const NS_PLAY4 = (() => {
       const cpuRon = rons.find((c) => c.p !== ME);
       if (cpuRon) { game.ron(cpuRon.p, cpuRon.tile); return 'ended'; }
 
-      const cpuWants = pending.filter((c) => c.p !== ME && c.type !== 'ron' && cpuCall(game, c));
+      const cpuWants = pending.filter((c) => c.p !== ME && c.type !== 'ron' && (strong() ? strongCall : cpuCall)(game, c));
       const cpuPon = cpuWants.find((c) => c.type === 'pon' || c.type === 'kan');
       if (cpuPon) { game.call(cpuPon.p, cpuPon.type, cpuPon.tile, cpuPon.pat); paint(); return 'continue'; }
       const myCalls = mine.filter((c) => c.type !== 'ron');
@@ -13667,6 +15604,7 @@ const NS_PLAY4 = (() => {
           },
         });
       }
+      if (!game.riichi[ME]) acts.push({ label: 'ヒント', variant: 'ghost', onClick: showHint });
       acts.push(...redoActions());
       ctx.actions(acts);
 
@@ -13722,7 +15660,9 @@ const NS_PLAY4 = (() => {
         return;
       }
       busy = true;
+      if (hintTile != null) { hintTile = null; tell(''); }
       const before = M.sortTiles([...game.hands[ME], ...(game.drawn ? [game.drawn] : [])]);
+      const seen = seenTiles(game);   // 切る前に見えている牌（受け入れの残り枚数を数える）
       const sets = game.setsNeeded(ME);
       // 役のないテンパイでリーチしなかったか（切る前に調べる）
       let riichiMiss = null;
@@ -13782,10 +15722,10 @@ const NS_PLAY4 = (() => {
       // 講評：押し引きがあるならそちら、なければ受け入れ＋ドラ・役（リーチ後のツモ切りは、アガリの見逃しだけ見る）
       const postRiichi = game.riichi[ME] && !riichi;
       if (!postRiichi || winMiss) {
-        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned });
+        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned, seen });
         const eff = review.lines.find((l) => l.kind === 'shanten' || l.kind === 'narrow');
         if (eff && eff.better?.tile && eff.better.tile !== tile) {
-          review = { ...review, replay: { label: '▶ テンパイまでの道筋を見る', hand: [...before], tile, best: eff.better.tile, sets, seen: [], poolTotal: 136 } };
+          review = { ...review, replay: { label: '▶ テンパイまでの道筋を見る', hand: [...before], tile, best: eff.better.tile, sets, seen, poolTotal: 136 } };
         }
         if (riichiMiss) { review = { ...review, lines: [riichiMiss, ...review.lines], level: worse(review.level, 'miss') }; }
         if (alRiichi) { review = { ...review, lines: [alRiichi.line, ...review.lines], level: alRiichi.level === 'miss' ? worse(review.level, 'miss') : review.level }; }
@@ -13846,6 +15786,14 @@ const NS_PLAY4 = (() => {
             myTurn();
           },
         });
+      }
+      if (!ron) {
+        acts.push({ label: 'ヒント', variant: 'ghost', onClick: () => {
+          if (decided || game.phase !== 'call') return;
+          const h = hintCall(game, mine);
+          tell(coachOn() ? `ヒント：${h.short}。` : `${h.what}${h.why}`);
+          if (coachOn()) showCoach({ level: 'ok', lines: [{ kind: 'tip', what: h.what, why: h.why }] });
+        } });
       }
       acts.push({
         label: 'パス', variant: 'ghost', onClick: async () => {
@@ -14083,7 +16031,7 @@ const NS_PLAY4 = (() => {
     }
 
     function begin() {
-      busy = false; riichiMode = false; myRiichi = false;
+      busy = false; riichiMode = false; myRiichi = false; hintTile = null;
       tally?.flush();   // 途中でやり直した局も記録する
       tally = makeTally('mahjong');
       items = []; lastMine = null; recapBox.innerHTML = '';
@@ -15154,10 +17102,13 @@ const NS_LESSON = (() => {
         if (mateNext) good = true;
       }
       if (!good && s.alsoAccept?.some((a) => same(a, move))) good = true;
-      // 「詰まされない手を指す」問題：相手の1手詰めが消えていれば正解（ほかの損は講評で伝える）
+      // 「詰まされない手を指す」問題：相手の詰みが消えていれば正解（ほかの損は講評で伝える）。
+      // 3手以上の詰みを許した局面から作った問題もあるので、1手詰めだけでなく、読みで見つかった長い詰みも残っていないかを見る
       if (!good && s.acceptNoMate && !mate) {
         const threat = game === 'chess' ? C.findMateIn1(after, foe, cctx) : S.findMateIn1(nextState, shape);
-        if (!threat.length) good = true;
+        const longer = review.lines.some((l) => l.kind === 'allowmate')
+          || (!review.read && game === 'chess' && !threat.length && C.findForcedMate(after, foe, cctx, 2, 300));
+        if (!threat.length && !longer) good = true;
       }
       if (!good && s.acceptStillMating) {
         good = game === 'chess' ? C.stillMating(after, side, cctx) : S.stillMating(nextState, shape);

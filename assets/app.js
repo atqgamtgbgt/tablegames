@@ -190,7 +190,8 @@ const NS_APP = (async () => {
     }
     // ② 自分の悪手から（対局で指摘された手）
     for (const g of order) {
-      const m = store.pendingMistakes(g.id).length;
+      // 期限が来た問題だけを数える（全部を数えると、解いた直後でも「たまっています」と出続け、次のレッスンを勧められなかった）
+      const m = store.pendingMistakes(g.id).filter((x) => (x.due || 0) <= now).length;
       if (m >= 2) {
         return { game: g.id, mood: 'hmm', text: `${g.name}の対局で指摘された手が、${m}問たまっています。解き直すと、同じミスが減っていきます。`,
           label: '自分の悪手から解く', href: `#/${g.id}/_mine` };
@@ -476,7 +477,9 @@ const NS_APP = (async () => {
     }
     if (kind === '_mine') {
       // 種類がかたよらないように、期限の来たものから順番に、種類をまわしながら10問選ぶ
-      const all = store.pendingMistakes(g.id);
+      // 期限の来たものがあれば、それだけを出す（まだ先の問題を早く解くと、間隔をあけて復習する意味がなくなる）
+      const pend = store.pendingMistakes(g.id), due = pend.filter((m) => (m.due || 0) <= Date.now());
+      const all = due.length ? due : pend;
       const byKind = new Map();
       for (const m of all) {
         if (!byKind.has(m.kind)) byKind.set(m.kind, []);
@@ -720,11 +723,11 @@ const NS_APP = (async () => {
         row('碁', '置き碁チャレンジ', '9路盤で、勝つたびに置き石が1つ減り、互先まで進みます',
           h == null ? '置き石5子' : h ? `置き石${h}子` : '互先', '#/go/go.challenge');
       }
-      // 対局でコーチが指摘した局面から作った問題。一発で解けたら卒業、間違えたら翌日にもう一度
+      // 対局でコーチが指摘した局面から作った問題。間隔をあけて5回解けたら卒業、間違えたら翌日にもう一度
       const mine = store.pendingMistakes(g.id);
       if (mine.length) {
         const due = mine.filter((m) => (m.due || 0) <= Date.now()).length;
-        row('◎', '自分の悪手から', `対局で指摘された局面を解き直します。一発で解ければ卒業${due ? `（今日の分 ${due}問）` : ''}`, `${mine.length}問`, `#/${g.id}/_mine`);
+        row('◎', '自分の悪手から', `対局で指摘された局面を解き直します。間隔をあけて5回解ければ卒業${due ? `（今日の分 ${due}問）` : '（今日の分は終わりました）'}`, `${mine.length}問`, `#/${g.id}/_mine`);
       }
       const exam = store.state.lessons[`${g.id}._exam`];
       row('段', '級・段テスト', '全レッスンから20問。一発正解の数で、このアプリの中での級・段を出します（実際の段級位とは別の目安です）', exam ? `最高 ${examRank(exam.correct, exam.total)}` : '', `#/${g.id}/_exam`);
@@ -1472,20 +1475,20 @@ const NS_APP = (async () => {
     let talks = 0;
     const bad = (t) => !t || !t.text || /undefined|NaN|null|\[object/.test(t.text);
     const sample = { name: 'ナイト', by: 'ポーン', at: 'e5', moved: true, loss: 3, defended: false, target: 'ビショップ', piece: 'ナイト',
-      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, drop: 9 };
+      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, from: 62, to: 45 };
     for (const game of ['chess', 'shogi', 'go', 'mahjong']) {
       for (const kind of Object.keys(NS_COACH.KIND_JA)) {
         for (const level of ['miss', 'blunder']) {
           talks++;
           try {
-            const t = NS_COACH.talk(game, { level, lines: [{ kind, what: '指摘の文', d: { ...sample, moved: level === 'miss' } }] }, { theme: kind, themeN: level === 'miss' ? 1 : 2, streak: 0 });
+            const t = NS_COACH.talk(game, { level, lines: [{ kind, what: '指摘の文', d: { ...sample, moved: level === 'miss', pts: level === 'miss' ? 9 : 0 } }] }, { theme: kind, themeN: level === 'miss' ? 1 : 2, streak: 0 });
             if (bad(t)) talkFails.push(`${game}・${kind}：文が作れない（${t && t.text}）`);
           } catch (e) { talkFails.push(`${game}・${kind}：例外 ${e.message || e}`); }
         }
       }
       const goods = [{ mate: true }, { mateRun: 1 }, { stalemateSave: true }, { stalemate: true }, { deepGood: 3 }, { fork: true, hitNames: ['キング', 'ルーク'], hits: ['e8のキング', 'a8のルーク'] },
         { took: 'ナイト' }, { check: true }, { hits: ['e8のキング'], hitNames: ['キング'] }, { tenpai: true, waits: '5萬・8萬' }, { kinds: 3, tiles: 10 },
-        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, {}];
+        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, { gbest: true }, {}];
       for (const d of goods) {
         for (const streak of [1, 3]) {
           talks++;
