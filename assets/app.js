@@ -516,7 +516,7 @@ const NS_APP = (async () => {
       // 手順をなぞる問題は暗記なので除き、レッスンが偏らないように1レッスン1問まで
       const byLesson = new Map();
       for (const p of pool) {
-        if (p.step.type === 'line' || p.step.type === 'sline') continue;
+        if (['line', 'sline', 'gline'].includes(p.step.type)) continue;
         if (!byLesson.has(p.lesson.id)) byLesson.set(p.lesson.id, []);
         byLesson.get(p.lesson.id).push(p);
       }
@@ -1313,6 +1313,18 @@ const NS_APP = (async () => {
           const r = G.play(p.s, n, f, 'X');
           const cap = !r.illegal && (r.s[t] !== 'O' || !G.canSave(r.s, n, t, r.ko));
           if (cap !== c.expect || st.answer !== (c.expect ? 0 : 1)) goFails.push(`${l.id} #${i}：答えがエンジンの読みと違う`);
+          continue;
+        }
+        if (st.type === 'gline') {
+          // 並べて覚える手順：1手ずつ、本当に打てるか
+          gos++;
+          const G = NS_GO, p = G.parse(st.board);
+          let s = p.s, ko = -1, c = 'X';
+          for (const [k, [x, y]] of st.line.entries()) {
+            const r = G.play(s, p.n, (y - 1) * p.n + x - 1, c, ko);
+            if (r.illegal) { goFails.push(`${l.id} #${i}：${k + 1}手目が打てない`); break; }
+            s = r.s; ko = r.ko; c = G.other(c);
+          }
           continue;
         }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
