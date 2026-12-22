@@ -5234,7 +5234,7 @@ const COACH_FACTORY = () => {
   const LESSON_LINK = {
     chess: { hang: 'chess.routine', missed: 'chess.value', threat: 'chess.tac-fork', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.calc',
       deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
-    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.kyuba' },
+    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.uke', missedmate: 'shogi.check', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
   };
@@ -7516,7 +7516,8 @@ const NS_GOBOARD = (() => {
         </g>`);
       }
       // 印（石の上）
-      for (const [k, kind] of Object.entries(this.marks)) p.push(this._mark(+k, kind));
+      // （A・B などの文字がついた点に打ったときは、文字だけを出す。重なると読めない）
+      for (const [k, kind] of Object.entries(this.marks)) if (!(kind === 'last' && this.labels[k])) p.push(this._mark(+k, kind));
       // 文字の印（A, B…）
       for (const [k, label] of Object.entries(this.labels)) {
         const [x, y] = this.xy(+k);
@@ -11211,7 +11212,7 @@ const NS_PLAY = (() => {
   const VARIANT_JA = {
     chess: { pawns: 'ポーンゲーム', mini: '4×4の盤', full: '本物の盤', drill_rr: 'ルーク2枚のドリル', drill_q: 'クイーンのドリル', drill_r: 'ルーク1枚のドリル', lucena: 'ルーセナ' },
     shogi: { mini: '3×4の盤', gogo: '5五将棋', big: '本将棋', big_ch: '駒落ちチャレンジ', drill_kin: '金3枚のドリル', drill_hisha: '飛車2枚のドリル', drill_ryu: '竜と金のドリル' },
-    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤',
+    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', chuban9: '9路盤（中盤から）',
       nine_ch: '9路の置き碁チャレンジ', thirteen_ch: '13路の置き碁チャレンジ' },
   };
   /**
@@ -12656,6 +12657,9 @@ const NS_PLAY = (() => {
     nine: { n: 9, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
     thirteen: { n: 13, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
     nineteen: { n: 19, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
+    // 中盤の局面から始める練習（黒番・ほぼ互角）。置き石はなし、持ち点には数えない
+    chuban9: { n: 9, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）',
+      setup: '........./........./...X...../.....OX../.XX.XX.O./.O......./..O.O.O../........./.........' },
   };
   const GO_ILLEGAL = {
     occupied: 'そこにはもう石があります。',
@@ -12695,7 +12699,8 @@ const NS_PLAY = (() => {
     const CH_KEY = `goChallenge.${s.variant || 'nine'}`, CH_LOSS = `${CH_KEY}.loss`;
     const HC_MAX = n >= 13 ? 9 : 5;
     const hcSaved = settings.get(challenge ? CH_KEY : HC_KEY);
-    let handicap = capture ? 0 : (hcSaved ?? s.handicap ?? 0);
+    const midgame = cfg.setup ? G.parse(cfg.setup.split('/')) : null;   // 中盤の局面から始める
+    let handicap = capture || midgame ? 0 : (hcSaved ?? s.handicap ?? 0);
     let komi = handicap ? 0 : (cfg.komi ?? 6.5);
     const HC_POINTS = {
       9: [[6, 2], [2, 6], [6, 6], [2, 2], [4, 4]],
@@ -12721,7 +12726,7 @@ const NS_PLAY = (() => {
       ctx.mount.appendChild(chNote);
       showCh();
     }
-    if (!capture && !challenge) {
+    if (!capture && !challenge && !midgame) {
       const hc = el('label', 'ailevel');
       const opts = n >= 13 ? [0, 2, 3, 4, 5, 6, 9] : [0, 2, 3, 4, 5];
       hc.innerHTML = `置き石 <select data-hc>${opts.map((k) => `<option value="${k}" ${k === handicap ? 'selected' : ''}>${k ? `${k}子（コミなし）` : 'なし（互先・コミ6目半）'}</option>`).join('')}</select>`;
@@ -12766,6 +12771,7 @@ const NS_PLAY = (() => {
       onShowBetter: (line) => board.setPosition(st.s, line.marks, { turn: st.turn }),
     });
     const talker = makeTalker('go', capture ? '石取りゲームです。相手の石の呼吸点を、1つずつふさいでいきましょう。'
+      : midgame ? 'よろしくお願いします！ 中盤から始まります。まず、自分の弱い石と、相手の弱い石を探してみましょう。'
       : n >= 13 ? `よろしくお願いします！ ${n}路盤は広いので、まずは4つの隅から打っていきましょう。` : null);
     ctx.mount.appendChild(recapBox);
     const kifuBox = el('div', 'kifu');
@@ -12803,7 +12809,7 @@ const NS_PLAY = (() => {
       });
     };
     const start = () => {
-      let s0 = '.'.repeat(n * n);
+      let s0 = midgame ? midgame.s : '.'.repeat(n * n);
       let turn = 'X';
       if (handicap >= 2) {
         const a = s0.split('');
@@ -12838,7 +12844,7 @@ const NS_PLAY = (() => {
       tally = makeTally('go');
       ctx.clear(); coach.clear(); setPrompt(); paint(); showCaps();
       coach.say(talker.hello());
-      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
+      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : midgame ? 'あなた（黒）の番です。弱い石がないかを見てから、大きい所に打ちます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
       paintActions();
       if (!quiet && st.turn === foe) aiTurn();   // 置き碁は白（相手）から
       else prefetchJudge();
@@ -13061,7 +13067,8 @@ const NS_PLAY = (() => {
         return;
       }
       if (talker.lastBad || capture) return;
-      const t = st.moves <= 3 ? talker.once('open1', '序盤は隅から。隅 → 辺 → 中央の順に打つと、地を作りやすいです。')
+      const t = st.moves <= 3 ? talker.once('open1', midgame ? '毎手、「弱い石 → 大きい所」の順に見ていきましょう。迷ったら「ヒント」や「形勢（目数）」も使えます。'
+        : '序盤は隅から。隅 → 辺 → 中央の順に打つと、地を作りやすいです。')
         : st.moves >= n * n * 0.6 ? talker.once('late', 'そろそろ終盤。境界が閉じていない所はありませんか？ 打つ所がなくなったら、パスで終局です。')
           : null;
       if (t) coach.say(t);
@@ -15186,7 +15193,7 @@ const NS_PLAY = (() => {
     }
   }
 
-  return { CHESS_SETUPS, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
+  return { CHESS_SETUPS, GO_SETUPS, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
     mjLog: { readMahjongLog, reviewMahjongGame, tenhouUrlInfo }, coachFace: faceSVG, recordText };
 })();
 
@@ -18172,7 +18179,11 @@ const NS_LESSON = (() => {
       const sc = GO.score({ n: p.n, s: p.s, caps: {} }, (s.dead || []).map(p.at));
       answer = sc.map.map((o, i) => (o === s.color ? i : -1)).filter((i) => i >= 0);
     } else if (s.answer === 'atari') answer = GO.groups(p.s, p.n, s.color).filter((g) => g.libs.length === 1).flatMap((g) => g.stones);
+    else if (s.groups) answer = s.answer.flatMap((v) => GO.group(p.s, p.n, p.at(v)).stones);
     else answer = s.answer.map(p.at);
+    // s.groups：つながった石を、ひとかたまりとして選ぶ（どの石をタップしてもよい）。s.whys = { 'x,y': その石が答えではない理由 }
+    const unit = (i) => (s.groups && p.s[i] !== '.' ? GO.group(p.s, p.n, i).stones : [i]);
+    const whyNot = (list) => { const k = Object.keys(s.whys || {}).find((q) => list.includes(p.at(q.split(',').map(Number)))); return k ? s.whys[k] : ''; };
     const stonesOnly = answer.every((i) => p.s[i] !== '.'), emptyOnly = answer.every((i) => p.s[i] === '.');
     const good = s.pickMark || (stonesOnly ? 'atari' : s.answer === 'libs' ? 'lib' : 'ok');
     const picked = new Set();
@@ -18186,19 +18197,20 @@ const NS_LESSON = (() => {
       if (picked.has(i)) return;
       // 答えが空き点だけなら石へのタップは、答えが石だけなら空き点へのタップは数えない
       if ((emptyOnly && p.s[i] !== '.') || (stonesOnly && p.s[i] === '.')) return;
-      picked.add(i);
+      const list = unit(i);
+      list.forEach((x) => picked.add(x));
       board.setMarks(marks());
       if (!answer.includes(i)) {
         ctx.miss();
-        ctx.say(`<b>そこではありません</b>${s.hint || ''}`, 'ng');
+        ctx.say(`<b>${s.groups ? 'その石ではありません' : 'そこではありません'}</b>${whyNot(list) || s.hint || ''}`, 'ng');
         return;
       }
       sfx.pick();
       const hit = [...picked].filter((x) => answer.includes(x)).length;
       if (hit === answer.length) {
         board.onPick = null;
-        ctx.solved(`<b>全部見つかりました</b>${s.why || `全部で${answer.length}か所です。`}`);
-      } else ctx.say(`あと ${answer.length - hit} か所。`);
+        ctx.solved(`<b>${s.groups ? 'その通り' : '全部見つかりました'}</b>${s.why || `全部で${answer.length}か所です。`}`);
+      } else ctx.say(s.groups ? 'ほかにもあります。' : `あと ${answer.length - hit} か所。`);
     };
     ctx.actions([{
       label: '答えを見る', variant: 'ghost', onClick: () => {
@@ -18266,8 +18278,11 @@ const NS_LESSON = (() => {
         const apart = !!ga && !!gb && !ga.stones.includes(b) && !ga.libs.some((l) => gb.libs.includes(l));
         return { ok: apart && !GO.canCapture(r.s, n, i, r.ko), msg: apart ? '切った石が取られてしまいます。' : 'まだ白は、1手でつながれる形です。' };
       }
-      case 'answers': default:
-        return { ok: (s.answers || []).map(p.at).includes(i) };
+      case 'answers': default: {
+        // はずれのときの相手の応手（refutes）：印のついた点ごとに書くか、punish に1つ書く。盤に出して「なぜ損か」を見せる
+        const lab = goLabelAt(p, i), to = s.refutes?.[lab] || s.punish;
+        return { ok: (s.answers || []).map(p.at).includes(i), refute: to ? p.at(to) : undefined, msg: s.punishWhy };
+      }
     }
   }
 
@@ -18284,10 +18299,14 @@ const NS_LESSON = (() => {
     const area = s.area ? s.area.map(p.at) : p.area;
     const ko = s.ko != null ? p.at(s.ko) : -1;
     let locked = false;
-    const paint = (pos, m = {}) => board.setPosition(pos, { ...base, ...m }, { labels, turn: p.turn });
+    // 石につけた印は、その石が取られたら消す
+    const alive = (pos) => Object.fromEntries(Object.entries(base).filter(([i]) => p.s[i] === '.' || pos[i] !== '.'));
+    const paint = (pos, m = {}) => board.setPosition(pos, { ...alive(pos), ...m }, { labels, turn: p.turn });
     paint(p.s);
     const onTap = (i) => {
       if (locked) return;
+      // A・B・C から選ぶ問題：ほかの点をさわっても、ミスには数えない
+      if (s.only && !goLabelAt(p, i)) { ctx.say(`<b>印のついた点から選んでください</b>${(s.labels || []).map((k) => k.toUpperCase()).join('・')} のどれかです。`); return; }
       const r = GO.play(p.s, n, i, p.turn, ko);
       if (r.illegal) {
         // 打てない点に打とうとしたこと自体は、ミスに数えない（打てない点を学ぶ問題では解説を出す）
@@ -18300,12 +18319,21 @@ const NS_LESSON = (() => {
       if (res.ok) {
         board.onPick = null;
         ctx.solved(`<b>その通り</b>${s.why || ''}`);
+        showAfter(r, i);
+        return;
+      }
+      const near = s.near?.[`${(i % n) + 1},${((i / n) | 0) + 1}`];
+      if (near) {
+        // 答えではないが、ねらいは良い手（s.near = { 'x,y': 理由 }）：ミスには数えず、もう一度考えてもらう
+        ctx.say(`<b>おしい手です</b>${near}`);
+        locked = true;
+        setTimeout(() => { if (!ctx.alive()) return; locked = false; paint(p.s); }, 2600);
         return;
       }
       ctx.miss();
       const lab = goLabelAt(p, i);
       const why = (lab && s.wrongs?.[lab]) || res.msg || s.hint || 'もう一度考えてみましょう。';
-      ctx.say(`<b>ちがいます</b>${why}`, 'ng');
+      ctx.say(`${s.soft || '<b>ちがいます</b>'}${why}`, 'ng');
       locked = true;
       const showRefute = res.refute != null && res.refute >= 0;
       if (showRefute) {
@@ -18315,7 +18343,23 @@ const NS_LESSON = (() => {
           if (!r2.illegal) { paint(r2.s, { [res.refute]: 'last' }); sfx.place('go'); }
         }, 650);
       }
-      setTimeout(() => { if (!ctx.alive()) return; locked = false; paint(p.s); }, showRefute ? 2300 : 1100);
+      setTimeout(() => { if (!ctx.alive()) return; locked = false; paint(p.s); }, showRefute ? (s.punish || s.refutes ? 3400 : 2300) : 1100);
+    };
+    /** 正解のあと：続きの手順（s.after。相手の手から交互）を並べ、助かった石・取れる石などに印（s.done）をつける */
+    const showAfter = (r, i) => {
+      let pos = r.s, k = r.ko, c = GO.other(p.turn);
+      const line = (s.after || []).map(p.at);
+      const end = (at) => { if (s.done) paint(pos, { ...goMarksOf(p, s.done), [at]: 'last' }); };
+      const put = (j) => setTimeout(() => {
+        if (!ctx.alive()) return;
+        const q = GO.play(pos, n, line[j], c, k);
+        if (q.illegal) return;
+        pos = q.s; k = q.ko; c = GO.other(c);
+        q.captured.length ? sfx.capture('go') : sfx.place('go');
+        paint(pos, { [line[j]]: 'last' });
+        if (j + 1 < line.length) put(j + 1); else end(line[j]);
+      }, 950);
+      if (line.length) put(0); else end(i);
     };
     if (n >= 9) board.pickTwice(onTap, () => NS_GOBOARD.confirmOn() && !locked); else board.onPick = onTap;
     ctx.actions([{
@@ -18409,6 +18453,58 @@ const NS_LESSON = (() => {
     ctx.actions([
       { label: 'やり直す', variant: 'ghost', onClick: reset },
       { label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); ctx.say(`<b>ヒント</b>${s.hint || '相手の石の呼吸点を数えてみましょう。'}`); } },
+    ]);
+    reset();
+  };
+
+  /**
+   * 決まった手順を並べる（三々入りのように、形で覚える手順）。
+   * s.line = [[x, y], …]（1手目が自分、2手目が相手、…と交互）。s.notes = { 手数: その手の説明 }。s.hints = { 手数: 打つ前のヒント }
+   */
+  STEPS.gline = (ctx) => {
+    const s = ctx.step;
+    const p = goSetup(s), n = p.n, me = p.turn, foe = GO.other(me);
+    ctx.prompt(s.prompt);
+    const board = goBoard(ctx, p, s);
+    const info = el('p', 'note');
+    ctx.mount.appendChild(info);
+    const base = goMarksOf(p, s.marks), line = s.line.map(p.at);
+    let pos, ko, k, busy, token = 0;
+    const paint = (m = {}) => board.setPosition(pos, { ...base, ...m }, { turn: me });
+    const put = (c) => {
+      const r = GO.play(pos, n, line[k], c, ko);
+      pos = r.s; ko = r.ko; k++;
+      r.captured.length ? sfx.capture('go') : sfx.place('go');
+      paint({ [line[k - 1]]: 'last' });
+      if (s.notes?.[k]) ctx.say(s.notes[k], c === me ? 'ok' : undefined);
+    };
+    const tell = () => { info.textContent = k >= line.length ? '' : `${k + 1}手目：${GO.COLOR_JA[me]}の番です。`; };
+    const done = () => { busy = true; board.onPick = null; info.textContent = ''; if (s.done) paint(goMarksOf(p, s.done)); ctx.solved(`<b>できました</b>${s.why || ''}`); };
+    const reset = () => { token++; pos = p.s; ko = -1; k = 0; busy = false; ctx.clear(); paint(); tell(); };
+    const onTap = (i) => {
+      if (busy) return;
+      if (i !== line[k]) {
+        if (GO.play(pos, n, i, me, ko).illegal) { ctx.say(`<b>そこには打てません</b>${GO_ILLEGAL_JA[GO.play(pos, n, i, me, ko).illegal]}`, 'ng'); return; }
+        ctx.miss();
+        paint({ [line[k]]: 'hint' });
+        ctx.say(`<b>ここでは、印の点に打ちます</b>${s.hints?.[k + 1] || ''}`, 'ng');
+        return;
+      }
+      put(me);
+      if (k >= line.length) return done();
+      busy = true; info.textContent = '相手が応じます…';
+      const my = token;
+      setTimeout(() => {
+        if (my !== token || !ctx.alive()) return;
+        put(foe);
+        if (k >= line.length) return done();
+        busy = false; tell();
+      }, 900);
+    };
+    if (n >= 9) board.pickTwice(onTap, () => NS_GOBOARD.confirmOn() && !busy); else board.onPick = onTap;
+    ctx.actions([
+      { label: 'やり直す', variant: 'ghost', onClick: reset },
+      { label: 'ヒント', variant: 'ghost', onClick: () => { if (busy) return; ctx.miss(); paint({ [line[k]]: 'hint' }); ctx.say(`<b>ヒント</b>${s.hints?.[k + 1] || '印の点です。'}`); } },
     ]);
     reset();
   };
