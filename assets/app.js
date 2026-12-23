@@ -1283,6 +1283,14 @@ const NS_APP = (async () => {
           const w = M.waits(st.tiles, st.sets || 4);
           if (!w.length) mjFails.push(`${l.id} #${i}：テンパイではない`);
         }
+        if (st.type === 'naki') {
+          // 鳴くか鳴かないかの問題：牌の枚数と、打ってみた結果でいちばん得な選び方が答えになっているか
+          mj++;
+          const open = (st.melds || []).flat(), ans = [].concat(st.answer), sim = st.sim || {};
+          if (st.hand.length + open.length !== 13 || M.toCounts([...st.hand, ...open, st.tile]).some((c) => c > 4)) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);
+          const top = Math.max(...Object.keys(sim).filter((k) => !ans.includes(k)).map((k) => sim[k][2]));
+          if (!ans.every((k) => sim[k] && sim[k][2] > top)) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`);
+        }
         if (st.type === 'discard' && st.tiles) {
           mj++;
           if (st.tiles.length !== (st.sets || 4) * 3 + 2) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);

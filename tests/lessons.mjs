@@ -2,6 +2,7 @@
 //   node tests/lessons.mjs
 //   ・章の番号が順番どおりで、レッスンのIDが重なっていないか。コーチがすすめるレッスンがあるか
 //   ・将棋「駒得の手筋」の答えが、エンジンの読みでもいちばん得か。続きのある問題は、相手の応手と次の答えが指せるか
+//   ・麻雀「鳴く？鳴かない？」の選択肢が、対局エンジンでできる鳴きと同じか。答えが、アプリの「つよい」CPU の判断・役の有無・点数の計算と合っているか
 //   ・囲碁「中盤の打ち方」の答えが、エンジンの読みでもいちばん良いか。盤に並べて見せる手（相手の応手・続きの手順）が、本当に打てるか
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,8 +16,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, GO: NS_GO, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons };`, box);
-const { S, GO, setups, K, games, koma } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons };`, box);
+const { S, GO, M, AI, MJ4, setups, K, games, koma } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -28,6 +29,67 @@ for (const g of games) {
 }
 // コーチがすすめるレッスンが、ほんとうにあるか
 for (const g of games) for (const kind of Object.keys(K.KIND_JA)) { const id = K.lessonFor(g.id, kind); assert.ok(!id || ids.has(id), `コーチのすすめるレッスンがない：${g.id} ${kind} → ${id}`); }
+
+// ── 麻雀「鳴く？鳴かない？」 ──
+// 答えは、場面ごとに何千回も打ってみた結果（sim）で決めてある。ここでは、その結果と答えが合っているか、アプリの判断とも同じになるかを見る
+const HONORS = ['z1', 'z2', 'z3', 'z4', 'm1', 'm9', 'p1', 'p9', 's1', 's9'];
+const keyOf = (c) => (c.type === 'pon' ? 'pon' : `chi:${c.pat.map((t) => t[1]).join('')}`);
+/** 問題の場面を、対局エンジンの上に作る（自分は0番。河は、手に関係のない牌でうめておく） */
+function scene(s) {
+  const g = new MJ4.Game({ naki: true, kan: false, aka: false }), from = { shimo: 1, toi: 2, kami: 3 }[s.from];
+  g.oya = (5 - Number(s.seat[1])) % 4; g.round = Number(s.round[1]) - 1; g.deal();
+  g.hands[0] = M.sortTiles([...s.hand]);
+  g.melds[0] = (s.melds || []).map((t) => ({ type: t[0] === t[1] ? 'pon' : 'chi', tiles: [...t], from: 3 }));
+  g.dora = M.ALL_TILES.find((t) => MJ4.Game.nextOf(t) === s.dora); g.doraInds = [g.dora];
+  const junk = HONORS.filter((t) => !s.hand.includes(t) && t !== s.tile);
+  g.discards = [0, 1, 2, 3].map((p) => Array.from({ length: s.junme }, (_, i) => ({ tile: junk[(p * 3 + i * 7) % junk.length] })));
+  g.discards[from].push({ tile: s.tile }); g.wall.length = 70 - s.junme * 4;
+  if (s.riichi) { const p = { 下家: 1, 対面: 2, 上家: 3 }[s.riichi]; g.riichi[p] = true; g.log.push({ kind: 'riichi', p }); }
+  g.phase = 'call'; g.turn = from; g.lastDiscard = { p: from, tile: s.tile };
+  return { g, calls: g.collectCalls(from, s.tile).filter((c) => c.p === 0) };
+}
+let nakiProblems = 0, nakiLow = [Infinity, ''];
+for (const l of games.find((g) => g.id === 'mahjong').chapters.find((c) => c.title.endsWith('鳴く？鳴かない？')).lessons) l.steps.forEach((s, i) => {
+  const id = `${l.id} ${i + 1}問目`;
+  if (s.type === 'quiz') assert.ok(s.choices[s.answer], `${id}：答えの番号`);
+  if (s.type !== 'naki') return;
+  nakiProblems++;
+  const melds = s.melds || [], sets = 4 - melds.length, answers = [].concat(s.answer), { g, calls } = scene(s), count = {};
+  assert.equal(s.hand.length, sets * 3 + 1, `${id}：牌の枚数`);
+  for (const t of [...s.hand, ...melds.flat(), s.tile, g.dora]) { count[t] = (count[t] || 0) + 1; assert.ok(M.ALL_TILES.includes(t) && count[t] <= 4, `${id}：${t}が${count[t]}枚`); }
+  // 選択肢：対局エンジンでできる鳴きと同じか。はずれの全部に、理由が書いてあるか
+  const keys = calls.map(keyOf), sorted = (a) => [...a].sort().join();
+  assert.equal(sorted(Object.keys(s.sim)), sorted([...keys, 'pass']), `${id}：選択肢`);
+  assert.equal(sorted(Object.keys(s.no)), sorted([...keys, 'pass'].filter((k) => !answers.includes(k))), `${id}：はずれの理由`);
+  // 答え：打ってみた結果でいちばん得か。アプリの判断とも同じか
+  const others = Object.keys(s.sim).filter((k) => !answers.includes(k)), gap = Math.min(...answers.map((k) => s.sim[k][2])) - Math.max(...others.map((k) => s.sim[k][2]));
+  assert.ok(gap >= 100, `${id}：ほかの選び方との差が${gap}点しかない`);
+  if (gap < nakiLow[0]) nakiLow = [gap, id];
+  const say = AI.hintCall(g, calls).short, want = answers.map((k) => (k === 'pass' ? '鳴かない（パス）' : k === 'pon' ? 'ポン' : `チー（${calls.find((c) => keyOf(c) === k).pat.map(M.tileName).join('')}）`));
+  assert.ok(want.includes(say), `${id}：答えは${want.join('か')}だが、アプリの判断は${say}`);
+  // 鳴いたあと：切る牌・役・点数
+  const points = new Set(); let ready = true;
+  for (const c of calls) {
+    const key = keyOf(c), used = c.pat || [s.tile, s.tile], rest = [...s.hand], ban = MJ4.kuikaeBan(c.type, s.tile, c.pat);
+    for (const t of used) rest.splice(rest.indexOf(t), 1);
+    const without = (t) => { const r = [...rest]; r.splice(r.indexOf(t), 1); return r; };
+    const cuts = [...new Set(rest)].filter((t) => !ban.includes(t)).map((t) => ({ t, n: M.shanten(without(t), sets - 1) })), min = Math.min(...cuts.map((x) => x.n));
+    const wind = { seatWind: s.seat, roundWind: s.round }, open = [...melds, M.sortTiles([s.tile, ...used])];
+    const paths = AI.yakuPaths(rest, open.map((t) => ({ type: t[0] === t[1] ? 'pon' : 'chi', tiles: t })), wind), cut = s.cut && typeof s.cut === 'object' ? s.cut[key] : s.cut;
+    if (answers.includes(key)) {
+      assert.ok(paths.length, `${id}：正解の鳴きに、役の道筋がない`);
+      assert.ok(cuts.some((x) => x.t === cut && x.n === min), `${id}：鳴いたあとに切る牌（${M.tileName(cut)}）がおかしい`);
+    } else if (/あがれない手|あがれません|役がなくなります|役になりません/.test(s.no[key])) assert.ok(!paths.some((x) => x.sure), `${id}：役がないと書いてあるが、役が残る`);
+    if (min > 0) { ready = false; continue; }
+    for (const { t } of cuts.filter((x) => x.n === 0 && (!answers.includes(key) || x.t === cut))) for (const w of M.waits(M.sortTiles(without(t)), sets - 1)) {
+      const e = M.evaluateHand(M.sortTiles([...without(t), w]), { ...wind, menzen: false, tsumo: false, winTile: w, melds: open.map((q) => ({ tiles: q, closed: false })) });
+      const dora = [...without(t), w, ...open.flat()].filter((x) => x === s.dora).length;
+      if (e.han) points.add(M.ronPoints(e.han + dora, e.fu, s.seat === 'z1'));
+    }
+  }
+  // 鳴けばテンパイの問題：解説に書いた点数が、計算と合っているか
+  if (ready) for (const [, n] of `${s.why}${Object.values(s.no).join('')}`.matchAll(/(\d{4})点/g)) assert.ok(points.has(Number(n)), `${id}：解説の${n}点が、計算（${[...points].join('・')}点）と合わない`);
+});
 
 // ── 将棋「駒得の手筋」 ──
 const BIG = S.BIG, DEPTH = 9;   // 時間ではなく深さで読むので、結果は毎回同じ
@@ -136,4 +198,4 @@ for (const l of chuban) l.steps.forEach((s, i) => {
   }
 });
 
-console.log(`PASS: chapter order, lesson ids, ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
+console.log(`PASS: chapter order, lesson ids, ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
