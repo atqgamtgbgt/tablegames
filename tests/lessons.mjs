@@ -1,6 +1,7 @@
 // 教材の検算（画面なし・Nodeだけで動く）
 //   node tests/lessons.mjs
 //   ・章の番号が順番どおりで、レッスンのIDが重なっていないか。コーチがすすめるレッスンがあるか
+//   ・チェス「タダで取られない・タダで取る」の答えが、エンジンの読みでもはっきり得か。タップする駒が、取り合いを最後まで数えた結果と同じか。選択問題の説明が、盤の上でも本当か
 //   ・将棋「駒得の手筋」の答えが、エンジンの読みでもいちばん得か。続きのある問題は、相手の応手と次の答えが指せるか
 //   ・麻雀「鳴く？鳴かない？」の選択肢が、対局エンジンでできる鳴きと同じか。答えが、アプリの「つよい」CPU の判断・役の有無・点数の計算と合っているか
 //   ・囲碁「中盤の打ち方」の答えが、エンジンの読みでもいちばん良いか。盤に並べて見せる手（相手の応手・続きの手順）が、本当に打てるか
@@ -16,8 +17,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons };`, box);
-const { S, GO, M, AI, MJ4, setups, K, games, koma } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, games, koma, tada } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -29,6 +30,80 @@ for (const g of games) {
 }
 // コーチがすすめるレッスンが、ほんとうにあるか
 for (const g of games) for (const kind of Object.keys(K.KIND_JA)) { const id = K.lessonFor(g.id, kind); assert.ok(!id || ids.has(id), `コーチのすすめるレッスンがない：${g.id} ${kind} → ${id}`); }
+
+// ── チェス「タダで取られない・タダで取る」 ──
+const OPT = { w: 8, h: 8 }, worth = (p) => ({ P: 1, N: 3, B: 3, R: 5, Q: 9, K: 99 })[p.toUpperCase()], rival = (c) => (c === 'w' ? 'b' : 'w');
+const legal = (b, side) => C.allLegalMoves(b, side, OPT), go2 = (b, x) => C.applyMove(b, x.slice(0, 2), x.slice(2, 4), OPT), name = (m) => m.from + m.to;
+/** 深さを決めて読む（時間ではなく深さなので、結果は毎回同じ）。ポーン1枚＝1点 */
+const read = (b, side, only) => C.deep.think(b, side, OPT, { depth: 8, timeMs: 120000, only }).score / 100;
+/** そのマスでの取り合いを、指せる手だけで最後まで数えた得（side が先に取る。取らなくてもよい） */
+const swap = (b, q, side) => Math.max(0, ...Object.keys(b).filter((f) => C.colorOf(b[f]) === side && C.legalMoves(b, f, OPT).includes(q)).map((f) => worth(b[q]) - swap(C.applyMove(b, f, q, OPT), q, rival(side))));
+/** そのマスに届いている side の駒（守りを数えるときは、そこの駒が相手の駒に変わったと考える） */
+const reach = (b, q, side) => K.realAttackers('chess', b[q] && C.colorOf(b[q]) === side ? { ...b, [q]: side === 'w' ? 'p' : 'P' } : b, q, side, OPT).map((a) => a.from).sort().join(' ');
+const mates = (b, x) => C.gameStatus(go2(b, x), rival(C.colorOf(b[x.slice(0, 2)])), OPT) === 'checkmate';
+const can = (b, x) => C.legalMoves(b, x.slice(0, 2), OPT).includes(x.slice(2, 4));
+// 選択問題の説明が、盤の上でも本当か（レッスンの何番目のステップか）
+const FACTS = {
+  'chess.tada-nani 5': (b) => reach(b, 'd5', 'b') === 'e6' && swap(b, 'd5', 'w') === 0,
+  'chess.tada-nerai 5': (b) => mates(b, 'h4f2') && reach(b, 'e4', 'w') === 'c3 d3' && reach(b, 'h2', 'w') === 'h1',
+  'chess.tada-mamoru 3': (b) => reach(b, 'c3', 'b') === 'd4' && reach(b, 'c3', 'w') === 'b2' && swap(b, 'c3', 'b') === 2,
+  'chess.tada-kazu 2': (b) => reach(b, 'e5', 'w') === 'e1 f3' && reach(b, 'e5', 'b') === 'd6',
+  'chess.tada-kazu 6': (b) => reach(b, 'd5', 'w') === 'b3 c3' && reach(b, 'd5', 'b') === 'e6 f6' && swap(b, 'd5', 'w') === 0,
+  'chess.tada-kazu 7': (b) => reach(b, 'e4', 'b') === 'b7 f6' && reach(b, 'e4', 'w') === 'd3' && swap(b, 'e4', 'b') === 3,
+  'chess.tada-wana 4': (b) => { const a = go2(b, 'f3e5'); return can(a, 'g4d1') && !can(b, 'g4d1') && reach(a, 'e5', 'b') === ''; },
+  'chess.tada-wana 5': (b) => { const a = go2(b, 'e3a7'), c = go2(a, 'b7b6'); return reach(a, 'a7', 'b') === '' && can(a, 'b7b6') && C.legalMoves(c, 'a7', OPT).every((q) => reach(go2(c, `a7${q}`), q, 'b') !== '') && can(c, 'c8b7'); },
+  'chess.tada-wana 6': (b) => { const a = go2(b, 'e2e5'), c = go2(a, 'f8e8'); return reach(a, 'e5', 'b') === '' && can(a, 'f8e8') && reach(c, 'e5', 'b') === 'e8' && C.legalMoves(c, 'e5', OPT).every((q) => q[0] === 'e'); },
+  'chess.tada-kakunin 4': (b) => { const a = go2(b, 'f3g5'); return mates(a, 'd6h2') && !mates(b, 'd6h2') && reach(a, 'g5', 'b') === ''; },
+  'chess.tada-kakunin 5': (b) => can(go2(b, 'f3h4'), 'g4d1') && can(go2(b, 'c4e6'), 'f7e6') && !K.hanging('chess', go2(b, 'h2h3'), 'w', OPT).length && reach(go2(b, 'h2h3'), 'h3', 'w') === 'g2',
+};
+/** 答えの手が、ほかのどの手よりも need 点以上得か。説明つきの間違い（misses）は、いちばん良い答えよりは悪いか */
+function chessBest(id, b, s, need) {
+  const ans = s.answers.map(name), miss = Object.keys(s.misses || {}), all = legal(b, 'w').map(name);
+  for (const a of ans) assert.ok(all.includes(a), `${id}：答え ${a} が指せない`);
+  for (const a of miss) assert.ok(all.includes(a) && !ans.includes(a), `${id}：説明つきの間違い ${a} がおかしい`);
+  if (s.practice) {
+    // やり方を指定した練習：pawn＝ポーンを動かして守る手、retake＝直前に動いた駒を取る手が、全部答えに入っているか
+    const to = s.reply?.to, want = all.filter((a) => (s.practice === 'pawn' ? b[a.slice(0, 2)] === 'P' && !b[a.slice(2)] && !K.hanging('chess', go2(b, a), 'w', OPT).length : a.slice(2) === to));
+    assert.equal([...ans].sort().join(), want.sort().join(), `${id}：練習の答え`);
+    return Infinity;
+  }
+  const mv = (a) => ({ from: a.slice(0, 2), to: a.slice(2) }), got = ans.map((a) => read(b, 'w', [mv(a)]));
+  const gap = Math.min(...got) - read(b, 'w', all.filter((a) => !ans.includes(a) && !miss.includes(a)).map(mv));
+  assert.ok(gap >= need, `${id}：ほかの手との差が ${gap.toFixed(1)}点しかない`);
+  for (const a of miss) assert.ok(Math.max(...got) - read(b, 'w', [mv(a)]) >= 0.5, `${id}：間違いとした ${a} が、答えとほとんど同じ`);
+  return gap;
+}
+let chessProblems = 0, chessLow = [Infinity, ''];
+for (const l of tada) l.steps.forEach((s, i) => {
+  const id = `${l.id} ${i + 1}`, b = s.board?.position || s.board;
+  if (s.type === 'quiz') { chessProblems++; assert.ok(s.choices[s.answer] && s.choices.every((c, k) => k === s.answer || c.why), `${id}：答えの番号か、はずれの理由`); assert.ok(FACTS[id]?.(b), `${id}：説明が盤と合わない`); }
+  if (!b) return;
+  // 局面として正しいか：駒の数・端の段のポーン・動かし終わった側への王手
+  const n = {}; for (const [q, p] of Object.entries(b)) { n[p] = (n[p] || 0) + 1; assert.ok(!(/p/i.test(p) && /[18]/.test(q[1])), `${id}：端の段にポーン ${q}`); }
+  for (const [k, m] of Object.entries({ K: 1, Q: 1, R: 2, B: 2, N: 2, P: 8 })) for (const c of [k, k.toLowerCase()]) assert.ok((n[c] || 0) <= m && (k !== 'K' || n[c] === 1), `${id}：${c} が ${n[c] || 0}枚`);
+  if (s.type === 'danger') {
+    chessProblems++;
+    // 答えになる駒（コーチの判定）が、取り合いを最後まで数えた結果と同じか。取ったあとに、思わぬ損（詰まされるなど）がないか
+    const side = s.take ? 'b' : 'w', by = rival(side), mine = Object.keys(b).filter((q) => C.colorOf(b[q]) === side && !/k/i.test(b[q])), real = mine.map((q) => [q, swap(b, q, by)]).filter((x) => x[1] > 0);
+    assert.ok(!C.inCheck(b, by, OPT) || !s.take, `${id}：王手がかかっている`);
+    assert.equal(K.hanging('chess', b, side, OPT).map((h) => h.sq).sort().join(), real.map((x) => x[0]).sort().join(), `${id}：危ない駒の判定が、取り合いを数えた結果とちがう`);
+    assert.ok(real.length, `${id}：答えの駒がない`);
+    const lead = Object.values(b).reduce((v, p) => v + (/k/i.test(p) ? 0 : (C.colorOf(p) === by ? 1 : -1) * worth(p)), 0);
+    for (const [q, g] of real) { const v = read(b, by, legal(b, by).filter((m) => m.to === q)); assert.ok(v >= lead + g - 2, `${id}：${q} を取ると、あとで損をする（${v.toFixed(1)}点）`); }
+  }
+  if (s.type !== 'bestmove') return;
+  chessProblems++;
+  assert.ok(!C.inCheck(b, 'b', OPT), `${id}：黒に王手がかかっている`);
+  const gap = chessBest(id, b, s, 1); if (gap < chessLow[0]) chessLow = [gap, id];
+  const f = s.follow; if (!f) return;
+  for (const a of s.answers) {
+    // 続きのある問題：相手の応手が、相手のいちばん良い手か、それに近いか。次の答えも、はっきり得か
+    const mid = go2(b, name(a)); assert.ok(can(mid, name(f.reply)), `${id}：相手の応手が指せない`);
+    const loss = read(mid, 'b') - read(mid, 'b', [f.reply]); assert.ok(loss <= 1, `${id}：相手の応手が、いちばん良い手より ${loss.toFixed(1)}点悪い`);
+    const next = go2(mid, name(f.reply)), ok = f.answers.filter((q) => next[q.from] && C.colorOf(next[q.from]) === 'w' && can(next, name(q))); assert.ok(ok.length, `${id}：続きの答えが指せない`);
+    chessBest(`${id}の続き`, next, { ...f, answers: ok }, 0.6);
+  }
+});
 
 // ── 麻雀「鳴く？鳴かない？」 ──
 // 答えは、場面ごとに何千回も打ってみた結果（sim）で決めてある。ここでは、その結果と答えが合っているか、アプリの判断とも同じになるかを見る
@@ -198,4 +273,4 @@ for (const l of chuban) l.steps.forEach((s, i) => {
   }
 });
 
-console.log(`PASS: chapter order, lesson ids, ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
+console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${goProblems} go middle-game problems (${goRead} read by the engine)`);

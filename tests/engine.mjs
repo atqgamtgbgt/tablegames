@@ -12,8 +12,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${src}\n;globalThis.__t = { C: NS_CHESS, S: NS_SHOGI, G: NS_GO, M: NS_MAHJONG, Game: NS_MJ4.Game, AI: NS_MJAI, T: THINK_TASKS_FACTORY() };`, box);
-const { C, S, G, M, Game, AI, T } = box.__t;
+vm.runInContext(`${src}\n;globalThis.__t = { C: NS_CHESS, S: NS_SHOGI, G: NS_GO, M: NS_MAHJONG, Game: NS_MJ4.Game, AI: NS_MJAI, K: NS_COACH, GOALS: NS_GOALS.GOALS, T: THINK_TASKS_FACTORY() };`, box);
+const { C, S, G, M, Game, AI, K, GOALS, T } = box.__t;
 let seed = 12345;
 const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, pick = (a) => a[(rnd() * a.length) | 0];
 const same = (a, b) => (a.from || null) === (b.from || null) && a.to === b.to && (a.drop || null) === (b.drop || null) && !!a.promote === !!b.promote;
@@ -63,6 +63,28 @@ const same = (a, b) => (a.from || null) === (b.from || null) && a.to === b.to &&
   const after = C.applyMove(before, 'd1', 'd5', bo);
   const r = T.chessReview({ beforeMove: before, beforeOpts: bo, position: after, opts: bo, me: 'w', foe: 'b', mfrom: 'd1', sq: 'd5', special: false });
   assert.equal(r.rv.level, 'blunder'); assert.ok(r.rv.lines[0].better?.label && r.rv.lines[0].better.reason);
+}
+
+// ── コーチ：駒を取った手を、「ただの得・差し引きの得・交換・差し引きの損」に言い分ける ──
+{
+  const bo = { w: 8, h: 8 }, kings = { g1: 'K', g8: 'k' };
+  const say = (b, from, to) => K.explainMove('chess', { ...kings, ...b }, C.applyMove({ ...kings, ...b }, from, to, bo), { from, to }, 'w', bo, {}).lines[0];
+  const free = say({ d1: 'R', d5: 'n' }, 'd1', 'd5'), win = say({ e4: 'P', d5: 'n', c6: 'p' }, 'e4', 'd5');
+  const even = say({ c4: 'B', e6: 'b', f7: 'p' }, 'c4', 'e6'), loss = say({ f3: 'N', e5: 'p', d6: 'p' }, 'f3', 'e5');
+  assert.ok(free.kind === 'good' && free.d.took === 'ナイト' && !free.d.trade, 'コーチ：ただで取った手');
+  assert.ok(win.kind === 'good' && win.d.trade === 'ナイト' && win.d.net === 2, 'コーチ：取り返されても得な手');
+  assert.ok(even.kind === 'good' && even.d.trade === 'ビショップ' && even.d.net === 0, 'コーチ：同じ点数の交換を、損と言っている');
+  assert.ok(loss.kind === 'hang' && loss.d.loss === 2 && /差し引き2点の損/.test(loss.why), 'コーチ：取り返されて損な手');
+  // 2対1の取り合い：取り返されても、もう1枚で取り返せる
+  const two = say({ c3: 'N', b3: 'B', d5: 'n', f6: 'n', g8: 'k' }, 'c3', 'd5'); assert.equal(two.d.net, 3);
+  // 取りながら昇格した手：取り返されても、渡したのはポーン1枚（ルークとの交換で4点の得）
+  assert.equal(say({ b7: 'P', a8: 'r', d5: 'b' }, 'b7', 'a8').d.net, 4);
+  // めあて「タダで取られる駒を0枚に」：ねらわれた駒の助け方を言い当てる
+  const goal = (b, from, to) => GOALS['chess.safe'].check({ before: { ...kings, ...b }, after: C.applyMove({ ...kings, ...b }, from, to, bo), move: { from, to }, color: 'w', ctx: bo })?.what || '';
+  const risk = { d4: 'N', d8: 'r', a2: 'P', c2: 'P' };   // d4 のナイトを、d8 のルークがねらっている
+  assert.match(goal(risk, 'd4', 'f3'), /d4のナイトを助けました（助け方：安全なマスへ逃げる）/); assert.match(goal(risk, 'c2', 'c3'), /守りを足す/);
+  assert.match(goal({ ...risk, h4: 'B' }, 'h4', 'd8'), /ねらってきた駒を取る/); assert.match(goal({ ...risk, f3: 'B', c4: 'P' }, 'f3', 'd5'), /間に駒を入れる/);
+  assert.equal(goal(risk, 'a2', 'a3'), '');              // 危ないまま：コーチの指摘に任せる
 }
 
 // ── 囲碁 ──
