@@ -8598,23 +8598,25 @@ const NS_MJAI = (() => {
   /** 場に見えている牌の枚数（34種） */
   const seenCounts = (game) => M.toCounts(seenTiles(game));
 
-  function danger(game, tile, target) {
+  //   me を渡すと、自分の手の牌も「見えている牌」に数える（字牌の残り枚数と、壁が正しく分かる）。
+  //   大小の順番は、公開されている実戦の集計（リーチ直後の、牌ごとの当たりやすさ）に合わせてある
+  function danger(game, tile, target, me = null) {
     tile = M.norm(tile);
     const safe = genbutsu(game, target);
     if (safe.has(tile)) return 0;
-    const seen = seenCounts(game), suji = sujiOf(tile, safe, seen);
-    if (suji === 'full') {
-      const n = Number(tile[1]);
-      // スジでも単騎・双ポン・嵌張には当たる。端ほど安全
-      return n === 1 || n === 9 ? 3 : n === 2 || n === 8 ? 4 : 5;
-    }
+    const seen = seenCounts(game);
+    if (me != null) for (const t of game.fullHand(me)) seen[M.toIndex(t)]++;
+    const suji = sujiOf(tile, safe, seen), n = Number(tile[1]);
+    // スジでも単騎・双ポン・嵌張には当たる。端ほど安全
+    if (suji === 'full') return n === 1 || n === 9 ? 3 : n === 3 || n === 7 ? 5 : 4;
     if (suji === 'half') return 9;
-    const visible = seen[M.toIndex(tile)];
-    if (M.isHonor(tile)) return visible >= 3 ? 1 : visible >= 2 ? 3 : 6;
-    const n = Number(tile[1]);
+    if (M.isHonor(tile)) {
+      const visible = seen[M.toIndex(tile)] + (me != null ? 0 : 1);   // me がないときは、いま切ろうとしている1枚を足す
+      return visible >= 3 ? 1 : visible === 2 ? 3 : 4;
+    }
     if (n === 1 || n === 9) return 7;
     if (n === 2 || n === 8) return 9;
-    return 12;   // 中張牌がいちばん危ない
+    return n === 3 || n === 7 ? 10 : 12;   // まん中の4・5・6がいちばん危ない（左右の両面待ちに当たる）
   }
 
   /** いまリーチしている他家 */
@@ -8633,6 +8635,18 @@ const NS_MJAI = (() => {
     return sh >= 2;
   }
 
+  /** 100％安全な牌の種類：'gen' リーチした人が自分で捨てた牌（現物）／'pass' リーチのあとに通った牌／'both' 2人以上のリーチで、人によってちがう */
+  function safeKind(game, me, tile) {
+    const t = M.norm(tile), own = riichiPlayers(game, me).map((p) => game.discards[p].some((d) => M.norm(d.tile) === t));
+    return own.every(Boolean) ? 'gen' : own.length > 1 ? 'both' : 'pass';
+  }
+  const SAFE_WHY = {
+    gen: 'リーチした人が自分で捨てている牌（現物）なので、100%当たりません。',
+    pass: 'リーチのあとに、だれかが切って通った牌なので、100%当たりません。',
+    both: 'リーチした人みんなに安全な牌（現物か、リーチのあとに通った牌）なので、100%当たりません。',
+  };
+  const safeReason = (game, me, safe, prefix = '') => `${prefix}${safe.danger === 0 ? SAFE_WHY[safeKind(game, me, safe.tile)] : 'いまの手牌でいちばん安全です。'}`;
+
   /** 降りるときに切る牌（いちばん安全なもの） */
   function safestDiscard(game, me) {
     const threats = riichiPlayers(game, me);
@@ -8640,7 +8654,7 @@ const NS_MJAI = (() => {
     let best = null, bestD = Infinity;
     for (const t of new Set(hand)) {
       if (game.canDiscard && !game.canDiscard(me, t)) continue;   // 喰い替えで切れない牌
-      const d = Math.max(...threats.map((p) => danger(game, t, p)));
+      const d = Math.max(...threats.map((p) => danger(game, t, p, me)));
       if (d < bestD) { bestD = d; best = t; }
     }
     return { tile: best, danger: bestD };
@@ -8705,8 +8719,8 @@ const NS_MJAI = (() => {
       const best = table[0];
       const tied = table.filter((r) => r.shanten === best.shanten && r.tiles >= best.tiles - 2);
       tied.sort((a, b) =>
-        Math.max(...threats.map((p) => danger(game, a.tile, p))) -
-        Math.max(...threats.map((p) => danger(game, b.tile, p))));
+        Math.max(...threats.map((p) => danger(game, a.tile, p, me))) -
+        Math.max(...threats.map((p) => danger(game, b.tile, p, me))));
       return { action: 'discard', tile: tied[0].tile };
     }
     return { action: 'discard', tile: table[0].tile };
@@ -9093,12 +9107,12 @@ const NS_MJAI = (() => {
     if (!risk || !risk.ends) return { review, note: null };
     const u = al.unit || '着';
     const threats = riichiPlayers(game, me);
-    const d = Math.max(...threats.map((p) => danger(game, tile, p)));
+    const d = Math.max(...threats.map((p) => danger(game, tile, p, me)));
     const safe = safestDiscard(game, me);
     const sh = M.shantenAll(M.sortTiles(game.hands[me]), game.setsNeeded(me));
     const dangerous = d >= 9 && safe.tile != null && safe.danger < d;
     const better = safe.tile != null ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-      reason: safe.danger === 0 ? '現物なので100%安全です。' : 'いまの手牌でいちばん安全です。' } : null;
+      reason: safeReason(game, me, safe) } : null;
     const worse = (a, b) => (a === 'blunder' || b === 'blunder' ? 'blunder' : 'miss');
     if (risk.cur === 4) {
       // ラス目：振り込んでも着順は下がらない。降りる・押すの指摘はせず、手を進めたかを見る
@@ -9230,7 +9244,7 @@ const NS_MJAI = (() => {
     const risk = al ? allLastRisk(game, me, al, game.fullHand(me)) : null;
     if (risk && risk.ends) {
       const better = safe.tile != null ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-        reason: safe.danger === 0 ? 'リーチした人が自分で捨てている牌なので、100%当たりません。' : 'いまの手牌でいちばん安全です。' } : null;
+        reason: safeReason(game, me, safe) } : null;
       if (risk.cur === 4) {
         return { level: 'ok', lines: [{ kind: 'push', what: `${names}がリーチ。あなたはオーラスのラス目です。`,
           why: `振り込んでも順位は下がりません。${risk.rise ? `あがれば${risk.riseRank}位に上がれる手なので、押しましょう。` : 'ラスを抜けるには、あがるしかありません。降りずに手を進めましょう。'}`,
@@ -9281,7 +9295,7 @@ const NS_MJAI = (() => {
         what: `${names}がリーチ。あなたの手はテンパイまであと${sh}枚です。ここは降りる場面です。`,
         why: '手が遠いのに押すと、あがれないうえに振り込みます。麻雀でいちばん大きな損はこれです。' + oya,
         better: { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-          reason: safe.danger === 0 ? 'リーチした人が自分で捨てている牌なので、100%当たりません。' : 'いまの手牌でいちばん安全です。' },
+          reason: safeReason(game, me, safe) },
         lesson: '麻雀は4人で1人しかあがれません。「あがる技術」と同じくらい「振り込まない技術」が効きます。',
       }],
     };
@@ -9294,14 +9308,16 @@ const NS_MJAI = (() => {
     let level = 'ok';
 
     if (threats.length) {
-      const d = Math.max(...threats.map((p) => danger(game, tile, p)));
+      const d = Math.max(...threats.map((p) => danger(game, tile, p, me)));
       const sh = M.shantenAll(M.sortTiles(game.hands[me]), game.setsNeeded(me));
       const safe = safestDiscard(game, me);
       if (d === 0) {
+        const k = safeKind(game, me, tile), nm = M.tileName(tile);
         lines.push({
           kind: 'safe',
-          what: `${M.tileName(tile)}は現物です。100%当たりません。`,
-          why: '自分が捨てた牌ではロンできない（フリテン）ので、リーチした人の捨て牌は完全に安全です。',
+          what: k === 'gen' ? `${nm}は現物です。100%当たりません。` : k === 'pass' ? `${nm}は、リーチのあとに通った牌です。100%当たりません。` : `${nm}は、リーチした人みんなに安全な牌です。100%当たりません。`,
+          why: k === 'gen' ? '自分が捨てた牌ではロンできない（フリテン）ので、リーチした人の捨て牌は完全に安全です。'
+            : `${k === 'both' ? 'それぞれの現物か、リーチのあとに通った牌です。' : ''}リーチした人は、当たり牌を1回見のがすと、もうロンできなくなります。だから、リーチのあとに通った牌は完全に安全です。`,
           lesson: '降りるときは、まずリーチした人の捨て牌の中から探します。',
         });
       } else if (sh >= 2 && safe.tile != null && safe.danger < d && (d >= 9 || d - safe.danger >= 3)) {
@@ -9316,7 +9332,7 @@ const NS_MJAI = (() => {
             ? '手が遠いのに危険牌を押すのは、いちばん損な打ち方です。あがれないうえに振り込みます。'
             : '降りるときは、いちばん安全な牌から順に切ります。少しでも当たる可能性のある牌は、あとに回します。',
           better: { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-            reason: safe.danger === 0 ? '現物なので100%安全です。' : 'いまの手牌でいちばん安全です。' },
+            reason: safeReason(game, me, safe) },
           lesson: '手が遠い（テンパイまであと2枚以上）＋ リーチが入っている ＝ 降りる。この条件だけ覚えてください。',
         });
       } else if (sh >= 2) {
@@ -9339,7 +9355,7 @@ const NS_MJAI = (() => {
             : '3〜7の牌は、両面待ちの両側になりやすく、いちばん当たりやすい牌です。')
             + '手はあと1枚でテンパイなので、押すか降りるかは判断が分かれる場面です。押すなら、承知のうえで。',
           better: safe.tile != null && safe.danger < d ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-            reason: safe.danger === 0 ? '降りるなら、現物なので100%安全です。' : '降りるなら、いまの手牌でいちばん安全です。' } : null,
+            reason: safeReason(game, me, safe, '降りるなら、') } : null,
           lesson: '危ない順は、3〜7 → 2と8 → 1と9 → 字牌 → 現物。',
         });
       }
@@ -9368,7 +9384,7 @@ const NS_MJAI = (() => {
     const keep = yakuhai.filter((t) => cnt[M.toIndex(t)] >= 2);
     const exclude = new Set([...[...(o.banned || [])].map(M.norm), ...keep]);   // banned は配列でも Set でもよい
     const threats = riichiPlayers(game, me);
-    const dz = (t) => (threats.length ? Math.max(...threats.map((p) => danger(game, t, p))) : 0);
+    const dz = (t) => (threats.length ? Math.max(...threats.map((p) => danger(game, t, p, me))) : 0);
     const safer = (alt) => threats.length && alt && dz(tile) < dz(alt);
     // リーチはしていないが、たくさん鳴いて手を進めている相手（テンパイが近い）
     const open = [0, 1, 2, 3].filter((p) => p !== me && !game.riichi[p] && game.melds?.[p]
@@ -9685,7 +9701,7 @@ const NS_MJAI = (() => {
     const safe = danger0.length && danger0.every((t) => t.safe.has(M.norm(a.tile)));
     if (a.fold) {
       return { tile: a.tile, short: `${nm}切り（降りる）`, what: `${nm}を切って、降りるのがおすすめです。`,
-        why: `${safe ? 'リーチした人の現物なので、当たりません。' : '手の中で、いちばん当たりにくい牌です。'}${a.sh > 0 ? `手はテンパイまであと${a.sh}枚で、` : ''}押しても得より損の見込みが大きい場面です。` };
+        why: `${safe ? SAFE_WHY[safeKind(game, me, a.tile)] : '手の中で、いちばん当たりにくい牌です。'}${a.sh > 0 ? `手はテンパイまであと${a.sh}枚で、` : ''}押しても得より損の見込みが大きい場面です。` };
     }
     if (a.riichi) return { tile: a.tile, riichi: true, short: `${nm}切りリーチ`, what: `${nm}を切って、リーチがおすすめです。`, why: `待ちの残りは${a.waits}枚。${odds}。` };
     if (a.sh <= 0) {
@@ -14606,7 +14622,7 @@ const NS_PLAY = (() => {
                   ? `${mjEsc(winner)}は鳴いて手を進めていました。鳴いている人の捨て牌の近くの牌や、まだ場に見えていない役牌は、当たりやすい牌です。`
                   : 'リーチのない相手（ダマテン）への放銃は、防ぎにくいものです。',
               better: pushNow && safe && safe.tile && MJ.norm(safe.tile) !== MJ.norm(dec.tile)
-                ? { tile: safe.tile, label: `${MJ.tileName(safe.tile)}切り`, reason: safe.danger === 0 ? 'リーチした人の現物で、100%当たりません。' : 'いまの手牌でいちばん安全でした。' } : null,
+                ? { tile: safe.tile, label: `${MJ.tileName(safe.tile)}切り`, reason: safe.danger === 0 ? 'リーチした人の現物か、リーチのあとに通った牌なので、100%当たりません。' : 'いまの手牌でいちばん安全でした。' } : null,
               lesson: alPush ? 'オーラスは「あがったら何着か」「振り込んだら何着か」で、押すか降りるかを決めます。'
                 : pushNow ? '手が遠い（テンパイまであと2枚以上）＋ リーチが入っている ＝ 降りる。' : '',
             }, ...dec.review.lines],
@@ -15563,7 +15579,7 @@ const NS_PLAY4 = (() => {
       const states = {};
       if (showDanger && threats.length) {
         tiles.forEach((t, i) => {
-          const d = Math.max(...threats.map((q) => danger(game, t, q)));
+          const d = Math.max(...threats.map((q) => danger(game, t, q, ME)));
           states[i] = d === 0 ? 'safe' : d >= 9 ? 'risk' : d >= 6 ? 'warn' : 'mid';
         });
       }

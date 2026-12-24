@@ -157,4 +157,28 @@ const same = (a, b) => (a.from || null) === (b.from || null) && a.to === b.to &&
     g.nextKyoku();
   }
 }
+// 麻雀のコーチの危険度：自分の手の牌も「見えている牌」に数えるか。安全な順番が、公開されている実戦の集計と同じか
+{
+  const g = new Game({ naki: false }); g.deal();
+  const put = (hand, seen3 = 'z2') => {
+    g.oya = 0; g.turn = 0; g.phase = 'discard'; g.drawn = null; g.riichi = [false, false, true, false]; g.doraInds = ['p9'];
+    g.hands[0] = M.sortTiles(hand);
+    // 対面が4萬でリーチ → 上家が9索を切って通った → 自分の番
+    g.discards = [['z5', 'z3', 'z4'], ['z1', seen3, 'm9'], ['z1', 's5', 'p2', 'p8', 'm4'], ['z1', 'z3', 'z4', 's9']].map((r) => r.map((tile) => ({ tile })));
+    g.log = [{ kind: 'riichi', p: 2 }, { kind: 'discard', p: 2, tile: 'm4' }, { kind: 'discard', p: 3, tile: 's9' }];
+  };
+  put(['z7', 'z7', 'z7', 'z5', 'z6', 'm1', 'm7', 's2', 'p5', 's1', 's4', 'm2', 'm3', 'm5']);
+  const d = (t) => AI.danger(g, t, 2, 0);
+  assert.ok(d('m4') === 0 && d('s9') === 0, '現物と、リーチのあとに通った牌は0');
+  // 3枚見えた字牌（自分で3枚）＜ スジの1・2枚見えた字牌 ＜ 両側がスジの5・スジの2・1枚だけの字牌 ＜ スジの7 ＜ スジでない1 ＜ 2 ＜ 3 ＜ 5
+  const steps = [['z7'], ['m1', 'z5'], ['p5', 's2', 'z6'], ['m7'], ['s1'], ['m2'], ['m3'], ['m5']];
+  steps.forEach((ts, i) => ts.forEach((t) => { assert.equal(d(t), d(ts[0]), `${t}と${ts[0]}`); if (i) assert.ok(d(t) > d(steps[i - 1][0]), `${t}は${steps[i - 1][0]}より危ない`); }));
+  // 自分で3枚持っている3索が、もう1枚見えれば壁になる：1索は、スジと同じ安全さ
+  put(['s3', 's3', 's3', 's1', 'm2', 'm3', 'm5', 'm6', 'p3', 'p4', 'p6', 'p7', 'z6', 'z6'], 's3');
+  assert.equal(AI.sujiOf('s1', AI.genbutsu(g, 2), M.toCounts(['s3', 's3', 's3', 's3'])), 'full');
+  assert.equal(d('s1'), 3, '自分の手の牌で壁ができているのに、数えていない');
+  // 100％安全な牌を切ったときの説明：現物と、リーチのあとに通った牌を言い分ける
+  const say = (tile) => { put(['m4', 's9', 'm2', 'm3', 'm5', 'm6', 'p3', 'p4', 'p6', 'p7', 's1', 's6', 'z6', 'z7'].filter((t) => t !== tile)); g.discards[0].push({ tile }); g.log.push({ kind: 'discard', p: 0, tile }); return AI.reviewDiscard4(g, 0, tile).lines[0].what; };
+  assert.match(say('m4'), /4萬は現物です/); assert.match(say('s9'), /9索は、リーチのあとに通った牌です/);
+}
 console.log('PASS: engines, forced mates, coaching, mahjong rules');
