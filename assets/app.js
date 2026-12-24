@@ -147,6 +147,55 @@ const NS_APP = (async () => {
     return `<svg viewBox="0 0 200 128" preserveAspectRatio="xMidYMid slice" fill="currentColor">${r}</svg>`;
   }
 
+  // ── いまの段階：どこまで習ったかを見て、すすめるものを選ぶ ──────────────
+  /**
+   * done・todo：終わったレッスンと、まだのレッスン（順番どおり。todo の先頭が「つぎのレッスン」）
+   * skipped：最初のレッスンをやらずに、先の章から始めた人（ルールを知っている人）
+   * near(l)：いますすめてよいレッスンか。基本の章（「もっと強くなる」より前）と、いまの章の次の章まで
+   */
+  function stageOf(g) {
+    const lessons = flat(g), chapterOf = (l) => g.chapters.findIndex((c) => c.lessons.includes(l));
+    const done = lessons.filter((l) => store.isDone(l.id)), todo = lessons.filter((l) => !store.isDone(l.id));
+    const skipped = done.length >= 3 && todo[0] === lessons[0];
+    const basic = g.chapters.findIndex((c) => /強くなる/.test(c.title)) - 1;
+    const reach = !todo.length || skipped ? g.chapters.length : Math.max(basic, chapterOf(todo[0]) + 1);
+    return { lessons, done, todo, skipped, near: (l) => chapterOf(l) <= reach };
+  }
+  /** 期限の来た復習。いまもある問題だけを数える（中身を直してIDが変わった問題の、古い記録は数えない） */
+  function dueReviews(g) {
+    const lessons = flat(g), now = Date.now();
+    return store.pendingReviews(`${g.id}.`).filter((r) => {
+      if ((r.due || 0) > now) return false;
+      const l = lessons.find((x) => x.id === r.lessonId);
+      const n = l ? stepIndexOf(l, r.stepKey) : -1;
+      return n >= 0 && l.steps[n].type !== 'teach';
+    });
+  }
+  /**
+   * 「自分の悪手から」の問題。復習テスト（強くなるコース・道場）で間違えた問題も入っているので、
+   * まだずっと先の章のものは、そこまで進んでから出す
+   */
+  function myMistakes(g) {
+    const st = stageOf(g);
+    return store.pendingMistakes(g.id).filter((m) => {
+      const from = m.kind === 'drill' && st.lessons.find((l) => l.title === m.from);
+      return !from || st.near(from);
+    });
+  }
+  /**
+   * 最近10局でコーチが min 回以上指摘した種類のうち、いちばん多いもの。
+   * 練習するレッスンがまだずっと先の章にあるものは飛ばす（そこまで進んでから、すすめる）
+   */
+  function weakPoint(g, min) {
+    const wk = store.weakness(g.id, 10), st = stageOf(g);
+    if (wk.games < 2) return null;
+    for (const [kind, count] of Object.entries(wk.total || {}).sort((a, b) => b[1] - a[1])) {
+      const lesson = count >= min && KIND_JA[kind] && st.lessons.find((l) => l.id === lessonFor(g.id, kind));
+      if (lesson && st.near(lesson)) return { kind, count, games: wk.games, lesson };
+    }
+    return null;
+  }
+
   // ── 画面 ───────────────────────────────────────────────
   /**
    * 今日のコーチの提案を1つ選ぶ。いちばん最近に触ったゲームを優先して、
@@ -173,13 +222,7 @@ const NS_APP = (async () => {
     const order = [...active, ...games.filter((g) => !active.includes(g))];
     // ① 今日の復習（期限が来た問題）
     for (const g of order) {
-      const lessons = flat(g);
-      const due = store.pendingReviews(`${g.id}.`).filter((r) => {
-        if ((r.due || 0) > now) return false;
-        const l = lessons.find((x) => x.id === r.lessonId);
-        const n = l ? stepIndexOf(l, r.stepKey) : -1;
-        return n >= 0 && l.steps[n].type !== 'teach';
-      });
+      const due = dueReviews(g);
       if (due.length) {
         const cnt = {};
         for (const r of due) cnt[r.lessonId] = (cnt[r.lessonId] || 0) + 1;
@@ -191,7 +234,7 @@ const NS_APP = (async () => {
     // ② 自分の悪手から（対局で指摘された手）
     for (const g of order) {
       // 期限が来た問題だけを数える（全部を数えると、解いた直後でも「たまっています」と出続け、次のレッスンを勧められなかった）
-      const m = store.pendingMistakes(g.id).filter((x) => (x.due || 0) <= now).length;
+      const m = myMistakes(g).filter((x) => (x.due || 0) <= now).length;
       if (m >= 2) {
         return { game: g.id, mood: 'hmm', text: `${g.name}の対局で指摘された手が、${m}問たまっています。解き直すと、同じミスが減っていきます。`,
           label: '自分の悪手から解く', href: `#/${g.id}/_mine` };
@@ -199,13 +242,10 @@ const NS_APP = (async () => {
     }
     const g0 = active[0];
     // ③ 最近の苦手（いちばん最近のゲームの、最近10局）
-    const wk = store.weakness(g0.id, 10);
-    const top = Object.entries(wk.total || {}).filter(([k]) => NS_COACH.KIND_JA[k]).sort((a, b) => b[1] - a[1])[0];
-    const lid = top && wk.games >= 2 && top[1] >= 3 ? NS_COACH.lessonFor(g0.id, top[0]) : null;
-    const tl = lid ? flat(g0).find((x) => x.id === lid) : null;
-    if (tl) {
-      return { game: g0.id, mood: 'think', text: `最近の${g0.name}で多いのは「${NS_COACH.KIND_JA[top[0]]}」です（${wk.games}局で${top[1]}回）。今日は「${tl.title}」で、ここを練習しましょう。`,
-        label: `「${tl.title}」をやる`, href: `#/${g0.id}/${tl.id}` };
+    const wp = weakPoint(g0, 3);
+    if (wp) {
+      return { game: g0.id, mood: 'think', text: `最近の${g0.name}で多いのは「${KIND_JA[wp.kind]}」です（${wp.games}局で${wp.count}回）。今日は「${wp.lesson.title}」で、ここを練習しましょう。`,
+        label: `「${wp.lesson.title}」をやる`, href: `#/${g0.id}/${wp.lesson.id}` };
     }
     // ④ 次のレッスン
     const next = flat(g0).find((l) => !store.isDone(l.id));
@@ -305,13 +345,18 @@ const NS_APP = (async () => {
   const DRILL_SKIP = new Set(['teach', 'play', 'play4', 'build', 'gfree']);
   /**
    * レッスンの外で1問だけ出すとき（今日の1問・実力テスト・復習テストなど）の問題。
-   * 「もう1問。」「今度は」のような、前の問題を前提にした書き出しを外し、
+   * 「（3/12）」のような番号や、「もう1問。」「今度は」のような前の問題を前提にした言い方を外し、
    * 何をすればよいかが前の問題にしか書いていない1手詰めには、指示を足す
    */
+  const LESSON_ONLY = [
+    [/（(?:\d+局目・)?\d+\/\d+）/g, ''], [/？。/g, '？'],     // 何問目か。「役はある？（1/10）。」は「役はある？」に
+    [/^もう1問[。、]\s*/, ''], [/^同じ形で、(?=今度は)/, ''], [/(^|。)今度は、?/g, '$1'],
+    [/^(?:別の形です|向きが変わって(?:います|も同じ形です))。/, ''], [/(?:少し|いちばん)手前からです。/, ''],
+    [/前の局面から、[^。]*と進みました。/, ''], [/^上の図/, 'この図'],
+  ];
+  const alonePrompt = (p) => (typeof p === 'string' ? LESSON_ONLY.reduce((t, [re, to]) => t.replace(re, to), p) : p);
   function standalone(step, title) {
-    let p = typeof step.prompt === 'string'
-      ? step.prompt.replace(/^もう1問[。、]\s*/, '').replace(/^同じ形で、今度は/, '').replace(/^今度は/, '')
-      : step.prompt;
+    let p = alonePrompt(step.prompt);
     if (step.type === 'move' && step.goal === 'mate' && typeof p === 'string' && !/詰|メイト/.test(p)) {
       p = `${step.state ? '1手で詰ませてください。' : '1手でチェックメイトにしてください。'}${p}`;
     }
@@ -330,6 +375,26 @@ const NS_APP = (async () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
+  /** 今日の1問の候補：終わったレッスンの問題だけ。まだ習っていない問題は出さない */
+  const dailyPool = (g) => problemPool(g).filter((p) => store.isDone(p.lesson.id));
+  /**
+   * 今日の1問を選ぶ。選んだ問題は端末に覚えておき、その日のうちにレッスンが進んでも変えない。
+   * 最近出した問題は、ほかの候補が残っているあいだは出さない（候補を一回りしてから、また出す）。候補がなければ null
+   */
+  const DAILY_KEPT = 60;   // 覚えておく「最近出した問題」の数
+  function dailyPick(g, day = todayKey()) {
+    const pool = dailyPool(g), key = `daily.${g.id}`, idOf = (p) => `${p.lesson.id}#${stepKeys(p.lesson)[p.i]}`;
+    const saved = settings.get(key), ids = Array.isArray(saved?.ids) ? saved.ids : [];
+    const kept = saved?.day === day && pool.find((p) => idOf(p) === ids[0]);
+    if (kept) return kept;
+    const recent = new Set(ids.slice(0, Math.max(0, pool.length - 1)));   // 1問は残る数だけ外す
+    const from = pool.filter((p) => !recent.has(idOf(p)));
+    if (!from.length) return null;
+    const p = from[hashStr(g.id + day) % from.length];
+    settings.set(key, { day, ids: [idOf(p), ...ids.filter((x) => x !== idOf(p))].slice(0, DAILY_KEPT) });
+    return p;
+  }
+  const dailyDone = (g) => store.state.lessons[`${g.id}._daily`]?.day === todayKey();
   // 段位認定：20問の一発正解数で級・段を出す
   const EXAM_RANKS = [[20, '二段'], [18, '初段'], [17, '1級'], [16, '2級'], [15, '3級'], [14, '4級'], [12, '5級'],
     [10, '6級'], [8, '7級'], [6, '8級'], [4, '9級'], [0, '10級']];
@@ -478,7 +543,7 @@ const NS_APP = (async () => {
     if (kind === '_mine') {
       // 種類がかたよらないように、期限の来たものから順番に、種類をまわしながら10問選ぶ
       // 期限の来たものがあれば、それだけを出す（まだ先の問題を早く解くと、間隔をあけて復習する意味がなくなる）
-      const pend = store.pendingMistakes(g.id), due = pend.filter((m) => (m.due || 0) <= Date.now());
+      const pend = myMistakes(g), due = pend.filter((m) => (m.due || 0) <= Date.now());
       const all = due.length ? due : pend;
       const byKind = new Map();
       for (const m of all) {
@@ -493,7 +558,7 @@ const NS_APP = (async () => {
       if (!list.length) return null;
       return {
         id: `${g.id}._mine`, game: g.id, title: `自分の悪手から（${list.length}問）`,
-        steps: list.map((m) => ({ ...m.step, mistakeId: m.id, fromLesson: m.from || '実戦' })),
+        steps: list.map((m) => ({ ...m.step, prompt: alonePrompt(m.step.prompt), mistakeId: m.id, fromLesson: m.from || '実戦' })),
       };
     }
     if (kind === '_tactics') {
@@ -509,6 +574,12 @@ const NS_APP = (async () => {
           why: `型は<strong>${TAC_NAME[type] || type}</strong>でした。`,
         })),
       };
+    }
+    if (kind === '_daily') {
+      const p = dailyPick(g);
+      // fromId・fromKey：間違えたら、もとのレッスンの「復習」に入れる
+      return p && { id: `${g.id}._daily`, game: g.id, title: `今日の1問（${todayKey()}）`,
+        steps: [{ ...standalone(p.step, p.lesson.title), fromId: p.lesson.id, fromKey: stepKeys(p.lesson)[p.i] }] };
     }
     const pool = problemPool(g);
     let picks;
@@ -528,57 +599,60 @@ const NS_APP = (async () => {
         steps: picks.map((p) => standalone(p.step, p.lesson.title)),
       };
     }
-    if (kind === '_daily') {
-      picks = [pool[hashStr(g.id + todayKey()) % pool.length]];
-    } else {
-      const a = [...pool];
-      for (let k = a.length - 1; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0; [a[k], a[j]] = [a[j], a[k]]; }
-      picks = a.slice(0, 10);
-    }
+    picks = shuffled(pool).slice(0, 10);
     return {
-      id: kind === '_daily' ? `${g.id}._daily` : `${g.id}._test`,
-      game: g.id,
-      title: kind === '_daily' ? `今日の1問（${todayKey()}）` : '実力テスト（10問）',
+      id: `${g.id}._test`, game: g.id, title: '実力テスト（10問）',
       steps: picks.map((p) => standalone(p.step, p.lesson.title)),
     };
   }
 
 
-  // 既存の復習・対局記録・教材を組み合わせる15分メニュー
+  /**
+   * 上達メニューの3つ：① 思い出す ② 弱点を直す・レッスンを進める ③ 対局。習ったところに合わせて選ぶ。
+   * 始めたばかりで思い出すものも対局もないうちは、つぎのレッスンを順番に並べる
+   */
+  function menuItems(g) {
+    const st = stageOf(g), base = `#/${g.id}/`, due = dueReviews(g);
+    const mistakes = myMistakes(g).filter((r) => (r.due || 0) <= Date.now());
+    const weak = st.done.length < 3 ? null : weakPoint(g, 2);
+    // 対局だけのレッスンか（問題の付いているレッスンは数えない）
+    const isGame = (l) => l.steps.some((s) => s.type !== 'teach') && l.steps.every((s) => ['teach', 'play', 'play4'].includes(s.type));
+    const no = (l) => `${st.lessons.indexOf(l) + 1}. ${l.title}`;
+    const learn = (l) => ({ act: isGame(l) ? '実戦で試す' : 'レッスンを進める', name: no(l), note: l.desc, href: base + l.id });
+    // まだのレッスンを順番どおりに。先の章から始めた人には、強くなるコース・道場を先に
+    const strong = g.chapters.filter((c) => /強くなる|道場/.test(c.title)).flatMap((c) => c.lessons);
+    const todo = st.todo.filter((l) => l !== weak?.lesson);   // 苦手の練習としてすすめるレッスンは、二重に出さない
+    const queue = st.skipped ? [...todo.filter((l) => strong.includes(l)), ...todo.filter((l) => !strong.includes(l))] : todo;
+    const items = [];
+    if (due.length) {
+      items.push({ act: '思い出す', name: `復習する（${due.length}問）`, note: '忘れかけた問題に先に取り組む', href: `${base}${due[0].lessonId}/review` });
+    } else if (dailyPool(g).length) {
+      items.push({ act: '思い出す', ...(dailyDone(g) ? { name: '今日の1問（済）', note: '今日の分は終わりました' }
+        : { name: '今日の1問', note: '終わったレッスンから1問' }), href: `${base}_daily` });
+    }
+    let focus = null;
+    if (mistakes.length) items.push({ act: '弱点を直す', name: `自分の悪手から（${mistakes.length}問）`, note: '同じ悪手を繰り返さない', href: `${base}_mine` });
+    else if (weak) items.push({ act: '弱点を直す', name: no(weak.lesson), note: '直近の対局で多い苦手を練習', href: base + weak.lesson.id });
+    else if (queue.length) items.push(learn(focus = queue.shift()));
+    else items.push({ act: '腕試し', name: '強くなるコースの復習', note: 'ランダム10問で腕試し', href: `${base}_review` });
+    // 対局は、最後に打ったものをもう一度。まだ打っていなければ、順番が来てから出す
+    const at = (l) => store.state.lessons[l.id]?.at || 0;
+    const game = st.done.filter(isGame).reverse().sort((x, y) => at(y) - at(x))[0] || (st.skipped && st.lessons.find((l) => l.id === `${g.id}.review`));
+    if (game && !(focus && isGame(focus))) items.push({ act: '実戦で試す', name: no(game), note: '覚えたことを、対局で使ってみる', href: base + game.id });
+    while (items.length < 3 && queue.length) items.push(learn(queue.shift()));
+    if (items.length < 3) items.push({ act: '腕試し', name: '実力テスト', note: '10問で今の力を確認する', href: `${base}_test` });
+    return { items, st, due, weak };
+  }
+  // 復習・対局の記録・レッスンの進み具合を組み合わせる、上達メニュー（5・15・30分）
   function trainingPanel(g) {
-    const lessons = flat(g);
-    const done = lessons.filter((l) => store.isDone(l.id)).length;
-    const due = store.pendingReviews(g.id + '.').filter((r) =>
-      (r.due || 0) <= Date.now() && lessons.some((l) => l.id === r.lessonId));
-    const mistakes = store.pendingMistakes(g.id).filter((r) => (r.due || 0) <= Date.now());
-    const weakness = store.weakness(g.id, 10);
-    const freq = Object.entries(weakness.total || {}).filter(([k, n]) => KIND_JA[k] && n > 0)
-      .sort((a, b) => b[1] - a[1])[0];
-    const weakId = freq && weakness.games >= 2 && freq[1] >= 2 ? lessonFor(g.id, freq[0]) : null;
-    const weak = lessons.find((l) => l.id === weakId);
-    const next = lessons.find((l) => !store.isDone(l.id));
-    const strong = g.chapters.filter((c) => /強くなる|道場/.test(c.title))
-      .flatMap((c) => c.lessons).find((l) => !store.isDone(l.id));
-    const play = lessons.find((l) => l.steps.some((s) => ['play', 'play4', 'kpkplay'].includes(s.type)) &&
-      !store.isDone(l.id)) || lessons.find((l) => l.steps.some((s) => ['play', 'play4', 'kpkplay'].includes(s.type)));
-    const base = '#/' + g.id + '/';
-    const reviewItem = due.length
-      ? ['復習する（' + due.length + '問）', '忘れかけた問題に先に取り組む', base + due[0].lessonId + '/review']
-      : ['今日の1問', '答えを見ずに考える', base + '_daily'];
-    const focus = done < 3 ? next : (weak || strong || next);
-    const focusItem = mistakes.length
-      ? ['自分の悪手から（' + mistakes.length + '問）', '同じ悪手を繰り返さない', base + '_mine']
-      : focus ? [focus.title, weak === focus ? '直近の対局で多い苦手を練習' : '今の段階に合うレッスン', base + focus.id]
-        : ['強くなるコースの復習', 'ランダム10問で腕試し', base + '_review'];
-    const playItem = play
-      ? [play.title, '相手の応手を予想してから指す', base + play.id]
-      : ['実力テスト', '10問で今の力を確認する', base + '_test'];
-    const check = {
-      chess: '王手はない？ 無防備な駒は？ 相手の次の一手は？',
-      shogi: '王手は？ 駒をタダで取られない？ 相手の厳しい手は？',
-      go: 'アタリは？ 石はつながる？ 眼は二つある？',
-      mahjong: '向聴数・受け入れ・役・危険牌を確かめた？'
-    };
+    const { items, st, due, weak } = menuItems(g);
+    // 対局のときに確かめること。ここに出てくる言葉を習うレッスンが終わってから見せる
+    const [checkFrom, check] = {
+      chess: ['chess.routine', '王手はない？ 無防備な駒は？ 相手の次の一手は？'],
+      shogi: ['shogi.routine', '王手は？ 駒をタダで取られない？ 相手の厳しい手は？'],
+      go: ['go.eye', 'アタリは？ 石はつながる？ 眼は二つある？'],
+      mahjong: ['mahjong.oshihiki', 'テンパイまであと何枚？ 受け入れは広い？ 役はある？ 危険牌ではない？']
+    }[g.id];
     const sources = {
       chess: [['Lichess・練習問題', 'https://lichess.org/ja/practice'], ['Lichess・タクティクス', 'https://lichess.org/ja/training']],
       shogi: [['日本将棋連盟・オンライン将棋スクール', 'https://www.shogi.or.jp/school/oss.html'], ['81道場・感想戦', 'https://81dojo.com/jp/']],
@@ -606,17 +680,16 @@ const NS_APP = (async () => {
     duration.append(durationLabel, durationInput);
     section.setAttribute('aria-labelledby', title.id);
     const hint = el('p', 'training__intro');
-    hint.textContent = done < 3 ? '最初は基本から。短い問題・練習・実戦を組み合わせましょう。'
+    hint.textContent = st.done.length < 3 ? '最初は基本から。上から順に、1つずつ進めましょう。'
       : due.length ? '今日の復習が届いています。先に解き直しましょう。'
-        : freq && weakness.games >= 2 ? '直近' + weakness.games + '局の課題は「' + KIND_JA[freq[0]] + '」です。'
+        : weak ? '直近' + weak.games + '局の課題は「' + KIND_JA[weak.kind] + '」です。'
           : '1日で全部を覚えようとせず、少しずつ繰り返しましょう。';
     const grid = el('div', 'training__steps');
-    const items = [['3分・思い出す', reviewItem], ['5分・弱点を直す', focusItem], ['7分〜・実戦で試す', playItem]];
-    for (const [time, it] of items) {
-      const a = el('a', 'training__step'); a.href = it[2];
-      const badge = el('span', 'training__minutes'); badge.textContent = time;
-      const name = el('strong', 'training__name'); name.textContent = it[0];
-      const desc = el('span', 'training__note'); desc.textContent = it[1];
+    for (const it of items) {
+      const a = el('a', 'training__step'); a.href = it.href;
+      const badge = el('span', 'training__minutes');   // 分数は updateDuration が入れる
+      const name = el('strong', 'training__name'); name.textContent = it.name;
+      const desc = el('span', 'training__note'); desc.textContent = it.note;
       a.append(badge, name, desc); grid.appendChild(a);
     }
     const updateDuration = () => {
@@ -625,8 +698,7 @@ const NS_APP = (async () => {
       const parts = allocations[minutes] || allocations[15];
       title.textContent = '今日の' + minutes + '分・上達メニュー';
       grid.querySelectorAll('.training__minutes').forEach((part, i) => {
-        const action = ['思い出す', '弱点を直す', '実戦で試す'][i];
-        part.textContent = parts[i] + '分' + (i === 2 ? '〜' : '') + '・' + action;
+        part.textContent = parts[i] + '分' + (i === 2 ? '〜' : '') + '・' + items[i].act;
       });
     };
     durationInput.addEventListener('change', () => {
@@ -635,7 +707,8 @@ const NS_APP = (async () => {
     });
     updateDuration();
     const question = el('p', 'training__check');
-    question.textContent = 'コーチの確認ポイント：' + check[g.id];
+    question.textContent = 'コーチの確認ポイント：' + check;
+    question.hidden = !store.isDone(checkFrom) && !st.skipped;
     const more = el('details', 'training__more');
     const summary = el('summary'); summary.textContent = '4週間の強化コース・参考教材を開く';
     more.appendChild(summary);
@@ -691,8 +764,6 @@ const NS_APP = (async () => {
 
     // 今日の1問・実力テスト・苦手
     {
-      const daily = store.state.lessons[`${g.id}._daily`];
-      const doneToday = daily && daily.day === todayKey();
       const list = el('div', 'llist');
       const row = (no, t, d, s, href) => {
         const b = el('button', 'lrow');
@@ -702,7 +773,8 @@ const NS_APP = (async () => {
         b.addEventListener('click', () => (location.hash = href));
         list.appendChild(b);
       };
-      row('☀', '今日の1問', '毎日1問。全レッスンの中から出ます', doneToday ? '済' : '', `#/${g.id}/_daily`);
+      if (dailyPool(g).length) row('☀', '今日の1問', '毎日1問。終わったレッスンの中から出ます', dailyDone(g) ? '済' : '', `#/${g.id}/_daily`);
+      else row('☀', '今日の1問', 'レッスンを1つ終えると、その中から毎日1問出ます', '', `#/${g.id}/${nextId}`);
       row('✎', '実力テスト', '全範囲からランダムに10問。型の名前は出ません', '', `#/${g.id}/_test`);
       row('★', '強くなるコースの復習テスト', '強くなるコース・道場の問題から、毎回ちがう10問', '', `#/${g.id}/_review`);
       if (g.id === 'mahjong') {
@@ -724,7 +796,7 @@ const NS_APP = (async () => {
           h == null ? '置き石5子' : h ? `置き石${h}子` : '互先', '#/go/go.challenge');
       }
       // 対局でコーチが指摘した局面から作った問題。間隔をあけて5回解けたら卒業、間違えたら翌日にもう一度
-      const mine = store.pendingMistakes(g.id);
+      const mine = myMistakes(g);
       if (mine.length) {
         const due = mine.filter((m) => (m.due || 0) <= Date.now()).length;
         row('◎', '自分の悪手から', `対局で指摘された局面を解き直します。間隔をあけて5回解ければ卒業${due ? `（今日の分 ${due}問）` : '（今日の分は終わりました）'}`, `${mine.length}問`, `#/${g.id}/_mine`);
@@ -950,12 +1022,14 @@ const NS_APP = (async () => {
           return;
         }
         const next = review || synthetic ? null : lessons[idx + 1];
+        // 間違えた問題が「復習」に入るのは、レッスンと今日の1問だけ。実力テストやドリルでは案内を出さない
+        const inReview = correct < total && (!synthetic || lessonId === '_daily');
         const stage = el('div', 'stage');
         stage.style.setProperty('--tone', `var(--${g.id})`);
         stage.innerHTML = `
           <h2>${lesson.title} ${review ? '復習おわり' : '修了'}</h2>
           <p>${total ? `${total}問中 ${correct}問を一発で正解しました。` : 'お疲れさまでした。'}
-          ${correct < total ? `間違えた問題は、${g.name}の一覧の「復習」から解き直せます。` : ''}</p>`;
+          ${inReview ? `間違えた問題は、${g.name}の一覧の「復習」から解き直せます。` : ''}</p>`;
         const acts = el('div', 'actions');
         if (next) {
           const b = el('button', 'btn btn--tone', `つぎへ：${next.title}`);
@@ -1164,12 +1238,17 @@ const NS_APP = (async () => {
     // 診断のあいだは保存も同期もしない。終わったら診断前の状態に戻す
     const savedState = store.state;
     const savedWrite = store._writeLocal, savedPush = store.sync.push;
+    const savedValues = settings.values;
     store._writeLocal = () => {};
     store.sync.push = () => {};
+    settings.values = { ...savedValues };
+    settings.set = (k, v) => { settings.values[k] = v; };
     try { await runSelfTestBody(root); } finally {
       store.state = savedState;
       store._writeLocal = savedWrite;
       store.sync.push = savedPush;
+      settings.values = savedValues;
+      delete settings.set;
     }
   }
   async function runSelfTestBody(root) {
@@ -1684,10 +1763,94 @@ const NS_APP = (async () => {
     } catch (e) { nkFails.push(`例外：${e.message || e}`); }
     section('麻雀の鳴き・アガリの見逃し・オーラスの判定が正しい', !nkFails.length, nks, nkFails);
 
-    const allFail = stepFails.length + idFails.length + talkFails.length + mateFails.length + mjFails.length + goFails.length + scoreFails.length + drillFails.length + saveFails.length + nkFails.length;
+    // 10. 今日の1問と上達メニュー：習ったところに合ったものだけが出るか
+    const mnFails = [];
+    let mns = 0;
+    const real = store.state;
+    try {
+      const finish = (ls, more = {}) => {
+        store.state = { ...NS_STORE.emptyState(), ...more, lessons: Object.fromEntries(ls.map((l, i) => [l.id, { done: true, correct: 1, total: 1, at: i + 1 }])) };
+      };
+      const said = (g, items) => `${g.name}：${items.map((it) => it.name).join('／')}`;
+      for (const g of Object.values(GAMES)) {
+        const ls = flat(g), indexOf = (it) => ls.findIndex((l) => it.href === `#/${g.id}/${l.id}`);
+        // 最初から順番に進めた人：まだのレッスンは、つぎの3つまで。今日の1問は、1つ終えてから
+        for (const n of new Set([0, 1, 2, 3, 5, 8, 12, 13, 16, 20, 25, 30, 40, ls.length - 1, ls.length])) {
+          mns++;
+          finish(ls.slice(0, n));
+          const { items } = menuItems(g);
+          if (items.length !== 3 || new Set(items.map((it) => it.href)).size !== 3) mnFails.push(`${n}レッスン終えたときのメニューが3つそろわない（${said(g, items)}）`);
+          if (items.some((it) => indexOf(it) > n + 2)) mnFails.push(`${n}レッスン終えただけで、先のレッスンをすすめている（${said(g, items)}）`);
+          if (n < ls.length && !items.some((it) => indexOf(it) === n)) mnFails.push(`${n}レッスン終えたとき、つぎのレッスンが入っていない（${said(g, items)}）`);
+          if (items.some((it) => it.href.endsWith('/_daily')) !== n > 0 || !!syntheticLesson(g, '_daily') !== n > 0) mnFails.push(`${g.name}：${n}レッスン終えたときの、今日の1問の有無がおかしい`);
+        }
+        // 今日の1問：終わったレッスンの問題だけが、候補を一回りするまで重ならずに出る。同じ日は、レッスンが進んでも変わらない
+        finish(ls.slice(0, 4));
+        settings.values[`daily.${g.id}`] = undefined;
+        const size = dailyPool(g).length, picks = [];
+        for (let d = 0; d < size * 2; d++) {
+          mns++;
+          const p = dailyPick(g, `day-${d}`);
+          if (!ls.slice(0, 4).includes(p.lesson)) mnFails.push(`${g.name}：習っていない「${p.lesson.title}」から今日の1問が出た`);
+          if (dailyPick(g, `day-${d}`).step !== p.step) mnFails.push(`${g.name}：同じ日に、今日の1問が変わった`);
+          picks.push(p.step);
+        }
+        if (new Set(picks.slice(0, size)).size !== size) mnFails.push(`${g.name}：候補を一回りする前に、同じ問題が出た`);
+        finish(ls.slice(0, 15));
+        if (dailyPick(g, `day-${size * 2 - 1}`).step !== picks[picks.length - 1]) mnFails.push(`${g.name}：レッスンを進めたら、その日の1問が変わった`);
+        // 間違えた今日の1問は、もとのレッスンの「復習」に入る。中身の変わった古い問題の記録は、数えない
+        mns++;
+        const daily = syntheticLesson(g, '_daily'), box = el('div');
+        new LessonRunner(daily, box);
+        [...box.querySelectorAll('button')].find((b) => b.textContent === 'わからないので次へ').click();
+        const rv = store.state.reviews[`${daily.steps[0].fromId}#${daily.steps[0].fromKey}`];
+        if (!rv || rv.cleared) mnFails.push(`${g.name}：間違えた今日の1問が「復習」に入らない`);
+        else {
+          rv.due = 0;
+          store.state.reviews[`${ls[0].id}#sold`] = { box: 0, miss: 1, due: 0, at: 1 };
+          if (dueReviews(g).length !== 1) mnFails.push(`${g.name}：期限の来た復習の数が違う（${dueReviews(g).length}問。正しくは1問）`);
+        }
+        // 先の章から始めた人には、強くなるコース・道場のレッスンをすすめる
+        mns++;
+        const strong = g.chapters.filter((c) => /強くなる|道場/.test(c.title)).flatMap((c) => c.lessons);
+        finish(strong.slice(0, 3));
+        if (!strong.some((l) => menuItems(g).items[1].href.endsWith(`/${l.id}`))) mnFails.push(`先の章から始めた人に、最初のレッスンをすすめている（${said(g, menuItems(g).items)}）`);
+      }
+      // 苦手の練習：いちばん多い種類のレッスンがまだ先の章なら、つぎに多いものをすすめる
+      const games = [1, 2].map((at) => ({ at, kinds: { posi: 4, hang: 2 } })), ch = flat(GAMES.chess);
+      for (const [n, want] of [[14, 'hang'], [40, 'posi']]) {
+        mns++;
+        finish(ch.slice(0, n), { games: { chess: games } });
+        const got = weakPoint(GAMES.chess, 3);
+        if (got?.kind !== want) mnFails.push(`チェスで${n}レッスン終えたときの苦手が「${KIND_JA[got?.kind] || 'なし'}」になった（正しくは「${KIND_JA[want]}」）`);
+      }
+      // つぎのレッスンが苦手の練習でもあるとき、同じレッスンを2つ並べない
+      mns++;
+      finish(flat(GAMES.shogi).slice(0, 9), { games: { shogi: [1, 2].map((at) => ({ at, kinds: { nopromo: 2 } })) } });
+      const both = menuItems(GAMES.shogi).items;
+      if (new Set(both.map((it) => it.href)).size !== 3 || !both[1].href.endsWith('/shogi.promote')) mnFails.push(`同じレッスンが2つ並んだ（${said(GAMES.shogi, both)}）`);
+      // 復習テストで間違えた、先の章の問題は、そこまで進むまで「自分の悪手から」に出さない（対局の悪手は、いつでも出す）
+      const far = flat(GAMES.chess).find((l) => l.id === 'chess.dojo-m2');
+      const mistakes = Object.fromEntries([['drill', far.title], ['hang', '']].map(([kind, from], i) => [`t${i}`, { game: 'chess', kind, from, step: { type: 'quiz' }, box: 0, miss: 0, due: 0, at: 1 }]));
+      for (const [n, want] of [[3, 1], [ch.indexOf(far), 2], [ch.length, 2]]) {
+        mns++;
+        finish(ch.slice(0, n), { mistakes });
+        if (myMistakes(GAMES.chess).length !== want) mnFails.push(`チェスで${n}レッスン終えたときの「自分の悪手から」が${myMistakes(GAMES.chess).length}問になった（正しくは${want}問）`);
+      }
+      // 1問だけ出すときの問題文に、番号や「もう1問」のような、レッスンの中だけの言い方が残らない
+      for (const g of Object.values(GAMES)) for (const { lesson, step, i } of problemPool(g)) {
+        mns++;
+        const p = standalone(step, lesson.title).prompt;
+        if (typeof p === 'string' && (/\d+\/\d+）|^もう1問|(^|。)今度は|手前からです|前の局面から|？。|^[。、]|^上の図/.test(p) || (step.prompt && !p.trim()))) mnFails.push(`${lesson.id} #${i}：1問だけ出すと意味の通らない問題文（${p}）`);
+      }
+    } catch (e) { mnFails.push(`例外：${e.message || e}`); }
+    store.state = real;
+    section('今日の1問と上達メニューが、習ったところに合っている', !mnFails.length, mns, mnFails);
+
+    const allFail = stepFails.length + idFails.length + talkFails.length + mateFails.length + mjFails.length + goFails.length + scoreFails.length + drillFails.length + saveFails.length + nkFails.length + mnFails.length;
     prog.innerHTML = allFail
       ? `<strong>${allFail}件の要確認がありました。</strong>下の一覧を見てください。`
-      : '<strong>すべて合格しました。</strong>問題の表示・詰みの検算・麻雀の計算と講評・囲碁の判定・保存まわりに異常はありません。';
+      : '<strong>すべて合格しました。</strong>問題の表示・詰みの検算・麻雀の計算と講評・囲碁の判定・保存まわり・今日の1問とメニューに異常はありません。';
     const back = el('button', 'btn btn--ghost btn--sm', 'アプリに戻る');
     // ?selftest を外して開き直す。href を変えた直後に reload すると移動が取り消され、診断がもう一度走っていた
     back.addEventListener('click', () => { location.replace(location.pathname + '#/'); });

@@ -2,14 +2,28 @@ const { test, expect } = require('@playwright/test');
 
 test.setTimeout(120000);
 
+const GAMES = ['chess', 'shogi', 'go', 'mahjong'];
+/** 最初の n レッスンを「終わった」ことにして、全レッスンの題名を返す */
+const finish = (page, id, n) => page.evaluate(([id, n]) => {
+  const game = { chess: () => NS_DCHESS.chess, shogi: () => NS_DSHOGI.shogi, go: () => NS_DGO.go, mahjong: () => NS_DMAHJONG.mahjong }[id]();
+  const lessons = game.chapters.flatMap((c) => c.lessons);
+  NS_STORE.store.update((s) => { for (const l of lessons.slice(0, n)) s.lessons[l.id] = { done: true, correct: 1, total: 1, at: Date.now() }; });
+  return lessons.map((l) => l.title);
+}, [id, n]);
+/** 同じ画面を描き直すために、いちどホームへ戻ってから開く */
+const open = async (page, hash) => {
+  await page.goto('http://127.0.0.1:8765/#/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.game')).toHaveCount(4, { timeout: 90000 });
+  await page.goto('http://127.0.0.1:8765/#/' + hash, { waitUntil: 'domcontentloaded' });
+};
+
 test('The homepage and all four games load, with actionable coaching', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.game')).toHaveCount(4, { timeout: 90000 });
   await expect(page.locator('[role="progressbar"]')).toHaveCount(4);
-  const ids = ['chess', 'shogi', 'go', 'mahjong'];
-  for (const id of ids) {
+  for (const id of GAMES) {
     await page.goto('http://127.0.0.1:8765/#/' + id, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.training__title')).toHaveText('今日の15分・上達メニュー', { timeout: 90000 });
     await expect(page.locator('.training__step')).toHaveCount(3);
@@ -36,11 +50,44 @@ test('Training duration selection is remembered across game pages', async ({ pag
   await expect(heading).toHaveText('今日の15分・上達メニュー', { timeout: 90000 });
   await page.locator('.training__select').selectOption('5');
   await expect(heading).toHaveText('今日の5分・上達メニュー');
-  await expect(page.locator('.training__minutes').first()).toHaveText('1分・思い出す');
+  await expect(page.locator('.training__minutes').first()).toHaveText('1分・レッスンを進める');
   await page.goto('http://127.0.0.1:8765/#/shogi', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__select')).toHaveValue('5', { timeout: 90000 });
   await page.locator('.training__select').selectOption('30');
-  await expect(page.locator('.training__minutes').last()).toHaveText('15分〜・実戦で試す');
+  await expect(page.locator('.training__minutes').last()).toHaveText('15分〜・レッスンを進める');
+});
+
+test('The menu starts from the first lessons and moves on one lesson at a time', async ({ page }) => {
+  for (const id of GAMES) {
+    await open(page, id);
+    const names = page.locator('.training__name');
+    const titles = await finish(page, id, 0);
+    await expect(names).toHaveText([1, 2, 3].map((n) => `${n}. ${titles[n - 1]}`), { timeout: 90000 });
+    await finish(page, id, 3);
+    await open(page, id);
+    await expect(names).toHaveText(['今日の1問', `4. ${titles[3]}`, `5. ${titles[4]}`]);
+  }
+});
+
+test('The daily problem comes from finished lessons, and a miss goes to the review list', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T12:00:00'));
+  for (const id of GAMES) {
+    await open(page, id);
+    const titles = await finish(page, id, 3);
+    let from = '';
+    for (const day of ['24', '25', '26', '27']) {
+      await page.clock.setFixedTime(new Date(`2026-12-${day}T12:00:00`));
+      await open(page, `${id}/_daily`);
+      await page.getByRole('button', { name: 'わからないので次へ' }).click();
+      from = (await page.locator('.feedback .note').textContent()).replace('出題元：', '');
+      expect(titles.slice(0, 3)).toContain(from);
+    }
+    await page.getByRole('button', { name: 'レッスンを終える' }).click();
+    await expect(page.locator('.stage')).toContainText('の一覧の「復習」から解き直せます');
+    await open(page, id);
+    await expect(page.locator('.lrow', { hasText: '↺' }).filter({ hasText: from })).toHaveCount(1);
+    await page.clock.setFixedTime(new Date('2026-12-24T12:00:00'));
+  }
 });
 
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {

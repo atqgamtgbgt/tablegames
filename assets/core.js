@@ -16364,9 +16364,8 @@ const NS_LESSON = (() => {
                 try { store.addMistake(self.lesson.game, 'drill', clean, fromLesson || ''); } catch { }
               }
             }
-            if (self.step.type !== 'teach' && !self.transient && !self.lesson.id.endsWith('._daily')) {
-              store.recordMiss(self.lesson.id, stepKeys(self.lesson)[self.i]);
-            }
+            if (self.step.fromId) store.recordMiss(self.step.fromId, self.step.fromKey);   // 今日の1問：もとのレッスンの復習に入れる
+            else if (self.step.type !== 'teach' && !self.transient) store.recordMiss(self.lesson.id, stepKeys(self.lesson)[self.i]);
           }
         },
         solved(msg, extra = []) { if (alive()) self._solved(msg, extra); },
