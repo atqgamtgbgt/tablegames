@@ -90,6 +90,27 @@ test('The daily problem comes from finished lessons, and a miss goes to the revi
   }
 });
 
+test('A wrong king-safety move is punished on the board, and the position comes back', async ({ page }) => {
+  const tap = (q) => page.locator(`.stage [data-sq="${q}"]`).last().dispatchEvent('click');
+  const said = page.locator('.stage .feedback');
+  await open(page, 'shogi/shogi.mamori-toru');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await tap('28'); await tap('18');   // 桂の王手から、逃げてしまう
+  await expect(said).toContainText('詰まされました', { timeout: 15000 });
+  await expect(said).toContainText('3六の桂がひもを付けている');
+  await page.getByRole('button', { name: 'もう一度' }).click();
+  await tap('37'); await tap('36');   // もとの局面に戻っているので、桂を取れる
+  await expect(said).toContainText('その手です');
+
+  await open(page, 'shogi/shogi.mamori-kizuku');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await tap('38');
+  await expect(said).toContainText('まだ詰みません');
+  await page.waitForTimeout(2500);    // 相手の駒を見せたあと、もとの局面に戻る
+  await tap('27');
+  await expect(said).toContainText('△2七金打で詰みです');
+});
+
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
   await page.goto('http://127.0.0.1:8765/#/chess', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__title')).toBeVisible({ timeout: 90000 });
