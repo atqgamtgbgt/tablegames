@@ -1541,6 +1541,19 @@ const NS_APP = (async () => {
       store.update((st) => { delete st.reviews[`${key}#k`]; });
       drills++;
     } catch (e) { drillFails.push(`復習の間隔の確認で例外：${e}`); }
+    // 復習テストで間違えた問題は、盤や牌の絵がなくても、1問ずつ「自分の悪手から」に入る（同じ問題は2回入れない）
+    try {
+      const plain = flat(GAMES.mahjong).flatMap((l) => l.steps).filter((st) => st.type === 'quiz' && !st.board && !st.state && !st.tiles).slice(0, 3);
+      const before = store.pendingMistakes('mahjong').length, box = el('div');
+      new LessonRunner({ id: 'mahjong._selftest', game: 'mahjong', title: '', steps: [...plain, plain[0]].map((st) => ({ ...st, fromLesson: 'x', retryAsMistake: true })) }, box, { transient: true });
+      for (let i = 0; i <= plain.length; i++) {
+        [...box.querySelectorAll('button')].find((b) => b.textContent === 'わからないので次へ').click();
+        box.querySelector('.actions button').click();
+      }
+      const made = store.pendingMistakes('mahjong').length - before;
+      if (made !== plain.length) drillFails.push(`絵のない問題を${plain.length}問間違えたのに、「自分の悪手から」に入ったのは${made}問`);
+      drills++;
+    } catch (e) { drillFails.push(`間違えた問題の保存の確認で例外：${e}`); }
     section('ドリル・棋譜・復習の間隔が正しい', !drillFails.length, drills, drillFails);
 
     // 6. 保存と同期の合成

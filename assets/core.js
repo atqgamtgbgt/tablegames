@@ -16222,6 +16222,8 @@ const NS_LESSON = (() => {
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
   const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice']);
   const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
+  /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
+  const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
   const KEY_CACHE = new WeakMap();
   const keysOf = (lesson, bodyOf) => {
     const seen = new Map();
@@ -16359,8 +16361,8 @@ const NS_LESSON = (() => {
             if (self.step.mistakeId) store.markMistake(self.step.mistakeId, false);
             if (self.step.retryAsMistake && !self.step.mistakeId) {
               const { fromLesson, retryAsMistake, mistakeId, ...clean } = self.step;
-              const sig = JSON.stringify(clean.board || clean.state || clean.tiles || '');
-              if (!store.pendingMistakes(self.lesson.game).some((m) => JSON.stringify(m.step.board || m.step.state || m.step.tiles || '') === sig)) {
+              const sig = mistakeSig(clean);
+              if (!store.pendingMistakes(self.lesson.game).some((m) => mistakeSig(m.step) === sig)) {
                 try { store.addMistake(self.lesson.game, 'drill', clean, fromLesson || ''); } catch { }
               }
             }
