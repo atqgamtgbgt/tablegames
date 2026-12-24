@@ -3,6 +3,7 @@
 //   ・章の番号が順番どおりで、レッスンのIDが重なっていないか。コーチがすすめるレッスンがあるか
 //   ・チェス「タダで取られない・タダで取る」の答えが、エンジンの読みでもはっきり得か。タップする駒が、取り合いを最後まで数えた結果と同じか。選択問題の説明が、盤の上でも本当か
 //   ・将棋「駒得の手筋」の答えが、エンジンの読みでもいちばん得か。続きのある問題は、相手の応手と次の答えが指せるか
+//   ・将棋「玉の守り方」の答えなら、5手先まで詰まされないか。ほかの手は全部、相手に詰まされるところまで見せられるか
 //   ・麻雀「鳴く？鳴かない？」の選択肢が、対局エンジンでできる鳴きと同じか。答えが、アプリの「つよい」CPU の判断・役の有無・点数の計算と合っているか
 //   ・囲碁「中盤の打ち方」の答えが、エンジンの読みでもいちばん良いか。盤に並べて見せる手（相手の応手・続きの手順）が、本当に打てるか
 import assert from 'node:assert/strict';
@@ -17,8 +18,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons };`, box);
-const { S, C, GO, M, AI, MJ4, setups, K, games, koma, tada } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -215,6 +216,63 @@ for (const l of koma) l.steps.forEach((s, i) => {
   }
 });
 
+// ── 将棋「玉の守り方」 ──
+// 詰みの読みは、王手をかける手を全部たどる（時間ではなく手数で止めるので、結果は毎回同じ）
+const mamori = games.find((g) => g.id === 'shogi').chapters.find((c) => c.title.endsWith('玉の守り方')).lessons;
+const nameOf = (m) => `${m.from || `*${m.drop}`}${m.to}`, matedIn = (st, n) => !!S.findMateIn(st, n, BIG, 1e9);
+/** 手順を最後まで指せて、詰みで終わるか */
+const endsInMate = (st, line) => {
+  for (const x of line) { const m = find(st, x).find((q) => !!q.promote === !!x.promote); if (!m) return false; st = S.applyMove(st, m, BIG); }
+  return S.isMate(st, BIG);
+};
+/** 2枚から同時に王手されている形は、片方が動いて、後ろの飛・角・香の道が開いたときだけ起こる */
+const canBeDouble = (st, king, [a, b]) => [[a, b], [b, a]].some(([line, mover]) => {
+  if (!['R', 'B', 'L'].includes(S.baseOf(st.board[line.from]))) return false;
+  const [kf, kr] = S.idx(king), [f, r] = S.idx(line.from), df = Math.sign(kf - f), dr = Math.sign(kr - r), p = st.board[mover.from];
+  for (let i = f + df, j = r + dr; i !== kf || j !== kr; i += df, j += dr) {
+    const q = S.sq(i, j), b2 = { ...st.board }; delete b2[mover.from];
+    if (!b2[q] && [p, p.replace('+', '')].some((x) => S.pseudoMoves({ ...b2, [q]: x }, q, BIG).includes(mover.from))) return true;
+  }
+  return false;
+});
+let guards = 0;
+const seenBoards = new Map();
+for (const l of mamori) l.steps.forEach((s, i) => {
+  const id = `${l.id} ${i + 1}番目`;
+  if (s.type === 'teach' || s.type === 'play') return;
+  guards++;
+  if (s.type === 'quiz') { assert.ok(s.choices[s.answer] && s.choices.every((c, k) => k === s.answer || c.why), `${id}：答えの番号か、まちがいの理由がない`); return; }
+  const st = s.state || { board: s.board, hands: S.emptyHands(), turn: 'b' }, king = S.findKing(st.board, 'b');
+  lint(id, st);
+  const checkers = K.attackers('shogi', st.board, king, 'w', BIG), sig = JSON.stringify(st);
+  assert.ok(checkers.length < 2 || (checkers.length === 2 && canBeDouble(st, king, checkers)), `${id}：実戦では起こらない両王手`);
+  assert.ok(!seenBoards.has(sig + s.type), `${id}：${seenBoards.get(sig + s.type)}と同じ局面`); seenBoards.set(sig + s.type, id);
+  if (s.type === 'targets') {
+    const to = S.pseudoMoves(st.board, king, BIG), safe = to.filter((q) => !S.inCheck(S.applyMove(st, { from: king, to: q }, BIG).board, 'b', BIG));
+    assert.ok(s.from === king && checkers.length && safe.length && safe.length < to.length, `${id}：逃げられるマスと、逃げられないマスの両方がない`);
+    return;
+  }
+  if (s.type === 'threat') {
+    const foe = { ...st, turn: 'w' }, to = new Set(S.findMateIn1(foe, BIG).map((m) => m.to));
+    assert.ok(!checkers.length && to.size === (/2つあります/.test(s.prompt) ? 2 : 1), `${id}：詰まされるマスが ${[...to].join('・') || 'ない'}`);
+    return;
+  }
+  const all = S.allLegalMoves(st, BIG), isAnswer = (m) => s.answers.some((a) => same(a, m));
+  for (const a of s.answers) assert.ok(find(st, a).length, `${id}：答え ${nameOf(a)} が指せない`);
+  for (const k of Object.keys(s.misses || {})) assert.ok(all.some((m) => nameOf(m) === k && !isAnswer(m)), `${id}：説明のある手 ${k} が、指せないか、答えになっている`);
+  const wrong = all.filter((m) => !isAnswer(m)).map((m) => S.applyMove(st, m, BIG));
+  for (const m of all.filter(isAnswer)) assert.ok(!matedIn(S.applyMove(st, m, BIG), 5), `${id}：答えの ${nameOf(m)} でも、5手以内に詰まされる`);
+  // 「取ってください」のように、守り方を指定した問題（soft）では、ほかの守り方でも詰まされないことがある
+  if (!s.soft) for (const x of wrong) assert.ok(matedIn(x, 1) || matedIn(x, 3) || (s.lines || []).some((q) => endsInMate(x, q)), `${id}：答えのほかに、詰まされない手がある`);
+  for (const q of s.lines || []) assert.ok(wrong.some((x) => endsInMate(x, q)), `${id}：使われない詰みの手順がある`);
+  // 対局のめあて「玉を守る」：王手や詰まされる形を防いだ手だけをほめる
+  const danger = checkers.length || S.findMateIn1({ ...st, turn: 'w' }, BIG).length;
+  for (const m of all) {
+    const after = S.applyMove(st, m, BIG), praised = checkGoals(['shogi.guard'], { before: st.board, after: after.board, move: m, color: 'b', ctx: BIG, turns: { before: st, after } }).length > 0;
+    assert.equal(praised, !!danger && !matedIn(after, 1), `${id}：${nameOf(m)} を${praised ? 'ほめている' : 'ほめていない'}`);
+  }
+});
+
 // ── 囲碁「中盤の打ち方」 ──
 // 考える時間ではなく試し打ちの回数で止め、乱数の種も決めてあるので、結果は毎回同じ
 const think = (st, komi, playouts) => GO.think({ n: st.n, s: st.s, turn: st.turn, ko: st.ko ?? -1, caps: { X: 0, O: 0 }, last: st.last ?? -1, komi, playouts, timeMs: 120000, wantOwner: true, seed: 5 });
@@ -273,4 +331,4 @@ for (const l of chuban) l.steps.forEach((s, i) => {
   }
 });
 
-console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
+console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${goProblems} go middle-game problems (${goRead} read by the engine)`);
