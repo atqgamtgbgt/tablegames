@@ -774,3 +774,45 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .nk__sim .on th, .nk__sim .on td { font-weight: 700; background: color-mix(in srgb, var(--tone) 14%, transparent); }
 .nk__sim i { font-style: normal; }
 @media (max-width: 359px) { .nk__sim { font-size: .78rem; } .nk__sim th, .nk__sim td { padding: .3rem .18rem; } .nk__sim i { display: none; } }
+
+/* ── リーチされたときの守り方：4人の捨て牌と、自分の手 ─────────── */
+.mr { --rt: clamp(1.02rem, 5.1vw, 1.5rem); --rth: calc(var(--rt) * 1.36); margin: .7rem 0 .2rem; display: grid; gap: .3rem; }
+.mr__row { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr); gap: .35rem; align-items: center; padding: .28rem .35rem; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .45); }
+.mr__row[data-r] { border-color: var(--shu); background: color-mix(in srgb, var(--shu) 7%, #fff); }
+.mr__who { display: grid; line-height: 1.25; font-size: .8rem; color: var(--sumi); }
+.mr__who b { font-weight: 700; }
+.mr__who small { font-size: .66rem; color: var(--sumi-soft); }
+.mr__who em { font-style: normal; font-size: .68rem; font-weight: 700; color: #fff; background: var(--shu); border-radius: 3px; padding: 0 .25rem; justify-self: start; white-space: nowrap; }
+.mr__riv { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: var(--rth); }
+.mr__riv small { font-size: .74rem; color: var(--sumi-soft); }
+.mr__t { width: var(--rt); height: var(--rth); border-bottom-width: 2px; border-radius: 3px; cursor: default; }
+.mr__t.is-riichi { transform: rotate(90deg); margin: 0 calc((var(--rth) - var(--rt)) / 2 + 1px); border-color: var(--shu); }
+.mr__t.is-proof { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); z-index: 1; }
+.mr__t.is-fresh { border-color: #c79a1c; box-shadow: 0 0 0 2px #e3bd4a; z-index: 1; }
+.mr__cut { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 3px; margin: 0 2px; background: var(--shu); border-radius: 2px; color: #fff; font-size: .58rem; font-style: normal; line-height: 1; }
+.mr__note { margin: .1rem 0 0; font-size: .76rem; color: var(--sumi-soft); }
+.mr__note .mr__cut { display: inline-block; height: 1em; vertical-align: -.15em; padding: 0; }
+.mr__note .mr__cut:not(:empty) { padding: .1em .15em; height: auto; vertical-align: baseline; }
+.mr__cap { margin: .75rem 0 0; font-size: .82rem; color: var(--sumi-soft); text-align: center; }
+.mr__hand { margin-top: .25rem; }
+.mr__hand.has-pct .tiles { padding-bottom: 1.05rem; }
+/* 牌をタップして答える問題：スマホでは7枚ずつ2段にして、押しまちがいを減らす */
+@media (max-width: 639px) {
+  .mr__pick .tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 2.3rem)); justify-content: center; gap: .4rem .22rem; }
+  .mr__pick .tile { width: 100%; }
+  .mr__pick .tile--drawn { margin-left: .35rem; }
+  .mr__pick.has-pct .tiles { row-gap: 1.35rem; }
+}
+.mr__p { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap; font-size: .68rem; font-style: normal; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #2f7d57; }
+.mr__p[data-l="1"] { color: #5c7a2c; }
+.mr__p[data-l="2"] { color: #a4640f; }
+.mr__p[data-l="3"] { color: #b5342a; }
+.feedback, .actions { scroll-margin-bottom: .8rem; }
+.nb { white-space: nowrap; }
+.mr__have { display: inline-flex; gap: 1px; margin: 0 .25rem; vertical-align: -.35rem; --rt: 1.15rem; --rth: 1.55rem; }
+.nk__info .mr__t { width: 1.35rem; height: 1.8rem; }
+.nk__info .mr__far { border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
+.mr__opts .nk__l { white-space: nowrap; }
+.mr__opts .choice small { color: var(--sumi-soft); font-size: .76rem; text-align: right; }
+.mr__tab td:first-child, .mr__tab th:first-child { text-align: left; white-space: normal; }
+.mr__tab .mr__good { font-weight: 700; background: color-mix(in srgb, var(--tone) 14%, transparent); }

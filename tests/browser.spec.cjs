@@ -111,6 +111,41 @@ test('A wrong king-safety move is punished on the board, and the position comes 
   await expect(said).toContainText('△2七金打で詰みです');
 });
 
+test('A risky tile against riichi is explained, and folding works in the drill and in a game', async ({ page }) => {
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first();
+  const said = page.locator('.stage .feedback');
+  await open(page, 'mahjong/mahjong.mamori-genbutsu');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await tile('m9').click();           // 下家が、リーチの前に切っていた牌
+  await expect(said).toContainText('対面のリーチの前です');
+  await expect(said).toContainText('9萬で当たります（両面待ち）');
+  await tile('m4').click();           // 対面の現物
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.mr .is-proof')).toHaveCount(1);
+  await expect(page.locator('.mr__hand .mr__p')).toHaveCount(14);
+
+  await open(page, 'mahjong/mahjong.mamori-orikiru');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await page.locator('.stage .choice', { hasText: '4枚' }).click();
+  await page.getByRole('button', { name: '次へ' }).click();
+  await tile('p3').click();
+  await expect(said).toContainText('3筒は、100％安全ではありません');
+  for (const t of ['m9', 's2', 'p3']) {   // 3筒は、上家が切ったので3巡目には安全
+    await tile(t).click();
+    await page.waitForTimeout(450);       // 切った直後の2度押しは、受け付けない
+  }
+  await expect(said).toContainText('3巡、降りきりました');
+
+  await open(page, 'mahjong/mahjong.mamori-game');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage')).toContainText('リーチ中。切る牌を選んでください。');
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(page.locator('.stage .coach')).toContainText('100%当たりません');
+  await page.locator('.stage .mjhand .tile[data-s="ok"]').last().click();
+  await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
+});
+
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
   await page.goto('http://127.0.0.1:8765/#/chess', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__title')).toBeVisible({ timeout: 90000 });

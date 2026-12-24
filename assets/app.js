@@ -1370,6 +1370,16 @@ const NS_APP = (async () => {
           const top = Math.max(...Object.keys(sim).filter((k) => !ans.includes(k)).map((k) => sim[k][2]));
           if (!ans.every((k) => sim[k] && sim[k][2] > top)) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`);
         }
+        if (st.type === 'mamoru') {
+          // リーチされたときの問題：牌の枚数と、いちばん当たりにくい牌（または、100％安全な牌ぜんぶ）が答えになっているか
+          mj++;
+          const kinds = [...new Set(st.hand)], ans = [].concat(st.answer || []), sc = NS_LESSON.reachScene(st), ask = st.ask || 'one';
+          if (M.toCounts([...st.hand, ...Object.values(st.riv).flat(), ...(st.ind ? [st.ind] : [])]).some((c) => c > 4)) mjFails.push(`${l.id} #${i}：同じ牌が5枚以上`);
+          if (st.turns) { if (!kinds.some(sc.sure)) mjFails.push(`${l.id} #${i}：安全な牌がない`); }
+          else if (ask === 'one') { if (!kinds.every((t) => ans.includes(t) || ans.every((a) => st.pct[a] < st.pct[t]))) mjFails.push(`${l.id} #${i}：もっと安全な牌がある`); }
+          else if (ask === 'all') { if (!kinds.every((t) => ans.includes(t) === sc.sure(t))) mjFails.push(`${l.id} #${i}：100％安全な牌と答えが合わない`); }
+          else if (ask === 'push') { if (!(st.odds[st.answer][2] > st.odds[st.answer === 'push' ? 'fold' : 'push'][2])) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`); }
+        }
         if (st.type === 'discard' && st.tiles) {
           mj++;
           if (st.tiles.length !== (st.sets || 4) * 3 + 2) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);
