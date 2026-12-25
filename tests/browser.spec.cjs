@@ -146,6 +146,40 @@ test('A risky tile against riichi is explained, and folding works in the drill a
   await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
 });
 
+test('A wrong move in a Go life-and-death problem is played out on the board, then the position comes back', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), eyes = page.locator('.goban text', { hasText: '眼' }), stones = page.locator('.goban circle[r="46.5"]');
+  // 'ca' は、左から3・上から1の点（9路盤）
+  const at = (m) => page.locator(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * 9 + m.charCodeAt(0) - 97}"]`);
+
+  await open(page, 'go/go.iki-san');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(stones).toHaveCount(16);
+  await at('af').click();
+  await expect(said).toContainText('黒は、取られてしまいました', { timeout: 15000 });
+  await expect(info).toHaveText('黒は、ぜんぶ取られました。');
+  await at('ad').click();                 // 盤のタップで、もとの形に戻る
+  await expect(stones).toHaveCount(16);
+  await at('ae').click();
+  await expect(said).toContainText('その通り');
+  await expect(eyes).toHaveCount(2);
+
+  await open(page, 'go/go.iki-mittsu');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await page.locator('.stage .choice', { hasText: 'もう助からない' }).click();
+  await expect(said).toContainText('白が先に打っても、黒は生きました');
+  await page.locator('.stage .choice', { hasText: 'もう生きている' }).click();
+  await expect(said).toContainText('その通り');
+
+  await open(page, 'go/go.iki-saigo');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('eb').click();
+  await expect(info).toHaveText('黒の番です。');   // 白が応えたあと、黒の番に戻る
+  await expect(page.locator('.goban text', { hasText: '2' })).toHaveCount(1);
+  await at('ga').click();
+  await expect(said).toContainText('黒が生きました');
+  await expect(eyes).toHaveCount(2);
+});
+
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
   await page.goto('http://127.0.0.1:8765/#/chess', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__title')).toBeVisible({ timeout: 90000 });

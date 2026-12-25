@@ -1424,6 +1424,13 @@ const NS_APP = (async () => {
           }
           continue;
         }
+        if (st.type === 'glife') {
+          // 生き死に：書いてある手順がぜんぶ打てて、最後に石が取られるか、眼が2つできるか
+          gos++;
+          for (const e of NS_LESSON.lifeErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          if (gos % 20 === 0) await breathe();
+          continue;
+        }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
         gos++;
         try {

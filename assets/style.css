@@ -775,6 +775,26 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .nk__sim i { font-style: normal; }
 @media (max-width: 359px) { .nk__sim { font-size: .78rem; } .nk__sim th, .nk__sim td { padding: .3rem .18rem; } .nk__sim i { display: none; } }
 
+/* ── 石の生き死に ─────────────────────────────────────── */
+.gl__info { min-height: 1.6em; max-width: none; margin: .5rem 0 0; text-align: center; }
+.gl__opts { margin-top: .4rem; }
+.gl__opts .choice { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; padding: .5rem .9rem; line-height: 1.5; }
+.gl__opts .nk__l { font-weight: 700; }
+.gl__opts .choice small { color: var(--sumi-soft); font-size: .8rem; }
+.gl__shapes { display: flex; flex-wrap: wrap; gap: .9rem 1.2rem; justify-content: center; align-items: flex-end; margin: 1rem 0; }
+.gl__shapes figure { margin: 0; display: grid; justify-items: center; gap: .3rem; }
+.gl__shapes figcaption { display: grid; justify-items: center; font-size: .84rem; line-height: 1.45; }
+.gl__shapes span { font-size: .78rem; color: #96540a; }
+.gl__shapes span[data-k="a"] { color: #2f7d57; }
+.gl__shapes span[data-k="d"] { color: #b5342a; }
+.gl__tab { width: 100%; margin: .8rem 0; border-collapse: collapse; font-size: .9rem; line-height: 1.55; }
+.gl__tab th, .gl__tab td { padding: .45rem .4rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--paper-2); }
+.gl__tab tbody th { font-weight: 700; white-space: nowrap; }
+.gl__list tr { display: block; padding: .4rem 0; border-bottom: 1px solid var(--paper-2); }
+.gl__list tbody th, .gl__list tbody td { display: block; padding: 0 .2rem; border: 0; }
+.gl__num th[scope="col"], .gl__num td { text-align: center; white-space: nowrap; padding: .45rem .1rem; }
+.gl__num th[scope="col"] { font-size: .8rem; line-height: 1.4; }
+
 /* ── リーチされたときの守り方：4人の捨て牌と、自分の手 ─────────── */
 .mr { --rt: clamp(1.02rem, 5.1vw, 1.5rem); --rth: calc(var(--rt) * 1.36); margin: .7rem 0 .2rem; display: grid; gap: .3rem; }
 .mr__row { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr); gap: .35rem; align-items: center; padding: .28rem .35rem; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .45); }

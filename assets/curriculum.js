@@ -7272,7 +7272,8 @@ const NS_DGO = (() => {
               <p><strong>3つ</strong>の空間（まっすぐ・曲がり）：真ん中が急所。先に打った方の勝ち。<br>
               <strong>まっすぐ4つ・曲がり4つ</strong>：相手が先に打っても生き。<br>
               <strong>T字の4つ</strong>・<strong>花五</strong>（5つ）・<strong>花六</strong>（6つ）：真ん中の急所に打たれると死に。<br>
-              <strong>田の字の4つ</strong>：もう死に形。</p>`,
+              <strong>田の字の4つ</strong>：もう死に形。</p>
+              <p>1つずつゆっくり練習したいときは、次の章「石の生き死に」へどうぞ。まちがえたあとの手順も、盤の上で見られます。</p>`,
           },
           LD_BENT3_LIVE,
           LD_T4_LIVE,
@@ -7327,9 +7328,9 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 六　強くなるために ─────────────────────────────────
+  // ── 七　強くなるために ─────────────────────────────────
   const CH6 = {
-    title: '六　強くなるために',
+    title: '七　強くなるために',
     lessons: [
       {
         id: 'go.tsumego1', game: 'go', title: '詰碁（1手）',
@@ -7533,7 +7534,7 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 八　道場 ──────────────────────────────────────────
+  // ── 九　道場 ──────────────────────────────────────────
   const LD_ALL = [LD_STRAIGHT3_LIVE, LD_STRAIGHT3_KILL, LD_BENT3_LIVE, LD_T4_KILL, LD_T4_LIVE, LD_BULKY5_KILL, LD_FALSE_KILL, LD_SEMEAI, LD_RABBIT6_KILL];
   const tsumegoBank = [];
   LD_ALL.forEach((p, i) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => {
@@ -7547,7 +7548,7 @@ const NS_DGO = (() => {
   const YE = yoseOf('go.yose-edge'), YS = yoseOf('go.sente'), YG = yoseOf('go.gyakuyose');
   const YOSE_DOJO = [YE[0], YS[1], YG[0], YE[2], YS[4], YG[2], YE[4], YS[5], YG[3], YE[6], YS[6], YG[5]].filter(Boolean);
   const CH7 = {
-    title: '八　道場',
+    title: '九　道場',
     lessons: [
       {
         id: 'go.dojo-tsumego', game: 'go', title: '詰碁道場',
@@ -8921,7 +8922,7 @@ const NS_DGO_MID = (() => {
   go.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '九　中級へ：19路盤と布石',
+      title: '十　中級へ：19路盤と布石',
       lessons: [
         {
           id: 'go.board19', game: 'go', title: '19路盤を見てみる', desc: '本当の碁盤でも、考え方は同じ',
@@ -9020,7 +9021,7 @@ const NS_DGO_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十　中級へ：石の形と定石',
+      title: '十一　中級へ：石の形と定石',
       lessons: [
         {
           id: 'go.katachi', game: 'go', title: '良い形・悪い形', desc: '空き三角・ポン抜き・二目の頭・一間トビ',
@@ -9099,6 +9100,407 @@ const NS_DGO_MID = (() => {
     },
   );
   return {};
+})();
+
+// ── js/data/go-iki.js ───────────────────────────────────────
+// 囲碁：石の生き死に（眼を2つ作る・作らせない）
+//   「眼と死活」の次に読む章。眼が1つの石を自分で取る → 中の広さと形で見分ける → 生きる手・取る手 → 最後まで打ちきる、の順に進む。
+//   正解の手も、ほかの手も、最後（石を取る・眼が2つできる）まで読み切った手順を持っている（D）。まちがえたら、それを盤の上で見せる。
+//   答えと手順は、別に作った読みのプログラムで出し、tests/lessons.mjs では、アプリの読み（NS_GO.solveLD）でも確かめる
+const NS_DGO_IKI = (() => {
+  const { go } = NS_DGO;
+
+  /**
+   * 問題の盤と手順。盤は上の段から「/」で区切る（X 黒・O 白・. 空いた点・, 問題の外）。view は、大きく見せる範囲 [左, 上, 右, 下]。
+   * 手は2文字：'ca' は左から3・上から1、'--' はパス。good＝正解の手とその続き、bad＝ほかの手と、そのあとの手順。くわしくは STEPS.glife
+   */
+  const D = {
+    naze1: { ask: 'kill', board: '.O.X,,,,,/OOXX,,,,,/.XX,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 4], target: [2, 1], tree: { good: { ca: ['--', { good: { ac: ['--', { good: { aa: 0 }, bad: {} }] }, bad: {} }], ac: ['--', { good: { ca: ['--', { good: { aa: 0 }, bad: {} }] }, bad: {} }] }, bad: {} } },
+    naze3: { ask: 'kill', board: ',,,,,,XO./,,,,,,XO./,,,,,,XOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 4], target: [9, 3], tree: { good: { ia: ['ib', { good: { ia: 0 }, bad: {} }], ib: ['ia', { good: { ib: 0 }, bad: {} }] }, bad: {} } },
+    mi1: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOO,,/,,OXXXXO,/,,OX..XO,', view: [2, 5, 7, 8], target: [7, 9], answer: 'dead', seq: { me: 'fiei', foe: 'fieifi' } },
+    mi2: { ask: 'status', board: ',OX...XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [3, 1], answer: 'first', seq: { me: 'ea', foe: 'eadafa' } },
+    mi3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,OOOOOO,,/OXXXXXXO,/OX.X..XO,', view: [0, 5, 7, 8], target: [2, 9], answer: 'alive', seq: { me: '', foe: '' } },
+    mi4: { ask: 'status', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/OXO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 7], answer: 'dead', seq: { me: 'afad', foe: 'afadafaeaf' } },
+    mi5: { ask: 'status', board: ',,,,,,OX./,,,,,,OX./,,,,,,OXX/,,,,,,OX./,,,,,,OX./,,,,,,OOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], target: [9, 3], answer: 'first', seq: { me: 'ie', foe: 'ieiaid--ib' } },
+    san1: { ask: 'live', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 7], good: { ae: '' }, bad: { af: 'aeadae', ad: 'afaeaf' } },
+    san2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,XOOOOOX,/,XO...OX,/,XOOOOOX,/,,XXXXX,,/,,,,,,,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [3, 4], good: { ee: 'defe' }, bad: { de: 'ee', fe: 'ee' } },
+    san3: { ask: 'live', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXXX/,,,,,OX../,,,,,OXX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,/,,,,,,,,,', view: [4, 1, 8, 6], target: [9, 3], good: { id: '' }, bad: { ie: 'idhdid', hd: 'idieid' } },
+    san4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,XX/,,,,,,XOO/,,,,,XOO./,,,,,XO..', view: [4, 4, 8, 8], target: [7, 9], good: { ii: 'hiih' }, bad: { hi: 'ii', ih: 'ii' } },
+    san5: { ask: 'live', board: ',O...XO,,/,OX.XXO,,/,OXXXO,,,/,,OOO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 4], target: [6, 1], good: { da: '' }, bad: { ca: 'daeadb', ea: 'dacadb', db: 'dacaea' } },
+    yon1: { ask: 'status', board: 'OX....XO,/OXXXXXXO,/,OOOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 7, 3], target: [2, 1], answer: 'alive', seq: { me: 'da', foe: 'daea' } },
+    yon2: { ask: 'live', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/OXO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,', view: [0, 1, 3, 8], target: [1, 8], good: { ae: '' }, bad: { ag: 'aeadafaeaf', ad: 'agaeagafag' } },
+    yon3: { ask: 'status', board: ',,,,,OX../,,,,,OX../,,,,,OXXX/,,,,,,OOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 4], target: [9, 3], answer: 'dead', seq: { me: 'iahbibha', foe: 'ibhaiahbiaibia' } },
+    yon4: { ask: 'live', board: ',OX...XO,/,OXX.XXO,/,,OXXXO,,/,,,OOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [3, 1], good: { ea: '' }, bad: { da: 'eafaeb', fa: 'eadaeb', eb: 'eadafa' } },
+    yon5: { ask: 'kill', board: ',,,,,,,,,/,,,,XXX,,/,,,XOOOX,/,,XOO.OX,/,,XO..OX,/,,XOO.OX,/,,,XOOOX,/,,,,XXX,,/,,,,,,,,,', view: [2, 1, 7, 7], target: [7, 7], good: { fe: 'fffdeefefdfe' }, bad: { ff: 'fe', fd: 'fe', ee: 'fe' } },
+    yon6: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOO,,/,,OXXXXO,/,OXX..XO,/,OX.OXXO,', view: [1, 4, 7, 8], target: [3, 9], good: { eh: '' }, bad: { di: 'ehfheiehei', fh: 'diehdieidi' } },
+    go1: { ask: 'status', board: ',OX...XO,/,OXXX.XO,/,,OOX.XO,/,,,OXXXO,/,,,,OOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], answer: 'alive', seq: { me: 'ea', foe: 'eafb' } },
+    go2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,XXX/,,,,,XOOO/,,,,,XO../,,,,,XO../,,,,,XOO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 3], good: { ie: 'hdidifhe' }, bad: { id: 'iehehd', if: 'ieidhd', hd: 'ie', he: 'ieidhd' } },
+    go3: { ask: 'live', board: ',OXX.XXO,/,OX...XO,/,OXX.XXO,/,,OXXXO,,/,,,OOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], good: { eb: '' }, bad: { ea: 'ebdbfbecebfbeb', db: 'ebeafbecebfbeb', fb: 'ebeadbecdbebdb', ec: 'ebeadbfbdbebdb' } },
+    go4: { ask: 'kill', board: ',,,,,,,,,/,,,XXX,,,/,,XOOOX,,/,XOO.OOX,/,XO...OX,/,XOO.OOX,/,,XOOOX,,/,,,XXX,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [4, 3], good: { ee: 'eddefeef' }, bad: { ed: 'ee', de: 'ee', fe: 'ee', ef: 'ee' } },
+    go5: { ask: 'kill', board: ',XOO.OOX,/,XO...OX,/,XOO..OX,/,,XOOOOX,/,,,XXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], good: { eb: 'fceadbfbecebeafb' }, bad: { ea: 'eb', db: 'eb', fb: 'eb', ec: 'eb', fc: 'eb' } },
+    go6: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOO,,/,OXXXXXO,/,OX...XO,/,OX...XO,', view: [1, 4, 7, 8], target: [7, 9], answer: 'alive', seq: { me: 'ehfidi', foe: 'eheififhdidh' } },
+    kake2: { ask: 'status', board: ',OX.X.XO,/,OXXXXOO,/,,OOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [3, 1], answer: 'dead', seq: { me: 'fada', foe: 'fa--da' } },
+    kake3: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOO,,/,O.XXXXO,/,OX.X.XO,', view: [1, 5, 7, 8], target: [7, 9], good: { ch: '' }, bad: { fi: 'ch--di', di: 'ch--fi' } },
+    kake4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,XXXXXXX,/,XOOOO.X,/,XO.O.OX,/,XOOOOXX,/,XXXXXX,,/,,,,,,,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [3, 4], good: { gd: 'fede' }, bad: {} },
+    kake5: { ask: 'live', board: ',,,,,,,,,/,,,,,,,OO/,,,,,,OXX/,,,,,,OX./,,,,,,O.X/,,,,,,OX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,', view: [5, 1, 8, 7], target: [9, 3], good: { he: '' }, bad: { id: 'he--if', if: 'he--id' } },
+    iki1: { ask: 'live', board: ',O..X.XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [5, 1], good: { ca: '' }, bad: { da: 'ca--fa', fa: 'ca--da' } },
+    iki2: { ask: 'live', board: '....XO,,,/.XXXXO,,,/OOOOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [5, 1], good: { ab: 'baca' }, bad: { aa: 'caabbadabacaba', ba: 'abcaaa--da', ca: 'abaaba--da', da: 'abbaaa--ca' } },
+    iki3: { ask: 'live', board: ',,,,,,OXX/,,,,,OXX./,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], target: [9, 1], good: { ic: '' }, bad: { ib: 'icieidhcicidic', id: 'icieibhcibicib', ie: 'icibidhcicidic', hc: 'icieibidibicib' } },
+    iki4: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOO,,,/,,OXXXO,,/,OXX.XXO,/,O.....O,', view: [1, 4, 7, 8], target: [7, 8], good: { ei: 'gici' }, bad: { gi: 'eicifidieh', fi: 'eicigidieh', di: 'figieiehfieici--fi', ci: 'eigifidieh', eh: 'fidigieici' } },
+    iki5: { ask: 'live', board: ',O....XO,/,OX..XXO,/,OXXXXO,,/,,OOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [7, 1], good: { da: 'eaebcafa', ea: 'dadb' }, bad: { ca: 'eadbdafaeb', fa: 'cadaebeadb', db: 'eacadafaeb', eb: 'dacaeafadb' } },
+    iki6: { ask: 'live', board: '....O,,,,/..XXO,,,,/XXXO,,,,,/OOO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], target: [3, 2], good: { ba: 'abdabbaa' }, bad: { aa: 'bbcabaabbabbda--ba', ca: 'baabaabbaabada--aa', da: 'baabaacabb', ab: 'badaaacabb', bb: 'dacaaabaab' } },
+    toru1: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,XOOOOOX,/,X..O.OX,', view: [1, 5, 7, 8], target: [5, 9], good: { ci: 'difi' }, bad: { di: 'ci' } },
+    toru2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/XXX,,,,,,/.OX,,,,,,/.OX,,,,,,/OOX,,,,,,/.OX,,,,,,/.OX,,,,,,', view: [0, 2, 3, 8], target: [1, 7], good: { ae: 'aiaf--ah' }, bad: { ai: 'ae', ah: 'ae', af: 'ae' } },
+    toru3: { ask: 'kill', board: '.....OX,,/.OOOOOX,,/XXXXXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [6, 1], good: { ab: 'badaaacaeacadaca' }, bad: { aa: 'dabaab', ba: 'abdaca', ca: 'baabda', da: 'abbaca', ea: 'daaaba' } },
+    toru4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,XXX/,,,,,XOO./,,,,,XO../,,,,,XOO./,,,,,,XO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 7], good: { id: 'icieifhd' }, bad: { ic: 'idieif', ie: 'idicif', if: 'id', hd: 'idicie' } },
+    toru5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,XXX,/,,,,XOOOX/,,,,XO.OO/,,,,XO..O/,,,,X..OO', view: [3, 3, 8, 8], target: [9, 9], good: { gh: 'figihhgg' }, bad: { gi: 'gh', fi: 'gh', hh: 'gh', gg: 'gh' } },
+    toru6: { ask: 'kill', board: 'X......X,/XOOOO.OX,/,XXXOOOX,/,,,,XXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 7, 4], target: [2, 2], good: { fa: 'gabacaeadafb' }, bad: { ba: 'fadaca', ca: 'fadaba', da: 'faeacabada', ea: 'fadacabada', ga: 'facada', fb: 'facada' } },
+    ni1: { ask: 'status', board: '......O,,/XXXXOO,,,/OOOOO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [1, 2], answer: 'dead', seq: { me: 'eafacadaaaba', foe: 'badaeaaaca' } },
+    ni2: { ask: 'status', board: ',,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OO./,,,,,,,O./,,,,,,,,O', view: [5, 0, 8, 8], target: [8, 1], answer: 'alive', seq: { me: 'ibidif', foe: 'ibifidic' } },
+    ni3: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOOOO/,,OOXXXXX/,O.......', view: [1, 5, 8, 8], target: [9, 8], good: { hi: 'fiei', ei: 'higi' }, bad: { ii: 'gieidihifi', gi: 'eidiciiidifihi', fi: 'hidiciiieigihi', di: 'hificiiieigihi', ci: 'hieigidiiifihiiigi' } },
+    ni4: { ask: 'status', board: ',O........O,,/,,OXXXXXXO,,,/,,OOOOOOOO,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [1, 0, 10, 3], target: [4, 2], answer: 'dead', seq: { me: 'dafaiagacaeahafajaeagaeafaea', foe: 'daeacaiagajafahafagafa' } },
+    ni5: { ask: 'status', board: 'O..........O,/,OXXXXXXXXO,,/,OOOOOOOOOO,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [0, 0, 11, 3], target: [3, 2], answer: 'alive', seq: { me: 'caeagaiaja', foe: 'cagaeadaiaja' } },
+    ni6: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,X/,,,,,,,X./,,,,,,XX./,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XO.', view: [5, 1, 8, 8], target: [8, 9], good: { ih: 'idicifieiiig', ie: 'ifihidiciiieigih' }, bad: { ii: 'ihifie', ig: 'ihieif', if: 'ieihig', id: 'ihifie', ic: 'ihifie' } },
+    isogu1: { ask: 'live', board: '.a..XO.../XXXXXO.../OOOOO..../........./........./........./OOO..OOOO/XXXOOXXXX/.cXOOX.b.', target: [6, 8], labels: ['a', 'b', 'c'], only: true, good: { hi: '' }, bad: { ba: 'higiii', bi: 'higiii' } },
+    isogu2: { ask: 'live', board: '.XO..OX../bXO..OXc./.XO..OXXX/.XO...OOO/XXO....../OO.OOO.../..OXXXO../.OXX.XXO./.OX.a.XO.', target: [4, 7], labels: ['a', 'b', 'c'], only: true, good: { ei: '' }, bad: { ab: 'eiehdifidieidi', hb: 'eiehdifidieidi' } },
+    isogu3: { ask: 'kill', board: 'b.OX.XO.c/OOOX.XOO./XXX...XOO/.......XX/........./........./.XXXXXX../XOOOOOOX./XO.a..OX.', target: [7, 1], labels: ['a', 'b', 'c'], only: true, good: { ia: 'haib' }, bad: { aa: 'ia', di: 'ia' } },
+    isogu4: { ask: 'kill', board: '.XO.b.OX./.XOOOOOX./.XOOOOOX./..XXXXX../........./OO......./XXO....../.XXO...../a.XO.....', target: [3, 1], labels: ['a', 'b'], only: true, good: { ea: 'dafa' }, bad: { ai: 'ea' } },
+    ma1: { ask: 'status', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXXX/,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 3], answer: 'alive', seq: { me: 'id', foe: 'idie' } },
+    ma2: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOO,,,/,,OXXXO,,/,,OX.XXO,/,,OX..XO,/,,OX...O,', view: [2, 3, 7, 8], target: [4, 9], good: { eh: 'figi' }, bad: { gi: 'ehfieifheg', fi: 'ehgieifheg', ei: 'gifiehfheg', fh: 'gifieheieg', eg: 'gifieheifh' } },
+    ma3: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,XXX/,,,,,XOOO/,,,,XOO.O/,,,,XO...', view: [3, 4, 8, 8], target: [6, 9], good: { hi: 'iigihhhigihi' }, bad: { ii: 'hi', gi: 'hi', hh: 'hi' } },
+    ma4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXX,,,/,XOOOOX,,/,XO.OOX,,/,XOO.X,,,/,XO.OX,,,', view: [1, 3, 6, 8], target: [3, 9], good: { eh: 'didg' }, bad: {} },
+    ma5: { ask: 'status', board: ',,,,,,,,,/OO,,,,,,,/.XO,,,,,,/.XO,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 5], answer: 'dead', seq: { me: 'agacadaf', foe: 'agadaf--ac' } },
+    ma6: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,OOO/,,,,,OXX./,,,,OXX../,,,,OX.../,,,,OXXX./,,,,,OOOO/,,,,,,,,,', view: [3, 2, 8, 7], target: [8, 7], good: { hf: 'ieidigif' }, bad: { ig: 'idhfieifhe--gf', if: 'idhfieighe--gf', ie: 'hfigidifhegfhfhehf', id: 'hfigieifhegfheiehf', he: 'igifidhfie--gf', gf: 'igiehfifidhehf' } },
+    ma7: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/XXX,,,,,,/OOOX,,,,,/O.OX,,,,,/..OX,,,,,/..OX,,,,,', view: [0, 3, 4, 8], target: [1, 7], good: { bh: 'ahbiaibg' }, bad: { ai: 'bh', ah: 'bhbiai', bi: 'bhahai', bg: 'bhahai' } },
+    ma8: { ask: 'live', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXX./,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,', view: [4, 1, 8, 7], target: [8, 3], good: { id: 'ifig' }, bad: { ic: 'igifidiehd', ie: 'idificighd', if: 'idiciehdidieig--id', ig: 'idicieifhd', hd: 'idificieig' } },
+    ma9: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOOO,/,OXXXXXXO/,OX..O.XO', view: [1, 5, 8, 8], target: [8, 9], answer: 'first', seq: { me: 'ei', foe: 'eigidi' } },
+    ma10: { ask: 'kill', board: ',,,,,,X../,,,,,,XO./,,,,,XOO./,,,,,XO../,,,,,XOOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], target: [9, 5], good: { ha: 'ibidiaichdicidic' }, bad: { ia: 'idibha', ib: 'haidic', ic: 'ibhaid', id: 'haibic', hd: 'idiaib' } },
+    sai1: { ask: 'live', board: ',OXX...O,/,OX...XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [3, 1], tree: { good: { eb: ['fa', { good: { ga: 0 }, bad: { ea: 'gafbdb', db: 'eagafb', fb: 'gaeadb' } }] }, bad: { ea: 'gafaebdbfb', fa: 'ebgaeadbfb', ga: 'ebfaeadbfb', db: 'gafaebeafb', fb: 'gafaebeadb' } } },
+    sai2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,XX/,,,,,,XOO/,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [5, 1, 8, 7], target: [9, 3], tree: { good: { ie: ['--', { good: { id: ['if', { good: { id: ['ie', { good: { id: 0 }, bad: {} }], ie: ['id', { good: { ie: 0 }, bad: {} }] }, bad: {} }], if: ['id', { good: { ie: ['if', { good: { ie: 0 }, bad: {} }], if: ['ie', { good: { if: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: { id: 'ie', if: 'ie' } } },
+    sai3: { ask: 'live', board: ',,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OO./,,,,,,,,,,,O./,,,,,,,,,,,,O/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [9, 0, 12, 8], target: [12, 1], starts: { mb: { good: { mc: ['me', { good: { mf: 0 }, bad: { ma: 'mfmgmhmdmb', md: 'mfmgmfmemhmamf--mb', mg: 'mfmdmfmemhmamf--mb', mh: 'mfmamgmdmb' } }], mf: ['md', { good: { mc: 0 }, bad: { ma: 'mcmemcmgmbmdmbmcmh--mb', me: 'mcmamcmgmbmdmbmcmh--mb' }, fuzzy: ['mg', 'mh'] }] }, bad: { ma: 'mcmgmhmemfmdmgmbmc', md: 'mfmgmhmemgmamc', me: 'mcmgmhmamfmdmgmbmc', mg: 'mfmemcmhmfmgmhmamfmdmgmbmc', mh: 'mfmemcmgmfmgmhmamfmdmgmbmc' } }, mc: { good: { mb: ['me', { good: { md: 0, mf: 0, mg: ['mh', { good: { md: 0, mf: 0 }, bad: { ma: 'mfmdmc' } }], mh: ['mg', { good: { md: 0, mf: 0 }, bad: { ma: 'mfmdmc' } }] }, bad: { ma: 'mfmdmc' } }], md: ['mf', { good: { mb: 0 }, bad: { ma: 'mgmbme--mc', me: 'mbmgmhmamfmbmc', mg: 'mbmemhmamfmbmc', mh: 'mbmamgmbme--mc' } }], mf: ['mb', { good: { md: 0 }, bad: { ma: 'mdmemcmgmbmdmbmcmh--mb', me: 'mgmamd' }, fuzzy: ['mg', 'mh'] }] }, bad: { ma: 'mfmgmhmemgmbmd', me: 'mbmgmhmamfmdmgmbmc' }, fuzzy: ['mg', 'mh'] }, mf: { good: { mb: ['md', { good: { mc: ['me', { good: { mg: ['me', { good: { md: ['mh', { good: { mf: 0 }, bad: { ma: 'mf' } }], mf: 0 }, bad: { ma: 'mfmdmfmemf', mh: 'mfmgmhmdma' } }] }, bad: { mh: 'ma' } }], me: 0, mg: ['me', { good: { mc: ['me', { good: { md: ['mh', { good: { mf: 0 }, bad: { ma: 'mf' } }], mf: 0 }, bad: { ma: 'mfmdmfmemf', mh: 'mfmgmhmdma' } }] }, bad: { ma: 'mc' } }] }, bad: { ma: 'memgmc', mh: 'memcma' } }], me: ['mb', { good: { mc: 0 }, bad: { ma: 'mcmgmhmdmfmbmc', md: 'mgmamc', mg: 'mcmhmfmgmhmamfmdmgmbmc', mh: 'mcmgmfmgmhmamfmdmgmbmc' } }] }, bad: { ma: 'memgmhmcmgmdmb', mc: 'memgmhmamgmdmb', md: 'mbmgmhmemgmamc', mg: 'mbmemcmhmfmgmhmamfmdmgmbmc', mh: 'memdmbmgmfmgmhmemgmamc' } } } },
+    sai4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,X.OOOOX,/,XO.O.OX,', view: [1, 5, 7, 8], target: [7, 9], tree: { good: { ch: ['--', { good: { di: ['--', { good: { fi: 0, ci: ['--', { good: { fi: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: {} } },
+    sai5: { ask: 'live', board: ',,,,,,,,,,,,,/O,,,,,,,,,,,,/.OO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.OO,,,,,,,,,,/O,,,,,,,,,,,,', view: [0, 1, 3, 12], target: [2, 11], starts: { ak: { good: { aj: ['ah', { good: { ag: ['ae', { good: { ad: 0 }, bad: { al: 'adafacaiak--ah', ai: 'adalacafak--ah', af: 'adacadalacaiakaeah', ac: 'adalacaiakafah' } }], ad: ['af', { good: { ag: 0 }, bad: { ai: 'agalacaeagahakafag', ae: 'agalacaiagahakafag' }, fuzzy: ['al', 'ac'] }] }, bad: { al: 'adaeagacakaialafadahag', ai: 'adaeagalacafakahag', af: 'adaealacaiagadaiah', ae: 'agalacadakaiaf', ac: 'adaeagalacaiakafalahag' } }], ag: ['ai', { good: { aj: ['ae', { good: { ad: 0 }, bad: { al: 'adafacahak--ai', ah: 'adalacafak--ai', af: 'adacadalacahakaeai', ac: 'adalacahakafai' } }], ah: ['ae', { good: { ad: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alafajacae', af: 'ajaialacae', ac: 'ajafalaiae' } }] }, bad: { af: 'alacae', ac: 'af' } }] }, bad: { aj: 'adalacafak--ai', af: 'adacadajalaeai', ac: 'adajalafai' } }] }, bad: { af: 'adajalahacaeai', ae: 'ajahalacad--af', ad: 'ajafalahac--ae', ac: 'ajahaealajakadaiacafaj' } }], ad: ['ai', { good: { aj: ['ag', { good: { al: ['af', { good: { ak: ['ah', { good: { ae: ['ah', { good: { ag: 0 }, bad: { ai: 'agafahagac--ah', af: 'aiagaiahac--ai', ac: 'agaiaf' } }] }, bad: { ac: 'ae' } }], ah: 0, ae: ['ak', { good: { ah: 0 }, bad: { ac: 'ah' } }], ac: ['ah', { good: { ae: ['ak', { good: { ah: 0, ag: 0 }, bad: { ai: 'agalahafakahag', af: 'ahalaiagakaiah' } }] }, bad: { ak: 'ae' } }] }, bad: {} }], ah: 0, af: 0, ac: ['af', { good: { al: ['ah', { good: { ae: ['ak', { good: { ah: 0, ag: 0 }, bad: { ai: 'agalahafakahag', af: 'ahalaiagakaiah' } }] }, bad: { ak: 'ae' } }], ah: 0 }, bad: { ae: 'ah' } }] }, bad: { ae: 'ahalacafahaiakagah' } }], ah: ['af', { good: { aj: 0, ag: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alaeajacaf', ae: 'ajaialacaf', ac: 'ajaealaiaf' } }] }, bad: { ae: 'alacaf', ac: 'ae' } }], ae: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alagajacaf', ag: 'ajaialacaf', ac: 'ajagalaiaf' } }] }, bad: { ag: 'alacaf', ac: 'ag' } }], ac: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajagaeagafag', ag: 'ajaealaiaf', ae: 'ajagalaiaf' } }] }, bad: { ag: 'ae', ae: 'ag' } }] }, bad: {} }], af: ['ah', { good: { aj: 0, ag: ['aj', { good: { al: ['ak', { good: { aj: 0, ai: 0, ac: ['ai', { good: { aj: 0, ah: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajae', ae: 'aj--ai' } }] }, bad: {} }] }, bad: { ae: 'aj--ah' } }] }, bad: { ah: 'ajaialacae', ae: 'aiajalahac--ai' } }] }, bad: { ae: 'ac', ac: 'ae' } }] }, bad: { ae: 'ajagac', ac: 'ajagae' } }], ac: ['aj', { good: { ah: ['af', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajagaeagafag', ag: 'ajaealaiaf', ae: 'ajagalaiaf' } }] }, bad: { ag: 'ae', ae: 'ag' } }] }, bad: { ag: 'afaealahaf', af: 'ahagae', ae: 'agahaf' } }] }, bad: { ag: 'ajafalahac--ae', ae: 'ajagalahac--af' } }] }, bad: { ai: 'agadafajalacahaeagahaf', ah: 'ajadafaialacagaeagafag', af: 'adajahaealacaiagadaiah', ae: 'ajaiagalakajalacadahaf', ac: 'ajaiagalakaealajadahaf' } }, ad: { good: { ak: ['ai', { good: { ah: ['af', { good: { ag: ['ae', { good: { ac: ['ad', { good: { ae: 0 }, bad: { al: 'aeajacafai', aj: 'aealacafai', af: 'alajacaeai' } }] }, bad: { al: 'aj', aj: 'acalai' } }], ae: 0 }, bad: { al: 'aeajacagai', aj: 'aealacagai' } }], ae: ['ag', { good: { ah: 0 }, bad: { aj: 'ahacalafahaiadagah', af: 'ahacalajahaiadagah' }, fuzzy: ['al', 'ac'] }] }, bad: { al: 'aeafahacadaeacajag', aj: 'aeafahacadagaiahalaeai', ag: 'aealajahajaiacafaj', af: 'ahalajagaiaeacajah' } }], ah: ['ak', { good: { aj: ['af', { good: { ag: ['ae', { good: { ac: ['ad', { good: { ae: 0 }, bad: { al: 'aeafacakai', ai: 'alafae', af: 'alaeai' } }] }, bad: { al: 'acakai' } }], ae: 0 }, bad: { al: 'aeagacakai', ai: 'alagae' } }] }, bad: { ai: 'afagalaeacajaf', ag: 'ajaeacaiaf', af: 'ajaialaeag', ae: 'ajacalagadaiaf' } }], ae: ['ak', { good: { aj: ['ah', { good: { ag: 0 }, bad: { al: 'agacakaialafadahag', ai: 'agalacafakahag', af: 'alacaiagadaiah', ac: 'agaladaiacafakahag' } }], ag: ['ai', { good: { aj: 0, ah: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'acajaf', af: 'acajai', ac: 'ajaialadaf' } }] }, bad: { ac: 'aladaf' } }] }, bad: { af: 'acajah', ac: 'ajahaladaf' } }] }, bad: { ai: 'agajalacahafadahag', ah: 'ajacalagadaiaf', af: 'ajacalahadaiag', ac: 'ajaiagalakajalahadafag' } }] }, bad: { al: 'aeafahacadajacaeakaiag', aj: 'aeafahacadaeacalakaiag', ai: 'akaeagajalacahafadahag', ag: 'aeakaialajahajaiacafaj', af: 'ahakaialajagaiaeacajah' } } } },
+  };
+  /** 問題を1つ作る。rest＝問題文・ヒント・説明など */
+  const q = (id, rest) => { const { board, ...d } = D[id]; return { type: 'glife', board: board.split('/'), ...d, ...rest }; };
+
+  /** いくつかの手に、同じ説明をつける：all('da fa', '…') → { da: '…', fa: '…' } */
+  const all = (moves, text) => Object.fromEntries(moves.split(' ').map((m) => [m, text]));
+
+  /** 中の空いた点の形を、小さな図にする（. 空いた点・* 急所。まわりは黒石） */
+  const zu = (shape, name) => {
+    const C = 20, rows = shape.split('/'), w = Math.max(...rows.map((r) => r.length)) + 2, h = rows.length + 2, at = (x, y) => (rows[y - 1] || '')[x - 1] || ' ';
+    let grid = '', dots = '';
+    for (let y = 0; y < h; y++) grid += `M0 ${(y + 0.5) * C}H${w * C}`;
+    for (let x = 0; x < w; x++) grid += `M${(x + 0.5) * C} 0V${h * C}`;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const c = at(x, y), cx = (x + 0.5) * C, cy = (y + 0.5) * C;
+        if (c === '*') dots += `<circle cx="${cx}" cy="${cy}" r="5" fill="#c2453a" stroke="#fff" stroke-width="1.5"/>`;
+        const near = [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => at(x + a, y + b) !== ' '));
+        if (c === ' ' && near) dots += `<circle cx="${cx}" cy="${cy}" r="9.3" fill="#1d2126"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 ${w * C} ${h * C}" width="${w * C}" height="${h * C}" role="img" aria-label="${name}"><rect width="100%" height="100%" rx="3" fill="#d8ad66"/><path d="${grid}" stroke="#6b4f25" stroke-width="1" fill="none"/>${dots}</svg>`;
+  };
+  /** 形の見本を並べる。[形, 名前, ようす] の配列 */
+  const shapes = (list) => `<div class="gl__shapes">${list.map(([s, name, state, k]) => `<figure>${zu(s, name)}<figcaption><b>${name}</b>${state ? `<span data-k="${k}">${state}</span>` : ''}</figcaption></figure>`).join('')}</div>`;
+  const LIVE = 'もう生きている', FIRST = '先に打ったほうの勝ち', DEAD = 'もう助からない';
+
+  const LESSONS = [
+    // ── 1. なぜ2つ ───────────────────────────────────────
+    {
+      id: 'go.iki-naze', game: 'go', title: '眼が2つあると、なぜ取られない？', desc: '1つの眼は取れる、2つは取れない',
+      steps: [
+        {
+          type: 'teach', title: '取られない石がある',
+          body: `<p>囲碁では、まわりをぜんぶふさがれた石は取られます。でも、どんなにふさがれても<strong>取られない石</strong>があります。これを「<strong>生き</strong>」といいます。反対に、もう助けられない石は「<strong>死に</strong>」です。</p>
+            <p>カギは<strong>眼（め）</strong>。自分の石だけで囲んだ、空いた点のことです。囲まれた石は、<strong>眼が2つ</strong>できれば生き、できなければ死にです（セキという例外もあります）。下の図では、左の黒は眼が1つ、右の黒は眼が2つあります（緑の印）。</p>
+            <p>この章では、自分の石に眼を2つ作る手と、相手に2つ作らせない手を練習します。まずは、眼が1つしかない白を、自分で取ってみましょう。</p>`,
+          go: { board: ['aXO..ObXc', 'XXO..OXXX', 'OOO..OOOO', '.........', '.........', '.........', '.........', '.........', '.........'], view: [0, 0, 8, 3], marks: { a: 'ok', b: 'ok', c: 'ok' } },
+        },
+        q('naze1', {
+          prompt: '黒の番です。白には、眼が1つあります。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '眼の中には、まだ打てません。先に、白の外側の空いた点を、ぜんぶふさぎます。',
+          illegalMsg: { suicide: '眼の中に打っても、その黒石には呼吸点がありません。でも、白の外側をぜんぶふさいだあとなら、打って取れます。' },
+          why: '外側をふさぐと、白の呼吸点は眼の1つだけ。さいごにそこへ打って、取りました。<strong>眼が1つだけの石は、取られます</strong>。',
+        }),
+        q('naze3', {
+          prompt: 'この白は、眼の中が<strong>2つ</strong>空いています。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '中に打った黒石は、1回取られます。それで大丈夫。そのあと、もう1回打ってみましょう。',
+          why: '黒石を1つ取られましたが、そのかわり、白の眼がせまくなりました。中が2つ空いていても、つながっていれば<strong>眼は1つ分</strong>です。',
+        }),
+        {
+          type: 'quiz', prompt: '白には、眼が2つ（AとB）あります。外側は、もう黒がぜんぶふさぎました。黒がAに打つと、どうなるでしょう。',
+          go: { board: ['aObOX....', 'OOOOX....', 'XXXXX....', '.........', '.........', '.........', '.........', '.........', '.........'], labels: ['a', 'b'], view: [0, 0, 5, 3] },
+          choices: ['打てない。その黒石に、呼吸点がないから',
+            { t: '打てて、白をぜんぶ取れる', why: '白には、まだBの呼吸点が残っています。だから取れません。' },
+            { t: '打てて、白がアタリになる', why: 'Aのまわりは、ぜんぶ白石です。そこに打つ黒石には呼吸点がないので、そもそも打てません。' }],
+          answer: 0,
+          why: 'Aをふさいでも、白にはBの呼吸点が残ります。白を取れないので、呼吸点のない黒石は置けません。Bが先でも同じです。<strong>2つ同時にはふさげない</strong>から、眼が2つある石は、ぜったいに取られません。',
+        },
+        {
+          type: 'gpick', groups: true, answer: [[2, 2], [6, 8]], pickMark: 'ok',
+          board: ['.X.XOOX..', 'XXXXOOXXX', 'OOOOOOOOO', '.........', '.........', '.........', 'OOOOOOOOO', 'XXXOOXXXX', '.XXOOX.X.'],
+          prompt: '黒のかたまりが4つあります。<strong>眼が2つあって、もう生きている黒</strong>を、ぜんぶタップしてください。',
+          whys: { '7,2': '中は2つ空いていますが、つながっているので、眼は1つ分です。', '1,8': '眼は、隅の1つだけです。' },
+          hint: '空いた点が、2か所に分かれているかを見ます。',
+          why: '左上と右下は、眼が2つに分かれています。右上は、中が2つ空いていても、つながっているので眼は1つ分です。',
+        },
+      ],
+    },
+    // ── 2. 3つの状態 ─────────────────────────────────────
+    {
+      id: 'go.iki-mittsu', game: 'go', title: '石のようすは、3つだけ', desc: '生き・死に・先に打ったほうの勝ち',
+      steps: [
+        {
+          type: 'teach', title: '頭の中で、2回ためす',
+          body: `<p>囲まれた石のようすは、3つに分けられます。</p>
+            <table class="gl__tab gl__list"><tbody>
+              <tr><th scope="row">${LIVE}</th><td>相手が先に打っても、眼が2つできる</td></tr>
+              <tr><th scope="row">${FIRST}</th><td>自分が先なら生き、相手が先なら死に</td></tr>
+              <tr><th scope="row">${DEAD}</th><td>自分が先に打っても、眼が2つできない</td></tr>
+            </tbody></table>
+            <p>見分けるには、頭の中で2回ためします。<strong>「もし相手が先に打ったら？」「もし自分が先に打ったら？」</strong>。</p>
+            <p>急いで打つのは、まん中の「${FIRST}」のときだけ。ほかの2つは、打っても打たなくても同じなので、べつの所に打てます。</p>
+            <p class="note">この章の問題では、まわりを囲んでいる石は強くて、取られないものとします。</p>`,
+        },
+        q('mi3', { why: '左に1つ、右に1つ、もう眼が2つに分かれています。白が先に打っても取られないので、黒はここに打たなくて大丈夫です。', tell: '左と右に、もう眼が1つずつあります。' }),
+        q('mi1', { why: '中の空いた点は2つだけ。黒が1つ打つと、残りは1つです。どうしても眼は1つしかできません。', tell: '中が2つ空いていても、つながっているので、眼は1つ分です。' }),
+        q('mi2', { why: '黒が先なら、まん中に打って眼が2つ。白が先なら、まん中に打たれて眼は1つだけ。<strong>どちらが先に打つか</strong>で、生きるか死ぬかが決まります。', tell: 'どちらが先に、まん中へ打つかで決まります。' }),
+        q('mi4', { why: 'いちばん大事なまん中に、もう白が入っています。黒がこの白石を取っても、できる眼は1つだけです。', tell: '黒が中の白石を取っても、できる眼は1つだけです。' }),
+        q('mi5', { why: '上には、もう眼が1つあります。下は<strong>口（くち）</strong>があいていて、まだ眼になっていません。黒が先なら口をふさいで眼が2つ、白が先なら口から入られて、眼は上の1つだけです。', tell: '上には、もう眼が1つあります。下の、口があいている所を、どちらが先に打つかで決まります。' }),
+      ],
+    },
+    // ── 3. 中が3つ ───────────────────────────────────────
+    {
+      id: 'go.iki-san', game: 'go', title: '中が3つ：まん中が急所', desc: '自分が打ちたい点は、相手も打ちたい点',
+      steps: [
+        {
+          type: 'teach', title: '急所は、まん中',
+          body: `<p>そこに打つか、打たれるかで生き死にが決まる、いちばん大事な点を<strong>急所（きゅうしょ）</strong>といいます。</p>
+            <p>中の空いた点が<strong>3つ</strong>なら、まっすぐでも、曲がっていても、急所は<strong>まん中</strong>（赤い点）です。</p>
+            ${shapes([['.*.', 'まっすぐ3つ'], ['*./.', '曲がった3つ']])}
+            <p>黒が打てば、眼が2つに分かれます。白に打たれると、もう分けられません。</p>
+            <p>つまり、<strong>自分が打ちたい点は、相手も打ちたい点</strong>。白を取るときも、同じ点をねらいます。</p>`,
+        },
+        q('san1', { hint: '黒を1つ打って、空いた点を2つに分けます。', tell: 'はしに打つと、残った2つはつながったまま。眼は1つ分にしかなりません。', why: 'まん中に打って、眼が上と下に1つずつ。もう取られません。' }),
+        q('san2', { hint: '白が打ちたい点は、どこでしょう。そこが急所です。', tell: 'はしに打つと、白がまん中に打って、中を2つに分けてしまいます。', why: '急所に打ちました。白が黒石を取りにきても、できる眼は1つだけです。' }),
+        q('san3', { hint: '曲がり角に注目しましょう。', tell: 'そこに打つと、残った2つはつながったまま。眼は1つ分です。', why: '曲がった3つの形では、曲がり角がまん中です。左と下に、眼が1つずつできました。' }),
+        q('san4', { hint: '盤の隅（すみ）の点が、曲がり角になっています。', tell: '白に、隅の急所へ打たれてしまいました。', why: 'いちばん隅の点が、急所でした。ふだんは打つことの少ない場所ですが、生き死にの問題では、急所になることがあります。' }),
+        q('san5', {
+          prompt: '左の口が、あいています。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '口はあけたままで、眼を2つ作れる点はどこでしょう。',
+          tell: { ca: '口をふさぐと、中は3つ。つぎに白がまん中へ打って、黒は眼を2つ作れません。' },
+          why: 'まん中に打って、右と下に眼が1つずつ。左の口は、あいたままで大丈夫です。',
+        }),
+      ],
+    },
+    // ── 4. 中が4つ ───────────────────────────────────────
+    {
+      id: 'go.iki-yon', game: 'go', title: '中が4つ：4つの形', desc: 'まっすぐ・曲がった・T字・四角',
+      steps: [
+        {
+          type: 'teach', title: '4つは、形で決まる',
+          body: `<p>中の空いた点が<strong>4つ</strong>のときは、形を見れば分かります。</p>
+            ${shapes([['....', 'まっすぐ4つ', LIVE, 'a'], ['.../  .', '曲がった4つ', LIVE, 'a'], ['.*./ .', 'T字の4つ', FIRST, 'f'], ['../..', '四角の4つ', DEAD, 'd']])}
+            <p>まっすぐ・曲がった形には、まん中が<strong>2つ</strong>あります。白に1つ打たれても、もう1つに打てば生きられます。</p>
+            <p>T字のまん中は、1つだけ（赤い点）。四角は、黒がどこに打っても「曲がった3つ」が残り、そのまん中に白が打ってきます。</p>
+            <p class="note">曲がった4つは、曲がり角がちょうど盤の隅にあるときだけ、コウの争いになることがあります。</p>`,
+        },
+        q('yon1', { why: '「まっすぐ4つ」は、もう生きている形です。白がまん中の片方に打ってきたら、もう片方に打ちます。', tell: 'まん中の点は2つあります。白が片方に打っても、もう片方に打てば、眼が2つです。' }),
+        q('yon3', { why: '「四角の4つ」は、もう助からない形です。黒がどこに打っても、残りは「曲がった3つ」。つぎに白が、そのまん中に打ちます。', tell: '黒が1つ打つと「曲がった3つ」が残り、そのまん中に白が打ってきます。' }),
+        q('yon4', { hint: 'ほかの3つの点、ぜんぶととなり合っている点を探しましょう。', tell: 'まん中を白に打たれて、眼が1つしかできませんでした。', why: 'T字のまん中に打ちました。左・右・下に、眼が1つずつできています。' }),
+        q('yon5', { hint: 'T字の向きが変わっても、急所は同じです。', tell: '白にまん中へ打たれて、眼がいくつもできてしまいました。', why: 'T字のまん中を、先に取りました。白はどこに打っても、眼を1つしか作れません。' }),
+        q('yon2', {
+          prompt: '「まっすぐ4つ」の中に、白が打ってきました。<strong>黒が生きる手</strong>は、どこでしょう。', hint: 'まん中の点は2つ。白が片方に打ったら、黒は？',
+          tell: { ag: 'まん中を2つとも白に打たれて、眼が1つしかできませんでした。', ad: 'はしをうめてしまうと、残るのは下の眼1つだけです。' },
+          why: 'もう1つのまん中に打ちました。上に眼が1つ。下は、中の白石を取れば眼になります。',
+        }),
+        q('yon6', {
+          prompt: '「曲がった4つ」の中に、白が打ってきました。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '曲がった形でも、まん中の点は2つあります。',
+          tell: { di: 'まん中を2つとも白に打たれて、眼が1つしかできませんでした。', fh: 'はしをうめてしまうと、残るのは左の眼1つだけです。' },
+          why: 'もう1つのまん中に打ちました。右に眼が1つ。左は、中の白石を取れば眼になります。',
+        }),
+      ],
+    },
+    // ── 5. 中が5つ・6つ ───────────────────────────────────
+    {
+      id: 'go.iki-go', game: 'go', title: '中が5つ・6つ：あぶない形は3つ', desc: 'ほとんど生き。急所が残る形だけ覚える',
+      steps: [
+        {
+          type: 'teach', title: 'かたまった形に、ご用心',
+          body: `<p>中の空いた点が<strong>5つ以上</strong>あれば、ほとんどの形は、もう生きています。細長い形なら安心です。</p>
+            <p>でも、<strong>かたまった形</strong>の中には、急所が1つ残っているものがあります。覚えておくのは、この3つ。どれも「${FIRST}」です。</p>
+            ${shapes([['.*./..', '四角＋1つ'], [' ./.*./ .', '十字'], [' ./.*./ ..', '四角＋2つ']])}
+            <p>急所は、<strong>ほかの点と、いちばん多くとなり合っている点</strong>（赤い点）です。</p>
+            <p class="note">「四角＋1つ」は花五（はなご）、「四角＋2つ」は花六（はなろく）とも呼びます。隅では、外側の呼吸点が少ないと、もっと広くてもあぶないことがあります。</p>`,
+        },
+        q('go1', { why: '細長い5つの形です。白がどこに打ってきても、眼を2つに分けられます。安心して、ほかの所に打てます。', tell: '細長い形なら、白にどこへ打たれても、眼を2つに分けられます。' }),
+        q('go2', { hint: 'ほかの点と、いちばん多くとなり合っている点を探しましょう。', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋1つ」の急所です。3つの点と、となり合っています。白は、眼を2つに分けられません。' }),
+        q('go3', { hint: '「十字」の急所は、どこでしたか。', tell: 'まん中を白に打たれて、眼が1つしかできませんでした。', why: '「十字」のまん中に打ちました。上・左・右・下に、眼が4つもできています。' }),
+        q('go4', { hint: '「十字」です。白が打ちたい点は、どこでしょう。', tell: '白にまん中へ打たれて、眼がいくつもできてしまいました。', why: '「十字」のまん中に、先に打ちました。白が生きるために打ちたい点と、同じ点です。' }),
+        q('go5', { hint: '「四角＋2つ」です。4つの点と、となり合っている点が急所です。', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋2つ」の急所です。中が6つもあるのに、白は眼を2つ作れません。' }),
+        q('go6', { why: 'よこ3つ、たて2つの6つは、辺（へん）では、もう生きています。白がまん中に打ってきたら、もう1つのまん中に打ちます。', tell: 'まん中の点が2つあるので、白が片方に打っても、もう片方に打てます。' }),
+      ],
+    },
+    // ── 6. 欠け眼 ───────────────────────────────────────
+    {
+      id: 'go.iki-kakeme', game: 'go', title: 'にせものの眼：欠け眼', desc: 'ななめの点を見れば、見分けられる',
+      steps: [
+        {
+          type: 'teach', title: '眼に見えて、眼でないもの',
+          body: `<p>眼に見えるのに、あとで<strong>自分でうめないといけなくなる</strong>点があります。これが<strong>欠け眼（かけめ）</strong>です。眼の数には入りません。</p>
+            <p>見分けるには、その点の<strong>ななめ</strong>を見ます。</p>
+            <table class="gl__tab gl__list"><tbody>
+              <tr><th scope="row">盤の隅・はし</th><td>ななめを<strong>1つ</strong>でも相手に取られたら、欠け眼</td></tr>
+              <tr><th scope="row">盤のまん中</th><td>ななめ4つのうち<strong>2つ</strong>を取られたら、欠け眼</td></tr>
+            </tbody></table>
+            <p>下の図のAは本物、Bは欠け眼です。Bの右の黒石は、ななめの白のせいで、ほかの黒とつながっていません。もうアタリなので、助けるにはBをうめるしかなく、眼がなくなってしまいます。</p>`,
+          go: { board: ['OXaXbXO..', 'OXXXXOO..', 'OOOOOO...', '.........', '.........', '.........', '.........', '.........', '.........'], labels: ['a', 'b'], view: [0, 0, 7, 3] },
+        },
+        {
+          type: 'gpick', answer: ['a', 'c'], labels: ['a', 'b', 'c', 'd'], only: true,
+          board: ['aX...OXbX', 'XX...OXXO', '.....OOOO', '.........', '.........', '.XXO.OXX.', '.XcX.XdX.', '.XXX.XXO.', '.........'],
+          prompt: 'A〜Dのうち、<strong>本物の眼</strong>を、ぜんぶタップしてください。',
+          whys: { '8,1': 'はしの眼です。右下のななめを1つ取られているので、欠け眼です。', '7,7': 'まん中の眼です。ななめを2つ（左上と右下）取られているので、欠け眼です。' },
+          hint: '隅・はしは、ななめ1つ。まん中は、ななめ2つ。',
+          why: 'Aは隅の眼で、ななめも黒。Cは、ななめを1つ取られていますが、まん中の眼なので、まだ本物です。Bは、はしでななめを1つ、Dは、まん中でななめを2つ取られているので、欠け眼です。',
+        },
+        q('kake2', { why: '左は本物の眼ですが、右は、ななめを白に取られた欠け眼です。黒が先でも、右の石をつなぐと眼がうまって、残る眼は左の1つだけ。', tell: '右の眼は、ななめを白に取られているので、にせものです。' }),
+        q('kake3', { hint: '左右の眼の、ななめの点を見てください。まだ本物になっていないのは、どちらでしょう。', tell: '左の眼のななめに白が打って、欠け眼になりました。', why: '左の眼の、ななめの点に打ちました。これで両方とも本物の眼です。' }),
+        q('kake4', { hint: '右の眼の、ななめ4つの点を見てください。黒は、もう1つ取っています。', why: 'まん中の眼は、ななめを2つ取ると欠け眼になります。右下は、もう黒。右上も取ったので、右の眼は、にせものになりました。' }),
+        q('kake5', { hint: '上の眼のななめと、下の眼のななめ。両方にあたる点が1つあります。', tell: '眼と眼のあいだの点を白に取られると、眼が両方とも欠け眼になってしまいます。', why: '上と下、2つの眼のななめに、同時にあたる点でした。ここに打てば、石がぜんぶつながって、眼も2つとも本物になります。' }),
+      ],
+    },
+    // ── 7. 生きる手 ─────────────────────────────────────
+    {
+      id: 'go.iki-ikiru', game: 'go', title: '生きる手：口をふさぐ・中を分ける', desc: 'ふさいだあとの形を、先に思いうかべる',
+      steps: [
+        {
+          type: 'teach', title: '生きる手は、2とおり',
+          body: `<p>実際の対局では、まだ<strong>口（くち）</strong>があいていることが多くあります。口とは、相手が入ってこられる、すき間のことです。</p>
+            <p>生きる手は、2とおりです。</p>
+            <p><strong>① 口をふさぐ</strong>：中を広いままにして、生きられる形にする。<br>
+            <strong>② 中を分ける</strong>：急所に打って、眼を2つに分ける。</p>
+            <p>まず、①を考えます。<strong>「口をふさいだら、中はいくつ？ どんな形？」</strong>。前のレッスンの形にあてはめて、生きている形ならふさぎます。</p>
+            <p>「先に打ったほうの勝ち」の形になるなら、ふさいだあとに白が急所へ打ってきます。そのときは②。先に、自分で急所に打ちます。</p>`,
+        },
+        q('iki1', { hint: '右には、もう眼が1つあります。もう1つは、どこに作れるでしょう。', tell: { da: '左の口から白に入られて、眼は右の1つだけになりました。', fa: '自分の眼を、うめてしまいました。できた眼には打たずに、残しておきます。' }, why: '口をふさいで、左にも眼ができました。右の眼とあわせて、2つです。' }),
+        q('iki2', { hint: '口をふさいだら、中はいくつで、どんな形になりますか。', tell: '中に打つと、そのすきに、白に入られてしまいます。', why: '口をふさいで、中は「まっすぐ4つ」。もう生きている形です。' }),
+        q('iki5', { hint: '口をふさぐより先に、中を2つに分けられる点を探しましょう。', tell: { ca: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '口をふさぐと「四角＋1つ」になって、白に急所へ打たれます。だから先に中を分けて、眼を2つ作りました。' }),
+        q('iki3', { hint: '口はあけたままで、眼を2つ作れる点はどこでしょう。', tell: { ie: '口をふさぐと、中は「T字の4つ」。つぎに白がまん中へ打って、黒は取られます。' }, why: 'T字のまん中に打って、上と左に眼が1つずつ。下の口は、あいたままで大丈夫です。' }),
+        q('iki4', { hint: '口が左右に2つあって、1手では両方をふさげません。どちらから来られても、こまらない点は？', tell: all('gi ci fi', 'まん中の急所に、白が打ってきました。片方の口をふさいでも、間に合いません。'), why: 'まん中に打って、すぐ上に眼が1つ。もう1つは、左か右にできます。白が片方に来たら、もう片方をふさぎます。' }),
+        q('iki6', { hint: '口はあけたままで、左と右の両方に、眼ができる場所を作れる点は？', tell: { da: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '先に中を分けて、左と右の両方に、眼ができる場所を作りました。白がどちらに来ても、眼は2つできます。' }),
+      ],
+    },
+    // ── 8. 取る手 ───────────────────────────────────────
+    {
+      id: 'go.iki-toru', game: 'go', title: '取る手：口から入る・急所に打つ', desc: '「自分が白なら、どこに打つ？」と考える',
+      steps: [
+        {
+          type: 'teach', title: '相手が打ちたい点に、先に打つ',
+          body: `<p>こんどは、白を取る練習です。やることは、生きる手のちょうど反対です。</p>
+            <p><strong>① 口から入る</strong>：中をせまくして、生きられない形にする。<br>
+            <strong>② 急所に打つ</strong>：中を2つに分けられないようにする。</p>
+            <p>コツは、<strong>「自分が白なら、どこに打って生きる？」</strong>と考えること。その点が見つかったら、先に打ってしまいます。</p>`,
+        },
+        q('toru1', { hint: '右には、もう眼が1つあります。左に、もう1つ作らせないようにしましょう。', tell: '白に口をふさがれて、左にも眼ができました。', why: '口から入って、左に眼を作らせませんでした。白に残った眼は、右の1つだけです。' }),
+        q('toru2', { hint: '下の隅には、もう眼が1つあります。上は、口があいています。', tell: '白に口をふさがれて、上にも眼ができました。', why: '上の口から入りました。白の眼は、下の隅の1つだけです。' }),
+        q('toru3', { hint: '白が口をふさぐと、中は「まっすぐ5つ」。もう取れません。', tell: all('ba da', '白に口をふさがれて、中が広く残りました。'), why: '口から入って、中をせまくしました。白がふさいでも、残りは3つ。つぎに、まん中の急所へ打てます。' }),
+        q('toru4', { hint: '口から入ると、白はどこに打って生きるでしょう。', tell: { ic: '口から入ると、白に急所へ打たれて、眼が2つできます。' }, why: 'ほかの3つの点と、となり合っている急所です。ここに打つと、白はどうがんばっても、眼を2つ作れません。' }),
+        q('toru5', { hint: '「自分が白なら、どこに打って生きる？」と考えてみましょう。', tell: { fi: '口から入ると、白に急所へ打たれて、眼が2つできます。' }, why: '急所に打ちました。このあと白が口をふさいでも、中を2つに分けられません。' }),
+        q('toru6', { hint: '右に、下へへこんだ所があります。白がその上に打つと、すぐに眼が1つできてしまいます。', tell: 'へこんだ所の上に白が打って、眼が1つ。もう1つは左にできてしまいました。', why: 'へこんだ所を、眼にさせない急所です。左右の口もあいているので、白は眼を2つ作れません。' }),
+      ],
+    },
+    // ── 9. 2線の石 ─────────────────────────────────────
+    {
+      id: 'go.iki-nisen', game: 'go', title: '2線の石は、何個で生きる？', desc: '隅は6個、辺は8個',
+      steps: [
+        {
+          type: 'teach', title: '数えるだけで、分かる形',
+          body: `<p>盤のはしから2本目の線を、<strong>2線（にせん）</strong>といいます。2線にまっすぐ並んだ石は、<strong>数を数えるだけ</strong>で、生き死にが分かります。</p>
+            <table class="gl__tab gl__num"><thead><tr><td></td><th scope="col">もう<br>助からない</th><th scope="col">先に打った<br>ほうの勝ち</th><th scope="col">もう<br>生きている</th></tr></thead><tbody>
+              <tr><th scope="row">隅</th><td>4個以下</td><td>5個</td><td>6個以上</td></tr>
+              <tr><th scope="row">辺</th><td>6個以下</td><td>7個</td><td>8個以上</td></tr>
+            </tbody></table>
+            <p>隅は、盤のはしが壁になってくれるので、少ない数で生きられます。</p>
+            <p>「四死六活（ししろっかつ）」「六死八活（ろくしはっかつ）」という言葉でも、昔から知られています。</p>
+            <p class="note">並んだ石の両はしが、相手の石で止められているときの数です。</p>`,
+        },
+        q('ni1', { prompt: '隅の2線に、黒が4個並んでいます。この黒は、いまどうなっていますか。', why: '隅の4個は、もう助からない数です。黒が口をふさいでも、中は3つ。つぎに白が、まん中の急所へ打ちます。', tell: '口をふさいでも中は3つで、つぎは白の番です。' }),
+        q('ni2', { prompt: '隅の2線に、黒が6個並んでいます。この黒は、いまどうなっていますか。', why: '隅の6個は、もう生きている数です。白が先に口から来ても、受ければ、中に4つ以上の広さが残ります。', tell: '白が口から来ても、受ければ、中に4つ以上の広さが残ります。' }),
+        q('ni3', { prompt: '隅の2線に、黒が5個並んでいます。黒の番です。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '左の口をふさぐと、中はいくつ残りますか。', tell: '隅の5個は、先に打ったほうの勝ち。1手まちがえると、白に取られてしまいます。', why: '隅の5個は、先に打ったほうの勝ちです。分かりやすいのは、左の口をふさぐ手。中が「まっすぐ4つ」になります。' }),
+        q('ni6', { prompt: '隅の2線に、白が5個並んでいます。黒の番です。<strong>白を取る手</strong>は、どこでしょう。', hint: '上の口から入ると、中はいくつ残りますか。', tell: '隅の5個は、先に打ったほうの勝ち。1手まちがえると、白に生きられてしまいます。', why: '隅の5個は、黒が先なら取れます。分かりやすいのは、上の口から入る手。白がふさいでも、中は3つしか残りません。' }),
+        q('ni4', { prompt: '辺の2線に、黒が6個並んでいます。この黒は、いまどうなっていますか。', why: '辺の6個は、もう助からない数です。口が左右に2つあるので、片方をふさいでも、もう片方からせまくされます。', tell: '口が左右に2つあるので、片方をふさいでも、もう片方からせまくされます。' }),
+        q('ni5', { prompt: '辺の2線に、黒が8個並んでいます。この黒は、いまどうなっていますか。', why: '辺の8個は、もう生きている数です。白が左右から来ても、そのたびに受ければ、中に4つの広さが残ります。', tell: '白が左右から来ても、そのたびに受ければ、中に4つの広さが残ります。' }),
+      ],
+    },
+    // ── 10. 急ぐ石 ──────────────────────────────────────
+    {
+      id: 'go.iki-isogu', game: 'go', title: '打つ石と、打たなくてよい石', desc: 'まだ決まっていない石から打つ',
+      steps: [
+        {
+          type: 'teach', title: '急ぐのは、まだ決まっていない石',
+          body: `<p>もう生きている石に、もう1手打つのは<strong>むだ</strong>です。もう助からない石に打つのも<strong>むだ</strong>。取られる石が、ふえるだけです。</p>
+            <p>急ぐのは、<strong>${FIRST}</strong>の石だけ。ここまでの形を思い出しながら、盤をぐるっと見て、まだ決まっていない石を探しましょう。</p>
+            <p>決まっていない石が2つあるときは、ふつう、<strong>石の数が多いほう</strong>から打ちます。</p>`,
+        },
+        q('isogu1', { prompt: '黒の番です。A・B・Cの、どこに打ちますか。', hint: '3つの黒の、中の形を見てみましょう。どちらが先に打つかで変わるのは、1つだけです。', tell: { a: 'Aの黒は「まっすぐ4つ」で、もう生きています。そのあいだに、Bの黒が取られました。', c: 'Cの黒は、中が2つ。もう助からない石です。そのあいだに、Bの黒が取られました。' }, why: 'Bの黒だけが、まだ決まっていない石でした。Aは「まっすぐ4つ」でもう生きていて、Cは中が2つで、もう助かりません。' }),
+        q('isogu2', { prompt: '黒の番です。A・B・Cの、どこに打ちますか。', hint: 'まっすぐ・T字・四角。急所が残っているのは、どの形でしたか。', tell: { b: 'Bの黒は「まっすぐ4つ」で、もう生きています。そのあいだに、Aの黒が取られました。', c: 'Cの黒は「四角の4つ」で、もう助からない石です。そのあいだに、Aの黒が取られました。' }, why: 'Aの「T字の4つ」だけが、先に打ったほうの勝ちです。Bの「まっすぐ4つ」はもう生きていて、Cの「四角の4つ」は、もう助かりません。' }),
+        q('isogu3', { prompt: '黒の番です。<strong>白を取る手</strong>は、A・B・Cのどこでしょう。', hint: 'もう生きている白と、ほうっておいても助からない白があります。', tell: { a: 'Aの白は「まっすぐ4つ」で、もう生きています。そのあいだに、Cの白が生きてしまいました。', b: 'Bの白は、中が2つ。ほうっておいても、もう助かりません。そのあいだに、Cの白が生きてしまいました。' }, why: 'Cの「曲がった3つ」だけが、まだ決まっていない白でした。Aは「まっすぐ4つ」で、もう取れません。Bは中が2つで、打たなくても、もう助からない石です。' }),
+        q('isogu4', { prompt: 'Aは、自分の黒を助ける手。Bは、白を取る手。<strong>どちらを先に打ちますか</strong>。', hint: 'どちらも、先に打ったほうの勝ちの石です。石の数をくらべましょう。', tell: { a: '左下の黒5個は助かりました。でも、そのあいだに、上の白12個が生きてしまいました。' }, why: 'どちらも、先に打ったほうの勝ちの石でした。白は12個、黒は5個。このあと左下の黒を取られても、大きいほうを取った黒が、ずっと得です。' }),
+      ],
+    },
+    // ── 11. 総復習 ─────────────────────────────────────
+    {
+      id: 'go.iki-matome', game: 'go', title: '総復習（10問）', desc: '見分ける・生きる・取る',
+      steps: [
+        {
+          type: 'teach', title: '見分け方のまとめ',
+          body: `<table class="gl__tab"><tbody>
+              <tr><th scope="row">中が2つ</th><td>${DEAD}</td></tr>
+              <tr><th scope="row">中が3つ</th><td>${FIRST}。急所はまん中</td></tr>
+              <tr><th scope="row">中が4つ</th><td>まっすぐ・曲がった：${LIVE}<br>T字：${FIRST}<br>四角：${DEAD}</td></tr>
+              <tr><th scope="row">中が5つ以上</th><td>ほとんど、${LIVE}<br>四角＋1つ・十字・四角＋2つ：${FIRST}</td></tr>
+              <tr><th scope="row">2線の石</th><td>隅は6個、辺は8個で、${LIVE}</td></tr>
+            </tbody></table>
+            <p>口があいているときは、<strong>「ふさいだら、どの形になる？」</strong>と考えます。</p>
+            <p>ここからは、いろいろな向きの問題を10問。レッスンの順番とは関係なく出てきます。</p>`,
+        },
+        q('ma1', { why: '「曲がった4つ」です。まん中が2つあるので、白が片方に打っても、もう片方に打てます。', tell: '「曲がった4つ」には、まん中が2つあります。' }),
+        q('ma3', { hint: '隅にあるT字です。急所は、ほかの3つの点とぜんぶとなり合っています。', tell: '白に、急所へ打たれてしまいました。', why: '「T字の4つ」のまん中です。白は、眼を2つ作れません。' }),
+        q('ma2', { hint: '口をふさぐより先に、中を分けられる点があります。', tell: { gi: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '中を分けて、上に眼が1つ。右下にも、もう1つ眼ができる広さが残っています。' }),
+        q('ma5', { why: '口が上と下に2つあります。黒が片方をふさいでも、もう片方から白に入られて、眼は1つだけです。', tell: '口が2つあるので、片方をふさいでも、もう片方から入られます。' }),
+        q('ma4', { hint: '上の眼と下の眼の、ななめの点を見てください。', why: '下の眼の、ななめの点です。はしの眼は、ななめを1つ取ると欠け眼。白の本物の眼は、上の1つだけになりました。' }),
+        q('ma8', { hint: '左に、すぐ眼にできる所があります。', tell: all('ie if ig hd', '急所を白に打たれて、眼を2つ作れませんでした。'), why: 'まず、左に眼が1つ。下にも、もう1つ眼ができる広さが残っています。' }),
+        q('ma9', { why: '「まっすぐ4つ」に、もう白が1手入っています。黒が先なら、もう1つのまん中に打って生き。もう1回白に打たれると死に。急いで打つ所です。', tell: 'まん中の点が、あと1つ残っています。そこにどちらが先に打つかで決まります。' }),
+        q('ma7', { hint: '中の形は「四角＋1つ」。いちばん多くの点と、となり合っているのは？', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋1つ」の急所です。白は、眼を2つに分けられません。' }),
+        q('ma6', { hint: 'すぐに眼が1つできて、まだ広い所も残る点を探しましょう。', why: 'まず、左に眼が1つ。右には、白がどちらの口から来ても、もう1つ眼ができる広さがあります。' }),
+        q('ma10', { hint: '白が口をふさぐと、中が広くなって、もう取れません。', tell: all('ib id', '白に口をふさがれて、中が広く残りました。'), why: '口から入って、中をせまくしました。このあと白がふさいでも、眼を2つ作れません。' }),
+      ],
+    },
+    // ── 12. 最後まで ────────────────────────────────────
+    {
+      id: 'go.iki-saigo', game: 'go', title: '最後まで打ちきる', desc: '白の反撃を受けて、生きる・取る',
+      steps: [
+        {
+          type: 'teach', title: '相手の番も、読んでみる',
+          body: `<p>最後は、1手では終わらない問題です。あなたが打つと、白も、いちばんねばる手で応えます。</p>
+            <p><strong>「ここに打つと、白はどこに打つ？」</strong>と、1手先を思いうかべてから打ちましょう。</p>
+            <p>まちがえても、その手のすぐ前から、やり直せます。</p>`,
+        },
+        q('sai1', { hint: 'まず、左にすぐ眼が1つできる点へ。そのあと、右の口から白が来ます。', tell: '左の眼と右の眼、どちらかが作れなくなりました。', why: '左に眼を1つ作って、右からの白にも、正しく応えられました。' }),
+        q('sai2', { hint: '急所に打ったあとは、中を1つずつうめていきます。黒石を取られても、また中に打てば大丈夫です。', why: '黒石を2つ取られても、白の眼は1つだけ。急所に打って、2つ目の眼を作らせない。この取り方を<strong>中手（なかで）</strong>といいます。' }),
+        q('sai3', { prompt: '隅の2線に、黒が6個並んでいます。白が先に攻めてきました。<strong>黒に眼を2つ作る</strong>まで、打ってください。', note: '白がどこに打ってくるかは、そのたびに変わります。', hint: '「口をふさいだら、中はどんな形？」と考えましょう。まっすぐ4つが残れば、大丈夫です。', why: '隅の6個は、白が先に打ってきても、生きられる数でした。' }),
+        q('sai4', { hint: '左の眼のななめに打って、欠け眼にします。そのあとは、欠け眼のほうから取っていけます。', why: '欠け眼は、つながっていない石を取りながら、つぶすことができます。白に残った本物の眼は、1つだけでした。' }),
+        q('sai5', { prompt: '辺の2線に、黒が8個並んでいます。白が先に攻めてきました。<strong>黒に眼を2つ作る</strong>まで、打ってください。', note: '白が上から来るか、下から来るかは、そのたびに変わります。', hint: '白が来たほうの口を、まずふさぎます。', why: '辺の8個も、白が先に打ってきても、生きられる数でした。これで、この章は終わりです。対局でも、囲まれそうな石を見たら「もし相手が先に打ったら？」と考えてみてください。' }),
+      ],
+    },
+  ];
+
+  const at = go.chapters.findIndex((c) => c.title === '五　眼と死活') + 1;
+  go.chapters.splice(at, 0, { title: '六　石の生き死に', lessons: LESSONS });
+  return { lessons: LESSONS };
 })();
 
 // ── js/data/go-chuban.js ─────────────────────────────────────
@@ -9838,9 +10240,9 @@ const NS_DGO_CHUBAN = (() => {
     },
   ];
 
-  // 「六　強くなるために」のすぐ次に入れる
-  const at = go.chapters.findIndex((c) => c.title === '六　強くなるために') + 1;
-  go.chapters.splice(at, 0, { title: '七　中盤の打ち方', lessons: LESSONS });
+  // 「七　強くなるために」のすぐ次に入れる
+  const at = go.chapters.findIndex((c) => c.title === '七　強くなるために') + 1;
+  go.chapters.splice(at, 0, { title: '八　中盤の打ち方', lessons: LESSONS });
   return {};
 })();
 // ── js/data/mahjong-mid.js ───────────────────────────────────

@@ -5252,7 +5252,7 @@ const COACH_FACTORY = () => {
   const LESSON_LINK = {
     chess: { hang: 'chess.tada-mitsuke', missed: 'chess.tada-toru', threat: 'chess.tada-nerai', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.tada-kazu',
       deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
-    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
+    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.mamori-kizuku', missedmate: 'shogi.check', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
   };
@@ -7420,11 +7420,15 @@ const NS_GOBOARD = (() => {
   }
 
   class GoBoard {
-    /** @param {HTMLElement} host  @param {{n:number, coords?:boolean}} opts */
+    /**
+     * @param {HTMLElement} host  @param {{n:number, coords?:boolean, view?:number[]}} opts
+     * view = [左, 上, 右, 下]（0から数える）：盤の一部分だけを大きく見せる。盤の端でない側は、線が続いて見えるように切る
+     */
     constructor(host, opts = {}) {
       this.host = host;
       this.n = opts.n || 9;
       this.coords = opts.coords ?? false;
+      this.view = opts.view || null;
       this.id = `gb${++uid}`;
       this.s = '.'.repeat(this.n * this.n);
       this.marks = {};
@@ -7460,7 +7464,7 @@ const NS_GOBOARD = (() => {
         try { byKeyboard = this.host.matches(':focus-visible'); } catch { }
         if (!byKeyboard) return;
         this.focused = true;
-        if (this.cursor == null) this.cursor = ((this.n / 2) | 0) * (this.n + 1);
+        if (this.cursor == null) this.cursor = this._middle();
         this.draw(); this._announce();
       });
       this.host.addEventListener('blur', () => { if (!this.focused) return; this.focused = false; this.draw(); });
@@ -7470,7 +7474,7 @@ const NS_GOBOARD = (() => {
         if (!this.focused && (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           this.focused = true;
-          if (this.cursor == null) this.cursor = ((n / 2) | 0) * (n + 1);
+          if (this.cursor == null) this.cursor = this._middle();
           this.draw(); this._announce();
           return;
         }
@@ -7479,8 +7483,9 @@ const NS_GOBOARD = (() => {
         const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (mv) {
           e.preventDefault();
-          x = Math.max(0, Math.min(n - 1, x + mv[0]));
-          y = Math.max(0, Math.min(n - 1, y + mv[1]));
+          const [x0, y0, x1, y1] = this.view || [0, 0, n - 1, n - 1];
+          x = Math.max(x0, Math.min(x1, x + mv[0]));
+          y = Math.max(y0, Math.min(y1, y + mv[1]));
           this.cursor = y * n + x;
           this.draw(); this._announce();
         } else if (e.key === 'Enter' || e.key === ' ') {
@@ -7490,6 +7495,11 @@ const NS_GOBOARD = (() => {
         }
       });
     }
+    /** キーボードで選びはじめる点（見えている範囲のまん中） */
+    _middle() {
+      const [x0, y0, x1, y1] = this.view || [0, 0, this.n - 1, this.n - 1];
+      return ((y0 + y1 + 1) >> 1) * this.n + ((x0 + x1 + 1) >> 1);
+    }
     /**
      * 2回タップで決める。1回目は仮置き（影の石）、同じ点をもう一度で決定。ほかの点なら仮置きを移す。
      * 石のある点のタップ（終局の死に石の指定など）は、そのまま handler に渡す。
@@ -7497,7 +7507,7 @@ const NS_GOBOARD = (() => {
     pickTwice(handler, enabled = confirmOn) {
       this.pending = null;
       this.onPick = (i) => {
-        if (!enabled() || this.s[i] !== '.') { this.pending = null; return handler(i); }
+        if (!enabled(i) || this.s[i] !== '.') { this.pending = null; return handler(i); }
         if (this.pending === i) { this.pending = null; this.draw(); return handler(i); }
         this.pending = i;
         this.draw();
@@ -7554,8 +7564,10 @@ const NS_GOBOARD = (() => {
       for (const [sx, sy] of STARS[n] || []) p.push(`<circle cx="${pad + sx * CELL}" cy="${pad + sy * CELL}" r="9" fill="#2f2416"/>`);
       if (this.dim) {
         for (const i of this.dim) {
-          const [x, y] = this.xy(i);
-          p.push(`<rect x="${x - CELL / 2}" y="${y - CELL / 2}" width="${CELL}" height="${CELL}" fill="#f4ecdb" opacity=".5" pointer-events="none"/>`);
+          // 盤の端の点は、ふちまで塗る
+          const [x, y] = this.xy(i), cx = i % n, cy = (i / n) | 0;
+          const x0 = cx ? x - CELL / 2 : 0, x1 = cx < n - 1 ? x + CELL / 2 : W, y0 = cy ? y - CELL / 2 : 0, y1 = cy < n - 1 ? y + CELL / 2 : W;
+          p.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#f4ecdb" opacity=".5" pointer-events="none"/>`);
         }
       }
       // 座標：上に 1, 2, 3…、右に 一, 二, 三…
@@ -7619,8 +7631,15 @@ const NS_GOBOARD = (() => {
         p.push(`<g class="gp" data-sq="${i}"><rect x="${x - CELL / 2}" y="${y - CELL / 2}" width="${CELL}" height="${CELL}" fill="transparent"/>${empty
           ? `<circle class="gp__ghost" cx="${x}" cy="${y}" r="45" fill="url(#${id}${ghost})"/>` : ''}</g>`);
       }
-      const maxRem = n >= 13 ? 30 : 26;
-      this.host.innerHTML = `<svg class="board goban${this.onPick ? ' is-live' : ''}" style="width:min(100%, ${maxRem}rem)" viewBox="0 0 ${W} ${W}" aria-hidden="true">${p.join('')}</svg>`;
+      let maxRem = n >= 13 ? 30 : 26, box = `0 0 ${W} ${W}`;
+      if (this.view) {
+        // 端の側はふちまで、途中で切る側は、となりの点とのまん中まで見せる
+        const [x0, y0, x1, y1] = this.view, lo = (k) => (k ? pad + (k - 0.5) * CELL : 0), hi = (k) => (k < n - 1 ? pad + (k + 0.5) * CELL : W);
+        const w = hi(x1) - lo(x0), h = hi(y1) - lo(y0);
+        box = `${lo(x0)} ${lo(y0)} ${w} ${h}`;
+        maxRem = +((w / CELL) * Math.min(2.9, 23 / (y1 - y0 + 1))).toFixed(2);
+      }
+      this.host.innerHTML = `<svg class="board goban${this.onPick ? ' is-live' : ''}" style="width:min(100%, ${maxRem}rem)" viewBox="${box}" aria-hidden="true">${p.join('')}</svg>`;
       this.host.appendChild(this.live);
       this.svg = this.host.querySelector('svg');
     }
@@ -7632,7 +7651,8 @@ const NS_GOBOARD = (() => {
       const ink = v === 'X' ? '#ffffff' : '#c2453a';
       switch (kind) {
         case 'last': return `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${v === 'X' ? '#fff' : '#1d2329'}" stroke-width="7" pointer-events="none"/>`;
-        case 'ok': return `<circle cx="${x}" cy="${y}" r="${onStone ? 30 : 24}" fill="${onStone ? 'none' : '#4f9e78'}" fill-opacity=".55" stroke="#1f6b4a" stroke-width="8" pointer-events="none"/>`;
+        // A・B などの文字がついた点では、文字の外側に見えるように、大きめの輪にする
+        case 'ok': return `<circle cx="${x}" cy="${y}" r="${onStone ? 30 : this.labels[i] ? 32 : 24}" fill="${onStone ? 'none' : '#4f9e78'}" fill-opacity=".55" stroke="#1f6b4a" stroke-width="8" pointer-events="none"/>`;
         case 'ng': return `<circle cx="${x}" cy="${y}" r="${onStone ? 49 : 30}" fill="${onStone ? 'none' : '#c2453a'}" fill-opacity=".35" stroke="#c2453a" stroke-width="8" pointer-events="none"/>`
           + (shapes ? `<path d="M${x - 17},${y - 17}L${x + 17},${y + 17}M${x + 17},${y - 17}L${x - 17},${y + 17}" stroke="${onStone ? ink : '#6e1f18'}" stroke-width="8" stroke-linecap="round" pointer-events="none"/>` : '');
         case 'hint': return `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#c8964a" stroke-width="8" stroke-dasharray="14 10" pointer-events="none"/>`;
@@ -16381,7 +16401,8 @@ const NS_LESSON = (() => {
   const hash32 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   //    解説・ヒントなど「問題の中身ではない文章」はIDの計算に入れない。誤字を直したり
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
-  const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds']);
+  const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds',
+    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view']);
   const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
   /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
   const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
@@ -18999,7 +19020,7 @@ const NS_LESSON = (() => {
     return out;
   }
   function goBoard(ctx, p, s) {
-    const b = new GoBoard(ctx.boardHost(), { n: p.n, coords: s.coords ?? false });
+    const b = new GoBoard(ctx.boardHost(), { n: p.n, coords: s.coords ?? false, view: s.view });
     if (p.outside?.length) b.dim = new Set(p.outside);   // 死活の問題：打たない範囲を薄くする
     return b;
   }
@@ -19067,6 +19088,7 @@ const NS_LESSON = (() => {
       if (picked.has(i)) return;
       // 答えが空き点だけなら石へのタップは、答えが石だけなら空き点へのタップは数えない
       if ((emptyOnly && p.s[i] !== '.') || (stonesOnly && p.s[i] === '.')) return;
+      if (s.only && !goLabelAt(p, i)) return;   // A・B・C から選ぶ問題：印のない点は数えない
       const list = unit(i);
       list.forEach((x) => picked.add(x));
       board.setMarks(marks());
@@ -19434,6 +19456,276 @@ const NS_LESSON = (() => {
     });
     ctx.actions([]);
   };
+  // ── 石の生き死に ─────────────────────────────────────────
+  // 手は2文字で書く：'ca'＝左から3・上から1、'--'＝パス。手順は、それをつなげた文字列
+  const lifeAt = (n, m) => (m === '--' ? -1 : (m.charCodeAt(1) - 97) * n + m.charCodeAt(0) - 97);
+  const lifeKey = (n, i) => String.fromCharCode(97 + (i % n), 97 + ((i / n) | 0));
+  const lifeMoves = (line) => line.match(/../g) || [];
+
+  /**
+   * 石の生き死に（黒の番）。どの手のあとも、最後（石を取る・眼が2つできる）まで読んだ手順が問題に書いてある。
+   *   ask：'live' 黒を生かす／'kill' 白を取る …… 1手を選ぶ。まちがえたら、そのあとの手順を盤の上で1手ずつ見せる
+   *        'status' …… もう生きている・先に打ったほう・もう助からない、から選ぶ
+   *   good = { 正解の手: 続き }、bad = { ほかの手: 取られる（生きられる）までの手順 }、fuzzy = [コウなどで、はっきりしない手]
+   *   seq = { me: 黒が先のとき, foe: 白が先のとき }、tell = だめな理由（文なら共通。{ 手か、印の文字: 文 } なら手ごと）
+   *   tree があれば、終わりまで自分で打つ：good = { 手: [白の応手, 次の場面]、終わりなら 0 }。starts = { 白の1手目: 場面 } なら、白から始まる
+   */
+  STEPS.glife = (ctx) => {
+    const s = ctx.step, p = goSetup(s), n = p.n;
+    const kill = s.ask === 'kill', status = s.ask === 'status', long = !!(s.tree || s.starts);
+    const hero = kill ? 'O' : 'X', ja = kill ? '白' : '黒', target = p.at(s.target), outside = new Set(p.outside);
+    const labels = goLabelsOf(p, s.labels);
+    ctx.prompt(s.prompt || (status ? 'この黒は、いまどうなっていますか。'
+      : `黒の番です。${long ? `<strong>${kill ? '白をぜんぶ取る' : '黒に眼を2つ作る'}</strong>まで、打ってください。` : `<strong>${kill ? '白を取る手' : '黒が生きる手'}</strong>は、どこでしょう。`}`));
+    if (s.note) ctx.mount.appendChild(el('p', 'note', s.note));
+    const board = goBoard(ctx, p, s);
+    const info = el('p', 'note gl__info');
+    info.setAttribute('aria-live', 'polite');
+    ctx.mount.appendChild(info);
+
+    // 盤のようす。k＝何手目まで打ったか、num＝石につける番号（何手目に打った石か）
+    const start = { pos: p.s, ko: -1, k: 0, num: {}, node: s.tree || null };
+    let cur = start, busy = false, back = null, tries = 0, token = 0;
+    /** 1手進める。打てない手なら null */
+    const put = (st, i, c) => {
+      if (i < 0) return { ...st, ko: -1, k: st.k + 1, took: 0 };
+      const r = GO.play(st.pos, n, i, c, st.ko);
+      if (r.illegal) return null;
+      const num = { ...st.num, [i]: st.k + 1 };
+      for (const j of r.captured) delete num[j];
+      return { ...st, pos: r.s, ko: r.ko, k: st.k + 1, num, took: r.captured.length };
+    };
+    const sound = (st) => (st.took ? sfx.capture('go') : sfx.place('go'));
+    const paint = (st, marks = {}, more = {}) => board.setPosition(st.pos, marks, { labels: { ...labels, ...st.num, ...more }, turn: 'X' });
+    /** できあがった眼に「眼」と書く。眼が2つないとき（まだ生きていないとき）は空 */
+    const eyesOf = (pos) => {
+      const alive = GO.bensonAlive(pos, n, hero), out = {}, seen = new Set(), N = GO.nbr(n);
+      if (!alive.has(target)) return out;
+      const mine = new Set(GO.group(pos, n, target).stones);
+      for (let i = 0; i < n * n; i++) {
+        if (pos[i] !== '.' || seen.has(i)) continue;
+        // hero の石で囲まれた範囲（中に取り残された相手の石もふくむ）。どの空き点も、印の石に接していれば眼
+        const reg = [i];
+        seen.add(i);
+        for (const a of reg) for (const b of N[a]) if (pos[b] !== hero && !seen.has(b)) { seen.add(b); reg.push(b); }
+        if (reg.every((a) => pos[a] !== '.' || N[a].some((b) => mine.has(b)))) out[i] = '眼';
+      }
+      return out;
+    };
+    /** 終わりの形を見せる：生きたら眼に印、取られたら、あとにうすい石。返り値＝取られたか */
+    const ending = (st) => {
+      const gone = st.pos[target] !== hero, m = {}, eyes = gone ? {} : eyesOf(st.pos);
+      if (gone) for (let i = 0; i < n * n; i++) if (p.s[i] === hero && st.pos[i] === '.') m[i] = `ghost${hero}`;
+      paint(st, m, eyes);
+      info.textContent = gone ? `${ja}は、ぜんぶ取られました。` : `${ja}に、眼が${Object.keys(eyes).length}つできました。`;
+      return gone;
+    };
+    // 説明は盤の下に出る。スマホで画面の下にかくれてしまうときは、見えるところまで少しだけ動かす
+    const reveal = (sel) => setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector(sel)
+      ?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+    const say = (html, kind) => { ctx.say(html, kind); reveal('.feedback'); };
+    const solved = (html, extra) => { board.onPick = null; ctx.solved(html, extra); reveal('.actions'); };
+
+    /** 手順を、盤の上で1手ずつ見せる。c＝はじめに打つ側。まだ解いていない問題では、「早送り」で終わりまでとばせる（replay＝見直しのときは、ボタンを変えない） */
+    const show = (from, line, c, done, replay = false) => {
+      const ms = lifeMoves(line), my = ++token, was = ctx.isSolved();
+      let st = from, k = 0;
+      busy = true;
+      paint(st);
+      info.textContent = '';
+      board.host.scrollIntoView({ block: 'nearest' });
+      const step = () => {
+        // 次の問題へ進んだ・「もう一度」で戻した・途中で「とばす」を押した
+        if (!ctx.alive() || my !== token || ctx.isSolved() !== was) return;
+        if (k >= ms.length) { busy = false; return done(st); }
+        const i = lifeAt(n, ms[k++]);
+        st = put(st, i, c) || st;
+        info.textContent = i < 0 ? `${GO.COLOR_JA[c]}は、もう打つ手がありません（パス）。` : '';
+        if (i >= 0) sound(st);
+        paint(st);
+        board.live.textContent = `${GO.COLOR_JA[c]}${st.k}、${GO.ptName(n, i)}`;
+        c = GO.other(c);
+        setTimeout(step, i < 0 ? 1300 : k >= ms.length ? 900 : 800);
+      };
+      if (!was && !replay && ms.length) {
+        ctx.actions([{ label: '早送り', variant: 'ghost', onClick: () => {
+          if (my !== token) return;
+          token++; busy = false;
+          for (; k < ms.length; c = GO.other(c)) st = put(st, lifeAt(n, ms[k++]), c) || st;
+          done(st);
+        } }]);
+      }
+      setTimeout(step, ms.length ? 700 : 0);
+    };
+    /** 見せ終わったら、「もう一度」か盤のタップで、もとの盤に戻す */
+    const retry = (again, more = []) => {
+      back = () => { back = null; busy = false; token++; again(); };
+      ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => back?.() }, ...more]);
+    };
+    /** その手（その答え）がだめな理由。tell が文なら、どの手にも同じ文を出す */
+    const tellOf = (...keys) => (typeof s.tell === 'string' ? s.tell : keys.map((k) => s.tell?.[k]).find(Boolean) || '');
+    const hintText = () => (s.hint ? `<br><span class="note">ヒント：${s.hint}</span>` : '');
+
+    // ── 状態を答える問題
+    if (status) {
+      const box = el('div', 'choices nk__opts gl__opts');
+      ctx.mount.appendChild(box);
+      paint(start);
+      const see = (c) => { if (!busy) show(start, c === 'X' ? s.seq.me : s.seq.foe, c, ending); };
+      const opts = [['alive', 'もう生きている', '白が先に打っても、眼が2つできる'], ['first', '先に打ったほうの勝ち', '黒が先なら生き、白が先なら死に'], ['dead', 'もう助からない', '黒が先に打っても、眼が2つできない']];
+      const btns = opts.map(([k, name, sub]) => {
+        const b = el('button', 'choice', `<span class="nk__l">${name}</span><small>${sub}</small>`);
+        b.addEventListener('click', () => {
+          if (busy || ctx.isSolved()) return;
+          back = board.onPick = null;
+          if (k === s.answer) {
+            b.dataset.s = 'ok';
+            btns.forEach((x) => (x.disabled = true));
+            paint(start, {}, k === 'alive' && !s.seq.foe ? eyesOf(p.s) : {});
+            info.textContent = '';
+            const f = { label: '白が先に打つと？', variant: 'ghost', onClick: () => see('O') }, m = { label: '黒が先に打つと？', variant: 'ghost', onClick: () => see('X') };
+            return solved(`<b>その通り</b>${s.why || ''}`, k === 'first' ? [m, f] : k === 'dead' ? [m] : s.seq.foe ? [f] : []);
+          }
+          // まちがい：実際に打ってみせる
+          const c = s.answer === 'alive' || (s.answer === 'first' && k === 'alive') ? 'O' : 'X';
+          b.dataset.s = 'ng'; b.disabled = true;
+          ctx.miss();
+          ctx.actions([]);
+          ctx.say(`<b>では、${GO.COLOR_JA[c]}から先に打ってみます</b>盤を見ていてください。`);
+          show(start, c === 'X' ? s.seq.me : s.seq.foe, c, (st) => {
+            const gone = ending(st);
+            say(`<b>${GO.COLOR_JA[c]}が先に打${gone === (c === 'O') ? 'つと' : 'っても'}、黒は${gone ? '取られました' : '生きました'}</b>${tellOf(k)}${hintText()}`, 'ng');
+            back = () => { back = null; board.onPick = null; paint(start); info.textContent = ''; ctx.actions([]); };
+            board.onPick = () => back?.();
+            ctx.actions([{ label: 'もとの形に戻す', variant: 'ghost', onClick: () => back?.() }]);
+          });
+        });
+        box.appendChild(b);
+        return b;
+      });
+      ctx.actions([]);
+      return;
+    }
+
+    // ── 打つ問題
+    const node = () => cur.node || s;
+    const buttons = () => ctx.actions([...(s.hint ? [{
+      label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); say(`<b>ヒント</b>${s.hint}`); },
+    }] : []), ...(tries >= 2 ? [{
+      // 2回まちがえたら、答えも見られるようにする（分からないまま、先へ進めなくなるのを防ぐ）
+      label: '答えを見る', variant: 'ghost', onClick: () => {
+        if (busy) return;
+        ctx.miss();
+        paint(cur, Object.fromEntries(Object.keys(node().good).map((m) => [lifeAt(n, m), 'ok'])));
+        ctx.say('<b>緑の印が、答えです</b>そこに打ってみてください。');
+      },
+    }] : [])]);
+    const good = (i, next) => {
+      const st = put(cur, i, 'X');
+      sound(st);
+      if (!long) {
+        const more = () => { if (!busy) show(st, next, 'O', ending); };
+        next ? paint(st) : ending(st);
+        return solved(`<b>その通り</b>${s.why || ''}`, next ? [{ label: 'つづきを見る', variant: 'ghost', onClick: more }] : []);
+      }
+      if (!next) { ending(st); return solved(`<b>${kill ? '白を、ぜんぶ取りました' : '黒が生きました'}</b>${s.why || ''}`); }
+      paint(st);
+      ctx.clear();
+      reply(st, ...next);
+    };
+    /** 終わりまで打つ問題：白の応手 */
+    const reply = (st, m, then) => {
+      busy = true;
+      info.textContent = '白の番です…';
+      setTimeout(() => {
+        if (!ctx.alive() || ctx.isSolved()) return;
+        const i = lifeAt(n, m);
+        cur = { ...put(st, i, 'O'), node: then };
+        if (i >= 0) sound(cur);
+        paint(cur);
+        busy = false;
+        info.textContent = i < 0 ? '白は、もう打つ手がありません（パス）。黒の番です。' : '黒の番です。';
+      }, 700);
+    };
+    const bad = (i, line) => {
+      const from = cur, st = put(from, i, 'X');
+      const own = tellOf(goLabelAt(p, i), lifeKey(n, i));
+      ctx.miss();
+      tries++;
+      sound(st);
+      ctx.actions([]);
+      ctx.say('<b>その手のあと、白の番です</b>盤を見ていてください。');
+      const after = (end) => {
+        ending(end);
+        say(`<b>${kill ? '白が生きてしまいました' : '黒は、取られてしまいました'}</b>${own || (kill ? '眼が2つある石は、もう取れません。' : '眼を2つ作れませんでした。')}${hintText()}`, 'ng');
+        retry(() => { cur = from; ctx.clear(); info.textContent = long ? '黒の番です。' : ''; paint(cur); buttons(); },
+          [{ label: '手順を見直す', variant: 'ghost', onClick: () => { if (!busy) show(st, line, 'O', ending, true); } }]);
+      };
+      show(st, line, 'O', after);
+    };
+    const tap = (i) => {
+      if (busy || ctx.isSolved()) return;
+      if (back) return back();
+      if (s.only && !goLabelAt(p, i)) return ctx.say(`<b>印のついた点から選んでください</b>${s.labels.map((k) => k.toUpperCase()).join('・')} のどれかです。`);
+      if (outside.has(i)) return ctx.say('<b>色のうすい所は、この問題では使いません</b>明るい所の、空いた点に打ってください。');
+      const r = GO.play(cur.pos, n, i, 'X', cur.ko), m = lifeKey(n, i), q = node();
+      if (r.illegal) return ctx.say(`<b>そこには打てません</b>${s.illegalMsg?.[r.illegal] || GO_ILLEGAL_JA[r.illegal]}`, 'ng');
+      if (m in q.good) return good(i, q.good[m]);
+      if (m in q.bad) return bad(i, q.bad[m]);
+      // コウの争いなど、結果がはっきりしない手：ミスには数えない
+      ctx.say('<b>もっと確かな手があります</b>その手でもうまくいくかもしれませんが、コウの争い（取ったり取られたり）などになって、はっきりしません。');
+    };
+    // 大きく見せている盤では、1回のタップで打つ。横に8つ・縦に10こ以上ならぶ盤は石が小さいので、仮置きしてから決める
+    const [x0, y0, x1, y1] = s.view || [0, 0, n - 1, n - 1], fine = x1 - x0 >= 7 || y1 - y0 >= 9;
+    board.pickTwice(tap, (i) => fine && NS_GOBOARD.confirmOn() && !busy && !back && !outside.has(i) && (!s.only || !!goLabelAt(p, i)));
+    paint(cur);
+    buttons();
+    if (s.starts) {
+      const ks = Object.keys(s.starts), m = ks[Math.floor(Math.random() * ks.length)];
+      reply(start, m, s.starts[m]);
+    } else if (long) info.textContent = '黒の番です。';
+  };
+
+  /**
+   * 自己診断用：生き死にの問題に書いた手順が、ほんとうに打てて、書いたとおりの結果（取られる・眼が2つできる）になるか。
+   * だめなところを文章の配列で返す
+   */
+  function lifeErrors(s) {
+    const p = goSetup(s), n = p.n, kill = s.ask === 'kill', hero = kill ? 'O' : 'X', target = p.at(s.target), out = [];
+    const run = (pos, ko, line, c) => {
+      for (const m of lifeMoves(line)) {
+        const i = lifeAt(n, m);
+        if (i < 0) { ko = -1; c = GO.other(c); continue; }
+        const r = GO.play(pos, n, i, c, ko);
+        if (r.illegal) { out.push(`打てない手がある（${line} の ${m}）`); return null; }
+        pos = r.s; ko = r.ko; c = GO.other(c);
+      }
+      return { pos, ko };
+    };
+    const ends = (e, dead, what) => {
+      if (!e) return;
+      const gone = e.pos[target] !== hero, live = !gone && GO.bensonAlive(e.pos, n, hero).has(target);
+      if (dead ? !gone : !live) out.push(`${what}：${dead ? '取られていない' : '眼が2つできていない'}`);
+    };
+    if (p.s[target] !== hero) out.push('印の石がない');
+    if (s.ask === 'status') {
+      ends(run(p.s, -1, s.seq.me, 'X'), s.answer === 'dead', '黒が先');
+      ends(run(p.s, -1, s.seq.foe, 'O'), s.answer !== 'alive', '白が先');
+      return out;
+    }
+    const walk = (pos, ko, q, long) => {
+      if (!Object.keys(q.good).length) out.push('正解がない');
+      for (const [m, v] of Object.entries(q.good)) {
+        const e = run(pos, ko, long ? m + (v ? v[0] : '') : m + v, 'X');
+        if (long && v) { if (e) walk(e.pos, e.ko, v[1], true); } else ends(e, kill, `正解 ${m}`);
+      }
+      for (const [m, v] of Object.entries(q.bad)) ends(run(pos, ko, m + v, 'X'), !kill, `はずれ ${m}`);
+    };
+    if (s.starts) for (const [m, q] of Object.entries(s.starts)) { const e = run(p.s, -1, m, 'O'); if (e) walk(e.pos, e.ko, q, true); }
+    else walk(p.s, -1, s.tree || s, !!s.tree);
+    return out;
+  }
+
   /** 自己診断用：その問題で目標を果たす手（gmove・gseq の1手目）を全部 */
   function goSolutions(s) {
     const p = goSetup(s), n = p.n;
@@ -19584,5 +19876,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
 })();
