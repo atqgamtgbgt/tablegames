@@ -5252,7 +5252,7 @@ const COACH_FACTORY = () => {
   const LESSON_LINK = {
     chess: { hang: 'chess.tada-mitsuke', missed: 'chess.tada-toru', threat: 'chess.tada-nerai', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.tada-kazu',
       deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
-    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.eye', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
+    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.mamori-kizuku', missedmate: 'shogi.check', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
   };
@@ -6272,8 +6272,8 @@ const COACH_FACTORY = () => {
     gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
-  const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.betaori',
-    dealin: 'mahjong.oshihiki', value: 'mahjong.yaku-why', riichi: 'mahjong.riichi',
+  const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.mamori-kimeru',
+    dealin: 'mahjong.mamori-genbutsu', value: 'mahjong.yaku-why', riichi: 'mahjong.riichi',
     nakiyaku: 'mahjong.naki-yakunashi', agarimiss: 'mahjong.pat-tamen', agarirasu: 'mahjong.allast' };
   const lessonFor = (game, kind) => (game === 'mahjong' ? MJ_LINK[kind] : LESSON_LINK[game]?.[kind]) || null;
 
@@ -7420,11 +7420,15 @@ const NS_GOBOARD = (() => {
   }
 
   class GoBoard {
-    /** @param {HTMLElement} host  @param {{n:number, coords?:boolean}} opts */
+    /**
+     * @param {HTMLElement} host  @param {{n:number, coords?:boolean, view?:number[]}} opts
+     * view = [左, 上, 右, 下]（0から数える）：盤の一部分だけを大きく見せる。盤の端でない側は、線が続いて見えるように切る
+     */
     constructor(host, opts = {}) {
       this.host = host;
       this.n = opts.n || 9;
       this.coords = opts.coords ?? false;
+      this.view = opts.view || null;
       this.id = `gb${++uid}`;
       this.s = '.'.repeat(this.n * this.n);
       this.marks = {};
@@ -7460,7 +7464,7 @@ const NS_GOBOARD = (() => {
         try { byKeyboard = this.host.matches(':focus-visible'); } catch { }
         if (!byKeyboard) return;
         this.focused = true;
-        if (this.cursor == null) this.cursor = ((this.n / 2) | 0) * (this.n + 1);
+        if (this.cursor == null) this.cursor = this._middle();
         this.draw(); this._announce();
       });
       this.host.addEventListener('blur', () => { if (!this.focused) return; this.focused = false; this.draw(); });
@@ -7470,7 +7474,7 @@ const NS_GOBOARD = (() => {
         if (!this.focused && (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           this.focused = true;
-          if (this.cursor == null) this.cursor = ((n / 2) | 0) * (n + 1);
+          if (this.cursor == null) this.cursor = this._middle();
           this.draw(); this._announce();
           return;
         }
@@ -7479,8 +7483,9 @@ const NS_GOBOARD = (() => {
         const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (mv) {
           e.preventDefault();
-          x = Math.max(0, Math.min(n - 1, x + mv[0]));
-          y = Math.max(0, Math.min(n - 1, y + mv[1]));
+          const [x0, y0, x1, y1] = this.view || [0, 0, n - 1, n - 1];
+          x = Math.max(x0, Math.min(x1, x + mv[0]));
+          y = Math.max(y0, Math.min(y1, y + mv[1]));
           this.cursor = y * n + x;
           this.draw(); this._announce();
         } else if (e.key === 'Enter' || e.key === ' ') {
@@ -7490,6 +7495,11 @@ const NS_GOBOARD = (() => {
         }
       });
     }
+    /** キーボードで選びはじめる点（見えている範囲のまん中） */
+    _middle() {
+      const [x0, y0, x1, y1] = this.view || [0, 0, this.n - 1, this.n - 1];
+      return ((y0 + y1 + 1) >> 1) * this.n + ((x0 + x1 + 1) >> 1);
+    }
     /**
      * 2回タップで決める。1回目は仮置き（影の石）、同じ点をもう一度で決定。ほかの点なら仮置きを移す。
      * 石のある点のタップ（終局の死に石の指定など）は、そのまま handler に渡す。
@@ -7497,7 +7507,7 @@ const NS_GOBOARD = (() => {
     pickTwice(handler, enabled = confirmOn) {
       this.pending = null;
       this.onPick = (i) => {
-        if (!enabled() || this.s[i] !== '.') { this.pending = null; return handler(i); }
+        if (!enabled(i) || this.s[i] !== '.') { this.pending = null; return handler(i); }
         if (this.pending === i) { this.pending = null; this.draw(); return handler(i); }
         this.pending = i;
         this.draw();
@@ -7554,8 +7564,10 @@ const NS_GOBOARD = (() => {
       for (const [sx, sy] of STARS[n] || []) p.push(`<circle cx="${pad + sx * CELL}" cy="${pad + sy * CELL}" r="9" fill="#2f2416"/>`);
       if (this.dim) {
         for (const i of this.dim) {
-          const [x, y] = this.xy(i);
-          p.push(`<rect x="${x - CELL / 2}" y="${y - CELL / 2}" width="${CELL}" height="${CELL}" fill="#f4ecdb" opacity=".5" pointer-events="none"/>`);
+          // 盤の端の点は、ふちまで塗る
+          const [x, y] = this.xy(i), cx = i % n, cy = (i / n) | 0;
+          const x0 = cx ? x - CELL / 2 : 0, x1 = cx < n - 1 ? x + CELL / 2 : W, y0 = cy ? y - CELL / 2 : 0, y1 = cy < n - 1 ? y + CELL / 2 : W;
+          p.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#f4ecdb" opacity=".5" pointer-events="none"/>`);
         }
       }
       // 座標：上に 1, 2, 3…、右に 一, 二, 三…
@@ -7619,8 +7631,15 @@ const NS_GOBOARD = (() => {
         p.push(`<g class="gp" data-sq="${i}"><rect x="${x - CELL / 2}" y="${y - CELL / 2}" width="${CELL}" height="${CELL}" fill="transparent"/>${empty
           ? `<circle class="gp__ghost" cx="${x}" cy="${y}" r="45" fill="url(#${id}${ghost})"/>` : ''}</g>`);
       }
-      const maxRem = n >= 13 ? 30 : 26;
-      this.host.innerHTML = `<svg class="board goban${this.onPick ? ' is-live' : ''}" style="width:min(100%, ${maxRem}rem)" viewBox="0 0 ${W} ${W}" aria-hidden="true">${p.join('')}</svg>`;
+      let maxRem = n >= 13 ? 30 : 26, box = `0 0 ${W} ${W}`;
+      if (this.view) {
+        // 端の側はふちまで、途中で切る側は、となりの点とのまん中まで見せる
+        const [x0, y0, x1, y1] = this.view, lo = (k) => (k ? pad + (k - 0.5) * CELL : 0), hi = (k) => (k < n - 1 ? pad + (k + 0.5) * CELL : W);
+        const w = hi(x1) - lo(x0), h = hi(y1) - lo(y0);
+        box = `${lo(x0)} ${lo(y0)} ${w} ${h}`;
+        maxRem = +((w / CELL) * Math.min(2.9, 23 / (y1 - y0 + 1))).toFixed(2);
+      }
+      this.host.innerHTML = `<svg class="board goban${this.onPick ? ' is-live' : ''}" style="width:min(100%, ${maxRem}rem)" viewBox="${box}" aria-hidden="true">${p.join('')}</svg>`;
       this.host.appendChild(this.live);
       this.svg = this.host.querySelector('svg');
     }
@@ -7632,7 +7651,8 @@ const NS_GOBOARD = (() => {
       const ink = v === 'X' ? '#ffffff' : '#c2453a';
       switch (kind) {
         case 'last': return `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${v === 'X' ? '#fff' : '#1d2329'}" stroke-width="7" pointer-events="none"/>`;
-        case 'ok': return `<circle cx="${x}" cy="${y}" r="${onStone ? 30 : 24}" fill="${onStone ? 'none' : '#4f9e78'}" fill-opacity=".55" stroke="#1f6b4a" stroke-width="8" pointer-events="none"/>`;
+        // A・B などの文字がついた点では、文字の外側に見えるように、大きめの輪にする
+        case 'ok': return `<circle cx="${x}" cy="${y}" r="${onStone ? 30 : this.labels[i] ? 32 : 24}" fill="${onStone ? 'none' : '#4f9e78'}" fill-opacity=".55" stroke="#1f6b4a" stroke-width="8" pointer-events="none"/>`;
         case 'ng': return `<circle cx="${x}" cy="${y}" r="${onStone ? 49 : 30}" fill="${onStone ? 'none' : '#c2453a'}" fill-opacity=".35" stroke="#c2453a" stroke-width="8" pointer-events="none"/>`
           + (shapes ? `<path d="M${x - 17},${y - 17}L${x + 17},${y + 17}M${x + 17},${y - 17}L${x - 17},${y + 17}" stroke="${onStone ? ink : '#6e1f18'}" stroke-width="8" stroke-linecap="round" pointer-events="none"/>` : '');
         case 'hint': return `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#c8964a" stroke-width="8" stroke-dasharray="14 10" pointer-events="none"/>`;
@@ -8598,23 +8618,25 @@ const NS_MJAI = (() => {
   /** 場に見えている牌の枚数（34種） */
   const seenCounts = (game) => M.toCounts(seenTiles(game));
 
-  function danger(game, tile, target) {
+  //   me を渡すと、自分の手の牌も「見えている牌」に数える（字牌の残り枚数と、壁が正しく分かる）。
+  //   大小の順番は、公開されている実戦の集計（リーチ直後の、牌ごとの当たりやすさ）に合わせてある
+  function danger(game, tile, target, me = null) {
     tile = M.norm(tile);
     const safe = genbutsu(game, target);
     if (safe.has(tile)) return 0;
-    const seen = seenCounts(game), suji = sujiOf(tile, safe, seen);
-    if (suji === 'full') {
-      const n = Number(tile[1]);
-      // スジでも単騎・双ポン・嵌張には当たる。端ほど安全
-      return n === 1 || n === 9 ? 3 : n === 2 || n === 8 ? 4 : 5;
-    }
+    const seen = seenCounts(game);
+    if (me != null) for (const t of game.fullHand(me)) seen[M.toIndex(t)]++;
+    const suji = sujiOf(tile, safe, seen), n = Number(tile[1]);
+    // スジでも単騎・双ポン・嵌張には当たる。端ほど安全
+    if (suji === 'full') return n === 1 || n === 9 ? 3 : n === 3 || n === 7 ? 5 : 4;
     if (suji === 'half') return 9;
-    const visible = seen[M.toIndex(tile)];
-    if (M.isHonor(tile)) return visible >= 3 ? 1 : visible >= 2 ? 3 : 6;
-    const n = Number(tile[1]);
+    if (M.isHonor(tile)) {
+      const visible = seen[M.toIndex(tile)] + (me != null ? 0 : 1);   // me がないときは、いま切ろうとしている1枚を足す
+      return visible >= 3 ? 1 : visible === 2 ? 3 : 4;
+    }
     if (n === 1 || n === 9) return 7;
     if (n === 2 || n === 8) return 9;
-    return 12;   // 中張牌がいちばん危ない
+    return n === 3 || n === 7 ? 10 : 12;   // まん中の4・5・6がいちばん危ない（左右の両面待ちに当たる）
   }
 
   /** いまリーチしている他家 */
@@ -8633,6 +8655,18 @@ const NS_MJAI = (() => {
     return sh >= 2;
   }
 
+  /** 100％安全な牌の種類：'gen' リーチした人が自分で捨てた牌（現物）／'pass' リーチのあとに通った牌／'both' 2人以上のリーチで、人によってちがう */
+  function safeKind(game, me, tile) {
+    const t = M.norm(tile), own = riichiPlayers(game, me).map((p) => game.discards[p].some((d) => M.norm(d.tile) === t));
+    return own.every(Boolean) ? 'gen' : own.length > 1 ? 'both' : 'pass';
+  }
+  const SAFE_WHY = {
+    gen: 'リーチした人が自分で捨てている牌（現物）なので、100%当たりません。',
+    pass: 'リーチのあとに、だれかが切って通った牌なので、100%当たりません。',
+    both: 'リーチした人みんなに安全な牌（現物か、リーチのあとに通った牌）なので、100%当たりません。',
+  };
+  const safeReason = (game, me, safe, prefix = '') => `${prefix}${safe.danger === 0 ? SAFE_WHY[safeKind(game, me, safe.tile)] : 'いまの手牌でいちばん安全です。'}`;
+
   /** 降りるときに切る牌（いちばん安全なもの） */
   function safestDiscard(game, me) {
     const threats = riichiPlayers(game, me);
@@ -8640,7 +8674,7 @@ const NS_MJAI = (() => {
     let best = null, bestD = Infinity;
     for (const t of new Set(hand)) {
       if (game.canDiscard && !game.canDiscard(me, t)) continue;   // 喰い替えで切れない牌
-      const d = Math.max(...threats.map((p) => danger(game, t, p)));
+      const d = Math.max(...threats.map((p) => danger(game, t, p, me)));
       if (d < bestD) { bestD = d; best = t; }
     }
     return { tile: best, danger: bestD };
@@ -8705,8 +8739,8 @@ const NS_MJAI = (() => {
       const best = table[0];
       const tied = table.filter((r) => r.shanten === best.shanten && r.tiles >= best.tiles - 2);
       tied.sort((a, b) =>
-        Math.max(...threats.map((p) => danger(game, a.tile, p))) -
-        Math.max(...threats.map((p) => danger(game, b.tile, p))));
+        Math.max(...threats.map((p) => danger(game, a.tile, p, me))) -
+        Math.max(...threats.map((p) => danger(game, b.tile, p, me))));
       return { action: 'discard', tile: tied[0].tile };
     }
     return { action: 'discard', tile: table[0].tile };
@@ -9093,12 +9127,12 @@ const NS_MJAI = (() => {
     if (!risk || !risk.ends) return { review, note: null };
     const u = al.unit || '着';
     const threats = riichiPlayers(game, me);
-    const d = Math.max(...threats.map((p) => danger(game, tile, p)));
+    const d = Math.max(...threats.map((p) => danger(game, tile, p, me)));
     const safe = safestDiscard(game, me);
     const sh = M.shantenAll(M.sortTiles(game.hands[me]), game.setsNeeded(me));
     const dangerous = d >= 9 && safe.tile != null && safe.danger < d;
     const better = safe.tile != null ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-      reason: safe.danger === 0 ? '現物なので100%安全です。' : 'いまの手牌でいちばん安全です。' } : null;
+      reason: safeReason(game, me, safe) } : null;
     const worse = (a, b) => (a === 'blunder' || b === 'blunder' ? 'blunder' : 'miss');
     if (risk.cur === 4) {
       // ラス目：振り込んでも着順は下がらない。降りる・押すの指摘はせず、手を進めたかを見る
@@ -9230,7 +9264,7 @@ const NS_MJAI = (() => {
     const risk = al ? allLastRisk(game, me, al, game.fullHand(me)) : null;
     if (risk && risk.ends) {
       const better = safe.tile != null ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-        reason: safe.danger === 0 ? 'リーチした人が自分で捨てている牌なので、100%当たりません。' : 'いまの手牌でいちばん安全です。' } : null;
+        reason: safeReason(game, me, safe) } : null;
       if (risk.cur === 4) {
         return { level: 'ok', lines: [{ kind: 'push', what: `${names}がリーチ。あなたはオーラスのラス目です。`,
           why: `振り込んでも順位は下がりません。${risk.rise ? `あがれば${risk.riseRank}位に上がれる手なので、押しましょう。` : 'ラスを抜けるには、あがるしかありません。降りずに手を進めましょう。'}`,
@@ -9281,50 +9315,52 @@ const NS_MJAI = (() => {
         what: `${names}がリーチ。あなたの手はテンパイまであと${sh}枚です。ここは降りる場面です。`,
         why: '手が遠いのに押すと、あがれないうえに振り込みます。麻雀でいちばん大きな損はこれです。' + oya,
         better: { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-          reason: safe.danger === 0 ? 'リーチした人が自分で捨てている牌なので、100%当たりません。' : 'いまの手牌でいちばん安全です。' },
+          reason: safeReason(game, me, safe) },
         lesson: '麻雀は4人で1人しかあがれません。「あがる技術」と同じくらい「振り込まない技術」が効きます。',
       }],
     };
   }
 
-  /** 切った後の講評。押し引きがあるときはそちらを優先する */
-  function reviewDiscard4(game, me, tile) {
+  /** 切った後の講評。押し引きがあるときはそちらを優先する。fold：「降りる練習」なので、手がテンパイに近づいても、降りる場面として見る */
+  function reviewDiscard4(game, me, tile, fold = false) {
     const threats = riichiPlayers(game, me);
     const lines = [];
     let level = 'ok';
 
     if (threats.length) {
-      const d = Math.max(...threats.map((p) => danger(game, tile, p)));
+      const d = Math.max(...threats.map((p) => danger(game, tile, p, me)));
       const sh = M.shantenAll(M.sortTiles(game.hands[me]), game.setsNeeded(me));
       const safe = safestDiscard(game, me);
       if (d === 0) {
+        const k = safeKind(game, me, tile), nm = M.tileName(tile);
         lines.push({
           kind: 'safe',
-          what: `${M.tileName(tile)}は現物です。100%当たりません。`,
-          why: '自分が捨てた牌ではロンできない（フリテン）ので、リーチした人の捨て牌は完全に安全です。',
+          what: k === 'gen' ? `${nm}は現物です。100%当たりません。` : k === 'pass' ? `${nm}は、リーチのあとに通った牌です。100%当たりません。` : `${nm}は、リーチした人みんなに安全な牌です。100%当たりません。`,
+          why: k === 'gen' ? '自分が捨てた牌ではロンできない（フリテン）ので、リーチした人の捨て牌は完全に安全です。'
+            : `${k === 'both' ? 'それぞれの現物か、リーチのあとに通った牌です。' : ''}リーチした人は、当たり牌を1回見のがすと、もうロンできなくなります。だから、リーチのあとに通った牌は完全に安全です。`,
           lesson: '降りるときは、まずリーチした人の捨て牌の中から探します。',
         });
-      } else if (sh >= 2 && safe.tile != null && safe.danger < d && (d >= 9 || d - safe.danger >= 3)) {
+      } else if ((fold || sh >= 2) && safe.tile != null && safe.danger < d && (d >= 9 || d - safe.danger >= 3)) {
         // 手が遠い（降りる場面）のに、もっと安全な牌があった
         level = d >= 9 ? 'blunder' : 'miss';
         lines.push({
           kind: 'push',
-          what: d >= 9
+          what: sh < 2 ? (d >= 9 ? `${M.tileName(tile)}は危ない牌です。` : `${M.tileName(tile)}より安全な牌がありました。`) : d >= 9
             ? `${M.tileName(tile)}は危ない牌です。しかも手はテンパイまであと${sh}枚です。`
             : `${M.tileName(tile)}より安全な牌がありました。手はテンパイまであと${sh}枚で、降りる場面です。`,
           why: d >= 9
-            ? '手が遠いのに危険牌を押すのは、いちばん損な打ち方です。あがれないうえに振り込みます。'
+            ? (sh < 2 ? '降りると決めたら、テンパイに近づいても、最後まで安全な牌を切ります。' : '手が遠いのに危険牌を押すのは、いちばん損な打ち方です。あがれないうえに振り込みます。')
             : '降りるときは、いちばん安全な牌から順に切ります。少しでも当たる可能性のある牌は、あとに回します。',
           better: { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-            reason: safe.danger === 0 ? '現物なので100%安全です。' : 'いまの手牌でいちばん安全です。' },
-          lesson: '手が遠い（テンパイまであと2枚以上）＋ リーチが入っている ＝ 降りる。この条件だけ覚えてください。',
+            reason: safeReason(game, me, safe) },
+          lesson: sh < 2 ? '' : '手が遠い（テンパイまであと2枚以上）＋ リーチが入っている ＝ 降りる。この条件だけ覚えてください。',
         });
-      } else if (sh >= 2) {
+      } else if (fold || sh >= 2) {
         // 降りる場面で、安全な牌（またはそれに近い牌）を選べている
         lines.push({
           kind: 'safe',
           what: safe.danger < d ? `${M.tileName(tile)}は、比較的安全な牌です。` : `${M.tileName(tile)}は、いまの手でいちばん安全な牌です。`,
-          why: '手が遠いので降りる場面です。現物がないときは、スジの牌や、場に見えている字牌から切ります。',
+          why: `${sh >= 2 ? '手が遠いので降りる場面です。' : ''}現物がないときは、スジの牌や、たくさん見えている字牌から切ります。`,
           lesson: '',
         });
       } else if (sh === 1 && d >= 9 && safe.tile != null && safe.danger < d) {
@@ -9339,7 +9375,7 @@ const NS_MJAI = (() => {
             : '3〜7の牌は、両面待ちの両側になりやすく、いちばん当たりやすい牌です。')
             + '手はあと1枚でテンパイなので、押すか降りるかは判断が分かれる場面です。押すなら、承知のうえで。',
           better: safe.tile != null && safe.danger < d ? { tile: safe.tile, label: `${M.tileName(safe.tile)}切り`,
-            reason: safe.danger === 0 ? '降りるなら、現物なので100%安全です。' : '降りるなら、いまの手牌でいちばん安全です。' } : null,
+            reason: safeReason(game, me, safe, '降りるなら、') } : null,
           lesson: '危ない順は、3〜7 → 2と8 → 1と9 → 字牌 → 現物。',
         });
       }
@@ -9352,13 +9388,14 @@ const NS_MJAI = (() => {
    * 1打ぶんの講評をまとめる：押し引き → 受け入れ → ドラ・役。4人打ちの対局と、牌譜の振り返りで同じものを使う。
    * game は切った「後」の状態。o.seen：見えている牌（受け入れの残り枚数を数える）、o.banned：喰い替えで切れなかった牌。
    * リーチに対して、受け入れの広い牌より安全な牌で手を進めた（回し打ち）なら、受け入れやドラの損は問わない
+   * o.fold：「降りる練習」。安全な牌を切れたかだけを見る
    */
   function reviewTurn(game, me, before, tile, o = {}) {
     const sets = game.setsNeeded(me);
     // オーラスなら、押し引きを着順で見直す（o.allLast：牌譜の振り返りから渡す。4人打ちの対局は game から作る）
     const al = o.allLast !== undefined ? o.allLast : (game.isAllLast && game.isAllLast()
       ? { scores: game.scores, oya: game.oya, honba: game.honba, pot: game.riichiSticks, first: 0, target: 0, yame: false, unit: '位' } : null);
-    const raw = reviewDiscard4(game, me, tile);
+    const raw = reviewDiscard4(game, me, tile, o.fold);
     const { review, note } = al ? allLastPush(game, me, tile, raw, al) : { review: raw, note: null };
     const withNote = (rv) => (note ? { ...rv, lines: [note, ...rv.lines] } : rv);
     if (review.lines.length) return withNote(review);
@@ -9368,7 +9405,7 @@ const NS_MJAI = (() => {
     const keep = yakuhai.filter((t) => cnt[M.toIndex(t)] >= 2);
     const exclude = new Set([...[...(o.banned || [])].map(M.norm), ...keep]);   // banned は配列でも Set でもよい
     const threats = riichiPlayers(game, me);
-    const dz = (t) => (threats.length ? Math.max(...threats.map((p) => danger(game, t, p))) : 0);
+    const dz = (t) => (threats.length ? Math.max(...threats.map((p) => danger(game, t, p, me))) : 0);
     const safer = (alt) => threats.length && alt && dz(tile) < dz(alt);
     // リーチはしていないが、たくさん鳴いて手を進めている相手（テンパイが近い）
     const open = [0, 1, 2, 3].filter((p) => p !== me && !game.riichi[p] && game.melds?.[p]
@@ -9685,7 +9722,7 @@ const NS_MJAI = (() => {
     const safe = danger0.length && danger0.every((t) => t.safe.has(M.norm(a.tile)));
     if (a.fold) {
       return { tile: a.tile, short: `${nm}切り（降りる）`, what: `${nm}を切って、降りるのがおすすめです。`,
-        why: `${safe ? 'リーチした人の現物なので、当たりません。' : '手の中で、いちばん当たりにくい牌です。'}${a.sh > 0 ? `手はテンパイまであと${a.sh}枚で、` : ''}押しても得より損の見込みが大きい場面です。` };
+        why: `${safe ? SAFE_WHY[safeKind(game, me, a.tile)] : '手の中で、いちばん当たりにくい牌です。'}${a.sh > 0 ? `手はテンパイまであと${a.sh}枚で、` : ''}押しても得より損の見込みが大きい場面です。` };
     }
     if (a.riichi) return { tile: a.tile, riichi: true, short: `${nm}切りリーチ`, what: `${nm}を切って、リーチがおすすめです。`, why: `待ちの残りは${a.waits}枚。${odds}。` };
     if (a.sh <= 0) {
@@ -9695,6 +9732,17 @@ const NS_MJAI = (() => {
     return { tile: a.tile, short: `${nm}切り`, what: `${nm}切りがおすすめです。`,
       why: `受け入れは${a.u}枚（テンパイまであと${a.sh}枚）。${odds}。${danger0.length && !safe && a.risk > 200 ? 'リーチに当たる危険もありますが、手の価値がそれを上回ります。' : ''}`
         + `${other ? `次の候補は${M.tileName(other.tile)}切りです。` : ''}` };
+  }
+  /** 「降りる練習」のヒント：いちばん安全な牌を、理由をつけて返す */
+  function hintFold(game, me) {
+    const threats = riichiPlayers(game, me);
+    if (!threats.length || game.canTsumo(me)) return hintDiscard(game, me);
+    const s = safestDiscard(game, me), nm = M.tileName(s.tile), t = M.norm(s.tile);
+    const seen = seenCounts(game); for (const x of game.fullHand(me)) seen[M.toIndex(x)]++;
+    const why = s.danger === 0 ? SAFE_WHY[safeKind(game, me, t)]
+      : `100%安全な牌はありません。${M.isHonor(t) ? `${nm}は${seen[M.toIndex(t)]}枚見えている字牌なので、当たりにくい牌です。`
+        : threats.every((p) => { const g = genbutsu(game, p); return g.has(t) || sujiOf(t, g, seen) === 'full'; }) ? `${nm}はスジ（または壁の外側）なので、両面待ちには当たりません。` : `手の中では、${nm}がいちばん当たりにくい牌です。`}`;
+    return { tile: s.tile, short: `${nm}切り（降りる）`, what: `いちばん安全なのは、${nm}です。`, why };
   }
   /** ヒント：鳴くかどうか。calls は選べる鳴きの一覧 */
   function hintCall(game, calls) {
@@ -9743,7 +9791,7 @@ const NS_MJAI = (() => {
     return best ? { before: before.ev, after: best.ev, tile: best.tile, o: best.o } : null;
   }
 
-  return { strongTurn, strongCall, bestCall, rankDiscards, valueReview, genbutsu, sujiOf, seenCounts, riichiAdvice, callAdvice, danger, riichiPlayers, shouldFold, safestDiscard, cpuTurn, cpuCall, foldAdvice, reviewDiscard4, reviewTurn, yakuPaths, nakiReason, lateYakuhai, toitoiShanten, seenTiles, hintDiscard, hintCall, placeAfterWin, allLastRisk, allLastPush, allLastRiichi, allLastRiichiLine };
+  return { strongTurn, strongCall, bestCall, rankDiscards, valueReview, genbutsu, sujiOf, seenCounts, riichiAdvice, callAdvice, danger, riichiPlayers, shouldFold, safestDiscard, cpuTurn, cpuCall, foldAdvice, reviewDiscard4, reviewTurn, yakuPaths, nakiReason, lateYakuhai, toitoiShanten, seenTiles, hintDiscard, hintFold, hintCall, placeAfterWin, allLastRisk, allLastPush, allLastRiichi, allLastRiichiLine };
 })();
 
 // ── js/core/play.js ─────────────────────────────────────────
@@ -14606,7 +14654,7 @@ const NS_PLAY = (() => {
                   ? `${mjEsc(winner)}は鳴いて手を進めていました。鳴いている人の捨て牌の近くの牌や、まだ場に見えていない役牌は、当たりやすい牌です。`
                   : 'リーチのない相手（ダマテン）への放銃は、防ぎにくいものです。',
               better: pushNow && safe && safe.tile && MJ.norm(safe.tile) !== MJ.norm(dec.tile)
-                ? { tile: safe.tile, label: `${MJ.tileName(safe.tile)}切り`, reason: safe.danger === 0 ? 'リーチした人の現物で、100%当たりません。' : 'いまの手牌でいちばん安全でした。' } : null,
+                ? { tile: safe.tile, label: `${MJ.tileName(safe.tile)}切り`, reason: safe.danger === 0 ? 'リーチした人の現物か、リーチのあとに通った牌なので、100%当たりません。' : 'いまの手牌でいちばん安全でした。' } : null,
               lesson: alPush ? 'オーラスは「あがったら何着か」「振り込んだら何着か」で、押すか降りるかを決めます。'
                 : pushNow ? '手が遠い（テンパイまであと2枚以上）＋ リーチが入っている ＝ 降りる。' : '',
             }, ...dec.review.lines],
@@ -15304,7 +15352,7 @@ const NS_PLAY = (() => {
 const NS_PLAY4 = (() => {
   const M = NS_MAHJONG;
   const { Game, SEAT_JA } = NS_MJ4;
-  const { cpuTurn, cpuCall, strongTurn, strongCall, hintDiscard, hintCall, bestCall, seenTiles, foldAdvice, reviewTurn, riichiPlayers, danger, riichiAdvice, callAdvice, placeAfterWin, allLastRiichi, allLastRiichiLine } = NS_MJAI;
+  const { cpuTurn, cpuCall, strongTurn, strongCall, hintDiscard, hintFold, hintCall, bestCall, seenTiles, foldAdvice, reviewTurn, riichiPlayers, danger, riichiAdvice, callAdvice, placeAfterWin, allLastRiichi, allLastRiichiLine } = NS_MJAI;
   const { makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, openMahjongRoutes } = NS_PLAY;
   const K = NS_COACH;
   const { sfx } = NS_AUDIO;
@@ -15322,6 +15370,85 @@ const NS_PLAY4 = (() => {
 
   const el = (t, c, h) => { const n = document.createElement(t); if (c) n.className = c; if (h != null) n.innerHTML = h; return n; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // 「リーチされたところから打つ」練習の場面。コンピューターどうしで打った局から、
+  // 「相手の1人がリーチした直後の自分の番で、手はあと2枚以上、100％安全な牌が1〜4枚ある」ものを選んである。
+  //   1行＝親の席・何番目の捨て牌がリーチか・ドラ表示牌・4人の配牌（13枚ずつ）・ツモの順・捨て牌の順
+  //   （牌は1文字。A〜I＝1〜9萬、J〜R＝1〜9筒、S〜a＝1〜9索、b〜h＝東南西北白發中）。まだツモっていない牌は、毎回混ぜる
+  const REACH_SCENES = [
+    '1 29 X EHMMNQSTTVaceBFIJORTUWeghhAACCDIMNOPSYgDGIJLNQUXZcdg OaWATBfYMKBgRVZZbOFDfcYPRVbZbNXG egccgIgeISdgJCfABVIHfcQSFVbZRKF',
+    '2 33 g AHINPRWXZbbdhEMTTUUVWYYcdgCDFGLQQSXYeghAHJKLNNOSWabb fAKFePahFPBeIXJdLHBIYMEACSZIZHfdhVC eSdceahdfHaegNZdhHAgIbEhSbZADSfdhH',
+    '2 41 L BFGHIJMPVdgghFQSSTUXZbbcehAEEFLORTXdefgAACCMNOPQUZdh KJVOWOWaYIHJIfPYNXSDCDcBCWKGLUSTfgNXJbMRIAR dddcehhefIJhgfBSIJSJRUcaTZIBCUSDfgKTFbFRID',
+    '0 19 V ABCEJPPSTXYadAHIJMPPRYZZahABBCDFGILSZegGLMQRTVWffggg BAZNIehONEXeKddaDNcUH dheGBegRIJheaddaNEcT',
+    '2 31 d DEEJKMORVWYZZCEGGLMPQbeefhBIKMNOPPWXabeFILNNTTUVVafg QhBSAcYcFBDOLgGBbSDKTAWhNFJefgUZTbd bfRbecJcIgBfagGhbhKSFIDhPaJEfgMZBB',
+    '1 25 a FGHJOPPRceefgBCDHIMTVYZZbdBDIJLORTTWXbeEINPQUVWXacdf hLGFcMaUEhGUbCLhCKLSKFDgfVcE deaFcIachRcJBbdfChfhIFIRfOc',
+    '2 19 A ABEHIKNQQSUZcGHHJJJLLOTWWWCGJMNOOUaaaefDEELQRSVVZbcd gRLAXTheQRPNVYDfgCEIcMC ebcHfchegdEAJLAfgEBTcQ',
+    '3 34 A ADEEHINQRWYafBCDGKLORSWYceBGIMNOSYZbchhDEGHLLMRZdefg gVBTWNYhAKFMdTSNhVKUdRHKfUCcJWCJMaXUPJ dAccefebAIRMdaYNZHOIdYKKRRCcJKCJHaBBf',
+    '3 24 M CHKKLOQRRSYggBDMRXXZabbeefAMOQVWXZcefffBFGIJOPUUYYac JVGDheDTGPVgPcCFHIITWDNOFa cSMcIeRAaKaehcGgBCIZHDfQO',
+    '1 33 N ADIOPQRRTWYcdBHLSUVXaeefghBFKKMMNTUVabfFGJOTWXZZdegg HgPhcDAYHMChdZBIQahEFVDbCZPAEJJbYCCG ffeccbAAggJYdNddhahhaVghQagASJJILFF',
+    '3 22 f EFGKORTVWYbdhCFGHLMNRTXabeCGMRSUXZZadefBHILLNOOQQUWb WbDDZdaNIcZDgLePUgCTBdYcSP IdedbdbeIRRRBcefHhTCBdCTS',
+    '2 28 F ABCFGIPSUYaggIKMOOOPTVVbfgACDHJNPPQQSahADHJJLLVccehh RXRNYUREHNfVQHdEJLWURKLFWZbdBWa heIbJASfADfgSNdIJLaKNKLEQUbdaV',
+    '1 26 S GMMOTVYbcdefhACHJLNOTXYccdBBCDGIOTVXZabBDEKLLOSTUVch RXaIDZMfGHhWeQKadRbgaJFEghSE dbccABhdROhheQabdRbeaJBgghO',
+    '3 19 c ABGHMOSUVYaafIIKKNQSVXeghhEEFGJKMTbccghEGIJLMOSYZZgh BNJLCbFEdOPDAQRNCeTLSf gSSgSYgbhOeEYQKhIeFTE',
+    '0 21 K BEHIKLPRSSTbfABJMNOQSYZbbfIJNPQUVVWXYcdBGHNOOPRYcefh HWdfEJIZHgccBRTLCaWRXbSUT bfccfSJeIgccRWNOPAdhXBdB',
+    '3 18 J ABKMNOPRXYabdCDEEGLNOUacggACJLNPQTVWXYZDGIJQQRcefffh VfMhPhZHIKMgIdAFUBYdQe cdcJebLhIaMgIdAAJfULh',
+    '3 35 W CGJMMTVWXabdeEFFFJLOOQRUWbABDLSSXYZdeffBCLPRRSUVdfgg aKNMPKKTBbdGHODRKZHgQXLcSeZNTgfHcGYUII ddbdSeEAaKdGHaDRKJHeLTRcSeQgfgfScCLHR',
+    '0 22 R CJPQSUWabdefgFKNPSTUVYacehBCDEEFIJLTXXfBHHJNNORSVWWb GGCRFYgNKADXeEPHMZOAIHAaI bcfbdegNehIJeaPSfZOWgATa',
+    '3 20 Q AEGHKSSYZZaegDFLOOTVYabddgAABCJMNQWXfffGGHLMPRTUbcdg bRWTILAMeKcdJUFZVOPLQN ceTQdgAJeKcdJALTGOgMg',
+    '3 24 D EHIMOQUacccfgAACFGGJLPWXZgBFHJJKNOPVeegADFIMMUVWabcf EhDURTBQYebTaKXTDdACGGEOZh cfgBfgZgbebQAaATadACRhPOD',
+    '0 34 a ABDHMNPPQUUdhBCEJMOPTWYffhACDEHNRSUWZaeABJLOOQQSTXcg fAKWbIHIfQYXhGIVeUCWLKbKDOENVPFZdSVEa dhecbJRghIKIhMIXeENWAGbAHKEBBTAZdSSE',
+    '0 31 e ACFHMRWZddefgAABCHLNOPSWbhCGNRSSTWXZdghGKKMQQTVVYaah beBJcYNcEaPULPbfcBQUJgOCJZfWFGZQD bbdhcegcehhGfSbfcHGJggZCRLfMHGZY',
+    '1 20 c ABCLMOUVYacehBEFGIJNPQabehABCEJPWXYdffhCGINPQSVfgggh LNdHRReIUJfQKXScZcKNYTIF ehSchJhhIJeebXScBcKINBI',
+    '0 35 b BDJJLQSTTccfhBELNRSSUUWaahAAEFIJRVZcdegACGGIKMNPQffh YFNJebSWEUAZVQGLHhXVOPgRLbDMZKFKCWdBF fhchebdJhReKBBgWHhSVSWgZDbJMENRKCWdI',
+    '3 35 O GHIJORTTVaaehEEGLMOPSVZdehCDIJLLMUWYaefABCFMOWWXXbcg NQNRgNYTGgYaQfHQRDcBTKCdJdbFUDcVLfdNQA ceeebJSTWgdIQfhJRDcfTKVdJdbFUDcYLfdLQ',
+    '1 30 H ABFGHLMOTaffgBBCEEKKTXYbhhCFIKNPPRSUVYeBCDDDDLMUYYaf ZdhINOOGfGMQCHXALeTJIcAIZZUVFgNX bdfgTeaafShTZKUALeTJNcAGZCUVFgX',
+    '1 20 A MMNPQRSVadefgELOOQUVWYbbchABDHIKMNOTUghABCDKSTUXYcfh ObBJEGGCEhaFPPKfCLIVYXJM cKcShhhaQhfCPbaFCAAMLLJ',
+    '0 27 R ACGHJKNNTbcegCEEFFJLSZadfhLNPSTTVWZabehADHIJKSUUVYYb MXXXWdgcDEdBATcGfHRUgOEXhZaWW bdbbcdecefdAghcSfagJgChKhOEX',
+    '2 25 d AABDIQRSVWbggBCFNOTXXcdfghAFGGIJLMTXYdfCDEEHHKNUWaef AYOLOKYMSCWXRQNGbaBJIJcPJYT debcffIdINRfJQSgbDDhIJcJJU',
+    '0 37 K CFGIORYZcfgghACHHJKMPQRdehABFIIJJMQUXYbDENOQWYacdggh MHELPVFbSSLUKXTXcWRGfbLGAOeYRTVICCXfeVeDT cdbcfeMbhhQdIJAhcSRafbBLRKeQRTEUSATfeVeY',
+    '1 22 F BEGJNQSUXaehhDFGGIPSUWXYZeCIVWbbbcccfghACEEILMOPRTVf LZLgHKfaSdUhXHDQAYJCQENd eIIaLKRaDZLePHAgACJJQEE',
+    '0 25 I CDEGJQVXZadefBCEEFHIMNOVceBCDLOQRRTVXYhFGHJKLNUWWXde aGYNUagRcaWbfShDhhJZNSTHZAAKB dchdeegecVLbJShRhhJDGSTHNEAK',
+    '3 31 Z BCEFHIMMOYbeeCFFKNQSVVWXfhAADEKOPTTUUcdADELNNPSVYZcd WWacIPJDggJYfaLQEGeebaXRIUTNBCMOhI cISddbfKSghEAeJQIeeefHQRIPXPgCCNE',
+    '1 37 f GGHLNOQRSUZacBBHPRUVZbbdeeDFJJKMWXYZghhACDEFGILSSVXa UbWIQdANaMdJKSfDTLgIcPTNYeXfICKFOTOAFhWC dZaGZdIcaJdRHSLDKbfIcPSJUeXfIFKIRTOAFgg',
+    '1 28 W GIJLNSTWXceefABCDEKLNQSXXZFIKMNPQRRYeghCDDEFHIMNWZcd YOfQbVBPKVOPaZbbddYBTOSUHaKWJCUU SIccbVdfQVfINFbbddIBTeSGHgHWKKK',
+    '3 24 B BBFGMMSVWYZbcCFKLNNORVWXYZAADEEKLLMQUYdAFHIPQTUXddeh IIZdXDJCAaSXHeCgTZHTThKCPG eIRKASFQAbSUQeZgFcHTThKDU',
+    '2 21 O AFGHJJKVYabefBBDEHLRZadfghFGJLNQSUVWXYbCEJKLTTUVfggh YAQhMXITKZeGOCMdRbSDNDg bfbdJhefKTegSAfdRbSRQC',
+    '1 36 h AANPSUVXddfhhBDEGHMOQSUYYeBCFGIJKOOPRggAJKMRTUWXZZbc PCVKgcEQHVQeRDJMbEbcTXOaQEDKcaUYafFJHBCB eCcSgIbKBRANRcJebVbcMXJMQERKcaKaaOUJGBM',
+    '0 26 A CDGHIJKPTYYZhAFJQRUUXZabcfBBDEEFGHKNWfhEGIKOTTUWbcfg WZddbPLdSSBaOBgeFTDVPRHXYQJKN hbdbbcfcPfhfOJgeIUNgPaWaWFDW',
+    '1 37 P BCGIMMNPUVYehCDILLNRSTZabgAAACHKOQRUXcgCFFGMRSVddegh OWHQgPdfZXQKIFWVZJZUKBHENJBQaPSbKTUEWGLD IceeRgSfSRghIKhKaJZIbUCYTJBBaPSPZTMbCXR',
+    '1 21 D DFILNRRUXYZccBEGOPQRRSWWfgEEJJJKNNPPTUZBBDFHOSVYYaef IZMgAcGKGXhhMSFPdOBeWTMX fJeIScSNGKfUgShgdUaeMOO',
+    '1 34 D AEILMNPVXbdghCGKKLPRSTVbeeDEHKNOQSTTaghAGIPQXYZbcggh RdFcRfIYWOUJXDHaQWZEUfCCVAECXKZAcIGH SdccKKAdCfUAbSbbTaZgGfChUAhIVhZJcgI',
+    '3 39 X BEGMOUYZbbefgAFIPRRTTUZadhBDIJJLNOSYdegADJQQSWaddghh WSQCUfVNVSKhLDCZQFcGURXDeZKIbHYFGYGEcLLXNV AeIdJBdeDghgLGKIgScSQRRDeZahSHKIGbALcbLNN',
+    '3 34 R ACDEHIMOPTYdhHHKLNOQTXdefgBEILMTXXYcefgCCHIJJKPQXbdh DOeSNZVFbWDAQIGOhAFDaSfBTRMSNRFcKhWUfc dddcKhffhAgIIHQehAHgHMfAaRDSDRFcKhTOf',
+    '2 25 d ACGIJPQTVXcdhAABDSUYabeefgBCFFIORSVXZabEHJKKLOPQQSUh WTHRBAZMIdgONEXdKYcZCMEUGXK bhcbRAdfSdggIKhdIHcRKQJDBJ',
+    '3 24 E CFIKLPTUVZfggBCFKMQSXbceghCEHHIJPQRSYYaCDDDGJKMPQWdh ObBZXWJOQTfABRBdNRIIAAWPYF dIcIhbbJJfJSQZedKRIIGRfYA',
+    '3 30 c CFHJLMQSUZabbCFIKLNNSTTYegCDHLMOWZabefgFFHMOOPSXdffh VZbKRAEEDIQXPUNWAgVfeXEWeUDHXPGJLT SJSbhQeeRIIfHSbgAggfeaQHeAVHVCYaf',
+    '3 24 M CHKKLOQRRSYggBDMRXXZabbeefAMOQVWXZcefffBFGIJOPUUYYac JVGDheDTGPVgPcCFHIITWDNOFa cSMcIeRAaKaehcGgBCIZHDfQO',
+  ];
+  const REACH_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefgh';
+  const reachScene = (i) => {
+    const [oya, at, ind, hands, draws, cuts] = REACH_SCENES[i].split(' ');
+    const T = (x) => [...x].map((c) => M.ALL_TILES[REACH_ABC.indexOf(c)]);
+    return { oya: Number(oya), at: Number(at), ind: T(ind)[0], hands: T(hands), draws: T(draws), cuts: T(cuts) };
+  };
+  /** 場面どおりに進む山を作る。残りの牌は混ぜる */
+  function reachWall(sc) {
+    const rest = M.ALL_TILES.flatMap((t) => [t, t, t, t]);
+    for (const t of [sc.ind, ...sc.hands, ...sc.draws]) rest.splice(rest.indexOf(t), 1);
+    for (let i = rest.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    // deal は、はじめの52枚を配り、次の70枚を「うしろから」ツモる山にして、いちばん最後の1枚をドラ表示牌にする
+    const live = [...rest.splice(0, 70 - sc.draws.length), ...[...sc.draws].reverse()];
+    return [...sc.hands, ...live, ...rest, sc.ind];
+  }
+  /** 山を配って、リーチのあとの自分の番まで進めた局を作る */
+  function reachGame(sc, rule, wall = reachWall(sc)) {
+    const g = new Game({ ...rule, aka: false, naki: false, kan: false });
+    g.oya = sc.oya;
+    g.deal(wall);
+    sc.cuts.forEach((t, i) => { g.draw(); g.discard(t, { riichi: i === sc.at }); g.passCalls(); });
+    g.draw();
+    return g;
+  }
 
   function playFour(ctx, { renderTiles, tileFace }) {
     const s = ctx.step;
@@ -15341,6 +15468,19 @@ const NS_PLAY4 = (() => {
       return g;
     };
     setupAllLast(game);
+    // リーチされたところから始める練習（s.fromReach）：用意してある場面から1つ選んで、自分の番まで進めておく
+    let reachOrder = [], reachNow = null;
+    const dealReach = (same) => {
+      if (!same || !reachNow) {
+        if (!reachOrder.length) {
+          reachOrder = REACH_SCENES.map((_, i) => i);
+          for (let i = reachOrder.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [reachOrder[i], reachOrder[j]] = [reachOrder[j], reachOrder[i]]; }
+        }
+        reachNow = { sc: reachScene(reachOrder.pop()), wall: null };
+      }
+      game = reachGame(reachNow.sc, rule, reachNow.wall || undefined);
+      reachNow.wall = game.dealtWall;   // 同じ場面をやり直すときは、同じ山を使う
+    };
 
     ctx.prompt(s.prompt || 'あなたは東家（下）です。1局打ってみましょう。');
 
@@ -15546,7 +15686,7 @@ const NS_PLAY4 = (() => {
     /** ヒント：切る牌のおすすめを、理由をつけて1つ示す（成績には影響しない） */
     function showHint() {
       if (busy || game.phase !== 'discard' || game.turn !== ME || game.riichi[ME]) return;
-      const h = hintDiscard(game, ME);
+      const h = (s.fromReach ? hintFold : hintDiscard)(game, ME);
       hintTile = h.tile;
       paint();
       tell(coachOn() ? `ヒント：${h.short}（印の牌）。` : `${h.what}${h.why}`);
@@ -15563,7 +15703,7 @@ const NS_PLAY4 = (() => {
       const states = {};
       if (showDanger && threats.length) {
         tiles.forEach((t, i) => {
-          const d = Math.max(...threats.map((q) => danger(game, t, q)));
+          const d = Math.max(...threats.map((q) => danger(game, t, q, ME)));
           states[i] = d === 0 ? 'safe' : d >= 9 ? 'risk' : d >= 6 ? 'warn' : 'mid';
         });
       }
@@ -15720,7 +15860,8 @@ const NS_PLAY4 = (() => {
 
       // 押し引きの助言は、切る「前」に出すのが要点。
       // 助言が無い場面では、直前の講評を残す（消すと読む間もなく消える）
-      if (coachOn() && !game.riichi[ME]) {
+      //   （降りる練習では、答えを先に言わない。切ったあとの講評だけにする）
+      if (coachOn() && !game.riichi[ME] && !s.fromReach) {
         // リーチがかかっていれば押し引き、なければリーチするかの助言
         const adv = foldAdvice(game, ME) || riichiAdvice(game, ME);
         if (adv) showCoach(adv);
@@ -15776,7 +15917,7 @@ const NS_PLAY4 = (() => {
       const sets = game.setsNeeded(ME);
       // 役のないテンパイでリーチしなかったか（切る前に調べる）
       let riichiMiss = null;
-      if (!riichi && !game.riichi[ME] && game.riichiOptions(ME).includes(tile)) {
+      if (!riichi && !s.fromReach && !game.riichi[ME] && game.riichiOptions(ME).includes(tile)) {
         const rest = [...before]; rest.splice(rest.indexOf(tile), 1);
         const ws = M.waits(M.sortTiles(rest), sets);
         const yaku = ws.some((w) => M.judgeYaku(M.sortTiles([...rest.map(M.norm), w]), {
@@ -15832,7 +15973,7 @@ const NS_PLAY4 = (() => {
       // 講評：押し引きがあるならそちら、なければ受け入れ＋ドラ・役（リーチ後のツモ切りは、アガリの見逃しだけ見る）
       const postRiichi = game.riichi[ME] && !riichi;
       if (!postRiichi || winMiss) {
-        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned, seen });
+        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned, seen, fold: !!s.fromReach });
         const eff = review.lines.find((l) => l.kind === 'shanten' || l.kind === 'narrow');
         if (eff && eff.better?.tile && eff.better.tile !== tile) {
           review = { ...review, replay: { label: '▶ テンパイまでの道筋を見る', hand: [...before], tile, best: eff.better.tile, sets, seen, poolTotal: 136 } };
@@ -15968,7 +16109,7 @@ const NS_PLAY4 = (() => {
     function finish() {
       const r = game.result;
       if (!r) return;
-      countKyoku(r);
+      if (!s.fromReach) countKyoku(r);   // 途中から始める練習は、成績（和了率・放銃率）に数えない
       tell(r.kind === 'win' ? `${r.winner === ME ? 'あなた' : `${game.seatJa(r.winner)}家`}のあがりです。` : '');
       // この局で半荘が終わるなら、「次の局」ではなく結果へ進む
       const gameEnds = game.endsAfterThis();
@@ -16011,6 +16152,7 @@ const NS_PLAY4 = (() => {
       }
       tally.flush();
       showMjRecap(recapBox, items, renderTiles, openMahjongRoutes);
+      if (s.fromReach) { finishReach(r, dealInNow); return; }
       if (r.kind === 'draw' && r.abort) {
         const why = r.abort === 'kyuushu'
           ? `${r.by === ME ? 'あなた' : `${game.seatJa(r.by)}家`}が九種九牌を宣言しました（最初のツモで幺九牌が9種類以上）。`
@@ -16073,6 +16215,22 @@ const NS_PLAY4 = (() => {
         if (dealIn) ctx.miss();
         ctx.actions(others);
       }
+    }
+
+    /** 「リーチされたところから打つ」練習の終わり：振り込まなければ成功 */
+    function finishReach(r, dealIn) {
+      const who = r.kind === 'win' ? (r.winner === ME ? 'あなた' : `${game.seatJa(r.winner)}家`) : '';
+      const how = r.kind !== 'win' ? '流局しました。' : `${who}が${r.tsumo ? 'ツモ' : `${r.from === ME ? 'あなた' : `${game.seatJa(r.from)}家`}からロン`}であがりました（${r.yakuman ? '役満' : `${r.han}翻${r.fu}符`}・${r.gain.toLocaleString()}点）。`;
+      const again = { label: '同じ場面でもう一度', variant: 'ghost', onClick: () => restart(true) };
+      const other = { label: '別の場面', variant: 'ghost', onClick: () => restart(false) };
+      if (dealIn) {
+        ctx.miss();
+        ctx.say(`<b>振り込みました</b>${how}<br>${M.tileName(lastMine.tile)}を切ったときの捨て牌を思い出して、もっと安全な牌がなかったか、考えてみましょう。`, 'ng');
+        ctx.actions([{ ...again, variant: 'tone' }, other, { label: '次へ進む', variant: 'ghost', onClick: () => { ctx.solved(); ctx.advance(); } }]);
+        return;
+      }
+      ctx.solved(`<b>${r.winner === ME ? 'あがりました' : '振り込まずに終わりました'}</b>${how}`);
+      ctx.actions([{ label: '次へ', variant: 'tone', onClick: () => ctx.advance() }, other, again]);
     }
 
     /**
@@ -16159,14 +16317,15 @@ const NS_PLAY4 = (() => {
      */
     function restart(same = false) {
       runId++;
+      if (s.fromReach) { dealReach(same); begin(); return; }
       game.rollback();
       game.deal(same && game.dealtWall ? game.dealtWall : null);
       begin();
     }
     /** 局の途中に出すボタン */
     const redoActions = () => [
-      { label: '同じ配牌でやり直す', variant: 'ghost', onClick: () => restart(true) },
-      { label: '配り直す', variant: 'ghost', onClick: () => restart(false) },
+      { label: s.fromReach ? 'この場面をやり直す' : '同じ配牌でやり直す', variant: 'ghost', onClick: () => restart(true) },
+      { label: s.fromReach ? '別の場面にする' : '配り直す', variant: 'ghost', onClick: () => restart(false) },
     ];
 
     /** 次の局へ進む。半荘が終わったら結果を出す */
@@ -16187,11 +16346,11 @@ const NS_PLAY4 = (() => {
       ]);
     }
 
-    game.deal();
+    if (s.fromReach) dealReach(false); else game.deal();
     begin();
   }
 
-  return { playFour };
+  return { playFour, REACH_SCENES, reachScene, reachGame };
 })();
 
 // ── js/core/lesson.js ───────────────────────────────────────
@@ -16242,7 +16401,8 @@ const NS_LESSON = (() => {
   const hash32 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   //    解説・ヒントなど「問題の中身ではない文章」はIDの計算に入れない。誤字を直したり
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
-  const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow']);
+  const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds',
+    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view']);
   const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
   /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
   const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
@@ -18040,6 +18200,307 @@ const NS_LESSON = (() => {
     ctx.actions(s.hint ? [{ label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); ctx.say(`<b>ヒント</b>${s.hint}`); } }] : []);
   };
 
+  // ── 麻雀：リーチされたときの守り方 ──────────────────────────
+  //    4人の捨て牌と自分の手を見せて、安全な牌を選ばせる。
+  //    100％安全な牌（現物・リーチのあとに通った牌）と、まだ当たるかもしれない形は、場面から計算する
+  const RV = ['me', 'shimo', 'toi', 'kami'];
+  const RV_JA = { me: 'あなた', shimo: '下家', toi: '対面', kami: '上家' };
+  const WIND_JA = ['東', '南', '西', '北'];
+
+  /**
+   * 場面を読む。s.riv＝4人の捨て牌、s.reach＝{ toi: 5 } のように、だれが何枚目の牌でリーチしたか（0から数える）
+   * hand と riv は、問題の途中で変わることがあるので別に渡す
+   */
+  function reachScene(s, hand = s.hand, river = s.riv) {
+    const riv = Object.fromEntries(RV.map((k) => [k, (river[k] || []).map(M.norm)]));
+    const windOf = (k) => (Number((s.seat || 'z1')[1]) - 1 + RV.indexOf(k)) % 4;
+    // リーチした順
+    const who = RV.filter((k) => s.reach?.[k] != null).sort((a, b) => s.reach[a] - s.reach[b] || windOf(a) - windOf(b));
+    /** k の捨て牌のうち、何枚目からが r のリーチのあとか */
+    const cutAt = (k, r) => s.reach[r] + (windOf(k) < windOf(r) ? 1 : 0);
+    const seen = {};
+    for (const t of [...hand.map(M.norm), ...RV.flatMap((k) => riv[k]), ...(s.ind ? [s.ind] : [])]) seen[t] = (seen[t] || 0) + 1;
+    const left = (t) => 4 - (seen[t] || 0);
+    const passedBy = (t, r) => RV.filter((k) => k !== r && riv[k].some((x, i) => x === t && i >= cutAt(k, r)));
+    /** r に100％当たらない牌か：'gen' 現物、'pass' リーチのあとに通った牌 */
+    const safeKind = (t, r) => (riv[r].includes(t) ? 'gen' : passedBy(t, r).length ? 'pass' : null);
+    /** r が、t で当たるかもしれない形（ありそうな順） */
+    const shapes = (t, r) => {
+      if (safeKind(t, r)) return [];
+      const c = t[0], n = Number(t[1]), out = [];
+      if (c !== 'z') {
+        const at = (d) => c + (n + d), can = (...ds) => ds.every((d) => n + d >= 1 && n + d <= 9 && left(at(d)) > 0);
+        // 両面：反対側の当たり牌が安全な牌なら、フリテンになるのでありえない
+        if (n <= 6 && can(1, 2) && !safeKind(at(3), r)) out.push({ kind: '両面待ち', have: [at(1), at(2)] });
+        if (n >= 4 && can(-1, -2) && !safeKind(at(-3), r)) out.push({ kind: '両面待ち', have: [at(-2), at(-1)] });
+        if (n >= 2 && n <= 8 && can(-1, 1)) out.push({ kind: 'カンチャン待ち', have: [at(-1), at(1)] });
+        if (n === 3 && can(-1, -2)) out.push({ kind: 'ペンチャン待ち', have: [at(-2), at(-1)] });
+        if (n === 7 && can(1, 2)) out.push({ kind: 'ペンチャン待ち', have: [at(1), at(2)] });
+      }
+      if (left(t) >= 2) out.push({ kind: 'シャンポン待ち', have: [t, t] });
+      if (left(t) >= 1) out.push({ kind: '単騎待ち', have: [t] });
+      return out;
+    };
+    /** 両面待ちの片側（inner＝となりの2枚、far＝反対側の当たり牌）。スジか壁で消えているかを見る */
+    const sides = (t) => {
+      const c = t[0], n = Number(t[1]);
+      if (c === 'z') return [];
+      return [[1, 2, 3], [-1, -2, -3]].filter(([a, b, f]) => n + f >= 1 && n + f <= 9)
+        .map(([a, b, f]) => ({ inner: [c + (n + a), c + (n + b)], far: c + (n + f) }));
+    };
+    const isSuji = (t, r) => t[0] !== 'z' && !safeKind(t, r) && sides(t).every((x) => safeKind(x.far, r));
+    const isKabe = (t, r) => t[0] !== 'z' && !safeKind(t, r) && !isSuji(t, r)
+      && sides(t).every((x) => safeKind(x.far, r) || x.inner.some((y) => left(y) <= 0));
+    const sure = (t) => who.every((r) => !shapes(t, r).length);
+    /** 安全な理由になっている捨て牌の場所：{ toi: [4], … } */
+    const proof = (t) => {
+      const m = Object.fromEntries(RV.map((k) => [k, new Set()]));
+      const all = (x) => RV.forEach((k) => riv[k].forEach((y, i) => { if (y === x) m[k].add(i); }));
+      const markSafe = (x, r) => { if (riv[r].includes(x)) m[r].add(riv[r].indexOf(x)); else for (const k of passedBy(x, r)) riv[k].forEach((y, i) => { if (y === x && i >= cutAt(k, r)) m[k].add(i); }); };
+      for (const r of who) {
+        if (safeKind(t, r)) { markSafe(t, r); continue; }
+        if (t[0] === 'z') { all(t); continue; }
+        for (const x of sides(t)) {
+          if (safeKind(x.far, r)) markSafe(x.far, r);
+          else { const w = x.inner.find((y) => left(y) <= 0); if (w) all(w); }
+        }
+      }
+      return m;
+    };
+    return { riv, who, windOf, cutAt, left, passedBy, safeKind, shapes, isSuji, isKabe, sure, proof };
+  }
+
+  STEPS.mamoru = (ctx) => {
+    const s = ctx.step;
+    const ask = s.ask || 'one';
+    const mini = (t, cls = '', label = '') => `<span class="tile mr__t${cls}" role="img" aria-label="${M.tileName(t)}${label}">${tileFace(t)}</span>`;
+    const name = (t) => M.tileName(t);
+    let hand = ask === 'suji9' ? [...s.hand] : M.sortTiles(s.hand);
+    const riv = Object.fromEntries(RV.map((k) => [k, [...(s.riv[k] || [])]]));
+    let sc = reachScene(s, hand, riv);
+    const whoJa = sc.who.map((r) => `${RV_JA[r]}${sc.windOf(r) === 0 && s.seat ? '（親）' : ''}`).join('と');
+    const many = sc.who.length > 1;
+    ctx.prompt(s.prompt || `${whoJa}がリーチしています。${ask === 'all' ? `${many ? '<strong>2人ともに</strong>' : ''}<strong>100％安全な牌</strong>を、ぜんぶ選んでください。`
+      : ask === 'push' ? 'あなたは押しますか、降りますか？' : '<strong>いちばん安全な牌</strong>を、手の中から選んでください。'}`);
+
+    // ── 場の情報と、4人の捨て牌
+    let turn = 0;
+    const info = el('div', 'nk__info');
+    const paintInfo = () => {
+      info.innerHTML = `<span>${name(s.round || 'z1')}場</span><span>あなたは${name(s.seat)}家</span><span>${s.junme + turn}巡目</span>`
+        + `<span>ドラ ${mini(s.dora)}</span>`
+        + (ask === 'push' ? `<span class="mr__far">${s.far ? `テンパイまで<b>あと${s.far}枚</b>` : '<b>1枚切れば、テンパイ</b>'}</span>` : '')
+        + (s.turns ? `<span class="mr__far">のこり<b>${s.turns.length + 1 - turn}巡</b></span>` : '');
+    };
+    if (s.seat && s.junme) { ctx.mount.appendChild(info); paintInfo(); }
+    const table = el('div', 'mr');
+    ctx.mount.appendChild(table);
+    let lit = null, fresh = null;   // 印をつける牌：安全な理由／いま切られたばかりの牌
+    const paintRivers = () => {
+      let cuts = false;
+      const rows = ['toi', 'kami', 'shimo', 'me'].filter((k) => s.riv[k]).map((k) => {
+        const n = sc.who.indexOf(k);
+        const bars = sc.who.map((r, i) => (r === k ? -1 : sc.cutAt(k, r)));
+        const tiles = riv[k].map((t, i) => {
+          const bar = bars.map((b, j) => (b === i ? `<i class="mr__cut" title="ここから右は、${RV_JA[sc.who[j]]}のリーチのあと">${many ? '①②'[j] : ''}</i>` : '')).join('');
+          if (bar) cuts = true;
+          const cls = `${s.reach[k] === i ? ' is-riichi' : ''}${lit?.[k]?.has(i) ? ' is-proof' : ''}${fresh?.[k] != null && i >= fresh[k] ? ' is-fresh' : ''}`;
+          return bar + mini(t, cls, s.reach[k] === i ? '（リーチの牌）' : '');
+        }).join('');
+        return `<div class="mr__row"${n >= 0 ? ' data-r="1"' : ''}><div class="mr__who"><b>${RV_JA[k]}</b>${s.seat ? `<small>${sc.windOf(k) === 0 ? '東家（親）' : `${WIND_JA[sc.windOf(k)]}家`}</small>` : ''}${
+          n >= 0 ? `<em>リーチ${many ? '①②'[n] : ''}</em>` : ''}</div><div class="mr__riv">${tiles || '<small>まだありません</small>'}</div></div>`;
+      });
+      table.innerHTML = rows.join('') + (cuts ? `<p class="mr__note"><i class="mr__cut">${many ? '①②' : ''}</i>の右は、${many ? 'それぞれの' : ''}リーチの<b>あと</b>に切られた牌</p>` : '');
+    };
+    paintRivers();
+
+    // ── 自分の手
+    ctx.mount.appendChild(el('p', 'mr__cap', ask === 'suji9' ? 'この中から選んでください' : 'あなたの手'));
+    // 牌をタップして答える問題は、押しまちがえないように、スマホでは7枚ずつ2段にして大きく見せる
+    const wrap = el('div', `mjhand mr__hand${ask === 'push' || ask === 'count' || ask === 'suji9' ? '' : ' mr__pick'}`);
+    const row = el('div'); wrap.appendChild(row);
+    ctx.mount.appendChild(wrap);
+    const states = {};      // 牌の種類ごとの印（同じ牌は、まとめて同じ印にする）
+    let done = false, drawn = false, onPick = null;
+    const paintHand = () => {
+      const st = {}; hand.forEach((t, i) => { if (states[M.norm(t)]) st[i] = states[M.norm(t)]; });
+      renderTiles(row, hand, { states: st, disabled: done || !onPick, onPick: (i, t) => onPick?.(M.norm(t), i) });
+      const kids = row.querySelectorAll('.tile');
+      if (drawn && kids.length) kids[kids.length - 1].classList.add('tile--drawn');
+      wrap.classList.toggle('has-pct', !!(done && s.pct));
+      if (done && s.pct) {
+        kids.forEach((b, i) => {
+          const v = s.pct[M.norm(hand[i])];
+          if (v == null) return;
+          b.appendChild(el('i', 'mr__p', String(v))).dataset.l = v === 0 ? 0 : v < 3 ? 1 : v < 7 ? 2 : 3;
+          b.setAttribute('aria-label', `${name(hand[i])}　当たりやすさ${v}％`);
+        });
+      }
+    };
+    const legend = () => (s.pct ? `<span class="nk__fact">牌の下の数字は、${many ? '2人のどちらかに' : ''}当たりやすさのめやす（％）です。</span>` : '');
+    const showProof = (ts) => {
+      lit = Object.fromEntries(RV.map((k) => [k, new Set()]));
+      for (const t of ts) { const p = sc.proof(t); for (const k of RV) p[k].forEach((i) => lit[k].add(i)); }
+      fresh = null;
+      paintRivers();
+    };
+
+    /** 100％安全な理由 */
+    const safeWhy = (t) => sc.who.map((r) => {
+      const k = sc.safeKind(t, r);
+      if (k === 'gen') return `${RV_JA[r]}が自分で捨てた牌（現物）です。`;
+      if (k === 'pass') { const p = sc.passedBy(t, r); return `${RV_JA[r]}のリーチのあとに、${p.map((x) => RV_JA[x]).join('と')}が切って通った牌です。`; }
+      return '4枚とも見えているので、もう当たりません（国士無双をのぞく）。';
+    }).filter((x, i, a) => a.indexOf(x) === i).join('');
+    /** 選んだ牌が、まだ当たるかもしれない理由。当たる形を1つ見せる */
+    const risk = (t) => {
+      const r = sc.who.find((x) => sc.shapes(t, x).length);
+      if (!r) return '';
+      const p = [];
+      const ok = sc.who.filter((x) => x !== r && sc.safeKind(t, x));
+      if (ok.length) p.push(`${ok.map((x) => RV_JA[x]).join('と')}には安全ですが、${RV_JA[r]}には、まだ当たるかもしれません。`);
+      // リーチの前に切られた牌を「安全」と思いこみやすいので、そのことを先に伝える
+      const early = RV.filter((k) => k !== r && !ok.includes(k) && sc.riv[k].some((x, i) => x === t && i < sc.cutAt(k, r)));
+      if (early.length) p.push(`${name(t)}は${early.map((k) => RV_JA[k]).join('と')}が切っていますが、${RV_JA[r]}のリーチの<strong>前</strong>です。`);
+      const sh = sc.shapes(t, r)[0];
+      if (t[0] === 'z') p.push(`見えているのは、あなたの手もふくめて${hand.concat(...RV.map((k) => riv[k])).filter((x) => M.norm(x) === t).length}枚。`);
+      // スジを習う前の問題（plain）では、その言葉を使わない
+      else if (!s.plain && sc.isSuji(t, r)) p.push('スジなので、両面待ちには当たりません。でも、');
+      else if (!s.plain && sh.kind !== '両面待ち') p.push('両面待ちには当たりません。でも、');
+      const have = `<span class="mr__have">${sh.have.map((x) => mini(x)).join('')}</span>`;
+      p.push(`${RV_JA[r]}が${sh.kind === '単騎待ち' ? `頭の2枚目を待って、${have}を1枚` : have + (sh.kind === 'シャンポン待ち' ? 'を2枚' : 'と')}持っていれば、${name(t)}で当たります（${sh.kind}）。`);
+      return p.join('');
+    };
+    // 説明は手の下に出る。スマホで画面の下にかくれてしまうときは、見えるところまで少しだけ動かす
+    //    （牌の下の数字が出て手の高さが変わるので、少し待ってから位置を測る）
+    const reveal = (sel) => setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector(sel)
+      ?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+    const say = (html, kind) => { ctx.say(html, kind); reveal('.feedback'); };
+    const solved = (html) => { ctx.solved(html); reveal('.actions'); };
+    const hintBtn = () => (s.hint ? [{ label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); say(`<b>ヒント</b>${s.hint}`); } }] : []);
+
+    // ── 押すか、降りるか／数える問題：下の選択肢から選ぶ
+    if (ask === 'push' || ask === 'count') {
+      const opts = ask === 'push'
+        ? [{ k: 'push', html: '<span class="nk__l">押す</span><small>あがりを目指して切る</small>' }, { k: 'fold', html: '<span class="nk__l">降りる</span><small>安全な牌だけを切る</small>' }]
+        : s.choices.map((c) => ({ k: c, html: c }));
+      paintHand();
+      const box = el('div', `choices${ask === 'push' ? ' nk__opts mr__opts' : ''}`);
+      ctx.mount.appendChild(box);
+      const odds = () => {
+        if (!s.odds) return '';
+        const pt = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toLocaleString('ja-JP')}`;
+        const tr = ['push', 'fold'].sort((a, b) => s.odds[b][2] - s.odds[a][2]).map((k) => {
+          const [w, d, e] = s.odds[k];
+          return `<tr${k === s.answer ? ' class="on"' : ''}><th scope="row">${k === 'push' ? '押す' : '降りる'}</th><td>${w}％</td><td>${d}％</td><td>${pt(e)}<i>点</i></td></tr>`;
+        }).join('');
+        return `<table class="nk__sim"><caption>ここから最後まで、何千回も打ってみた結果</caption><thead><tr><td></td><th scope="col">あがれる<br>割合</th><th scope="col">振り込む<br>割合</th><th scope="col">1局の<br>平均</th></tr></thead><tbody>${tr}</tbody></table>`;
+      };
+      for (const o of opts) {
+        const b = el('button', 'choice', o.html);
+        b.addEventListener('click', () => {
+          if (o.k === s.answer) {
+            b.dataset.s = 'ok';
+            box.querySelectorAll('.choice').forEach((x) => (x.disabled = true));
+            const cut = s.cut ? [].concat(s.cut) : [];
+            cut.forEach((t) => { states[t] = 'ok'; });
+            if (ask === 'push' && s.answer === 'fold') showProof(cut);
+            if (ask === 'count') {
+              // 数えた牌に、ぜんぶ印をつける
+              lit = Object.fromEntries(RV.map((k) => [k, new Set(riv[k].flatMap((t, i) => (cut.includes(M.norm(t)) && (!s.only || s.only === k) ? [i] : [])))]));
+              paintRivers();
+            }
+            paintHand();
+            solved(`<b>その通り</b>${s.why || ''}${odds()}`);
+          } else {
+            b.dataset.s = 'ng'; b.disabled = true;
+            ctx.miss();
+            say(`<b>もう一度考えてみましょう</b>${s.no?.[o.k] || s.hint || ''}`, 'ng');
+          }
+        });
+        box.appendChild(b);
+      }
+      ctx.actions(hintBtn());
+      return;
+    }
+
+    // ── 何巡も続けて降りる
+    if (s.turns) {
+      let hold = 0;   // 切った直後は手の並びが変わるので、2度押しで別の牌を切ってしまわないように、少しのあいだ受け付けない
+      onPick = (t, i) => {
+        if (done || Date.now() < hold) return;
+        if (!sc.sure(t)) {
+          states[t] = 'ng'; paintHand();
+          ctx.miss();
+          say(`<b>${name(t)}は、100％安全ではありません</b>${risk(t)}`, 'ng');
+          return;
+        }
+        for (const k of Object.keys(states)) delete states[k];
+        const why = safeWhy(t);
+        hand.splice(i, 1);
+        riv.me.push(t);
+        sfx.place('mahjong');
+        turn++;
+        hold = Date.now() + 350;
+        if (turn > s.turns.length) {
+          done = true; drawn = false; onPick = null;
+          sc = reachScene(s, hand, riv);
+          fresh = null; paintRivers(); paintHand();
+          solved(`<b>${s.turns.length + 1}巡、降りきりました</b>最後の${name(t)}は、${why}${s.why || ''}`);
+          return;
+        }
+        const nx = s.turns[turn - 1];
+        fresh = {};
+        for (const k of ['shimo', 'toi', 'kami']) { fresh[k] = riv[k].length; riv[k].push(nx[k]); }
+        hand = [...M.sortTiles(hand), nx.draw];
+        drawn = true;
+        sc = reachScene(s, hand, riv);
+        paintInfo(); paintRivers(); paintHand();
+        say(`<b>安全です</b>${name(t)}は、${why}<br>3人が1枚ずつ切って（黄色い印）、あなたは${name(nx.draw)}を引きました。安全な牌を、またさがしてください。`);
+      };
+      paintHand();
+      ctx.actions([{ label: 'ヒント', variant: 'ghost', onClick: () => {
+        if (done) return;
+        ctx.miss();
+        const t = hand.map(M.norm).find((x) => sc.sure(x));
+        showProof([t]);
+        say('<b>ヒント</b>緑の印の捨て牌を見てください。同じ牌が、手の中にありませんか？');
+      } }]);
+      return;
+    }
+
+    // ── 牌を選ぶ：いちばん安全な1枚（one）／ぜんぶ選ぶ（all・suji・suji9・kabe）
+    const answers = [].concat(s.answer).map(M.norm);
+    const found = new Set();
+    const finish = (head) => {
+      done = true; onPick = null;
+      for (const k of Object.keys(states)) if (!answers.includes(k)) delete states[k];
+      answers.forEach((t) => { states[t] = 'ok'; });
+      showProof(answers);
+      paintHand();
+      solved(`<b>${head}</b>${s.why || ''}${legend()}`);
+    };
+    onPick = (t) => {
+      if (done || found.has(t)) return;
+      if (answers.includes(t)) {
+        found.add(t); states[t] = 'ok';
+        if (ask === 'one' || found.size === answers.length) { finish('その通り'); return; }
+        paintHand();
+        sfx.place('mahjong');
+        say(`<b>${name(t)}は正解</b>あと${answers.length - found.size}種類あります。`);
+        return;
+      }
+      states[t] = 'ng'; paintHand();
+      ctx.miss();
+      const auto = ask === 'one' && sc.sure(t) ? `${name(t)}も、${safeWhy(t)}` : risk(t);
+      const head = ask === 'one' ? 'もっと安全な牌があります' : ask === 'all' ? `${name(t)}は、100％安全ではありません`
+        : ask === 'kabe' ? `${name(t)}は、この壁の外側ではありません` : t[0] === 'z' ? '字牌に、スジはありません' : `${name(t)}は、スジではありません`;
+      say(`<b>${head}</b>${s.no?.[t] || auto}`, 'ng');
+    };
+    paintHand();
+    ctx.actions([...hintBtn(), { label: '答えを見る', variant: 'ghost', onClick: () => { ctx.miss(); finish('答え'); } }]);
+  };
+
   /** 捨て牌を見て、いちばん安全な牌を選ぶ */
   STEPS.safetile = (ctx) => {
     const s = ctx.step;
@@ -18559,7 +19020,7 @@ const NS_LESSON = (() => {
     return out;
   }
   function goBoard(ctx, p, s) {
-    const b = new GoBoard(ctx.boardHost(), { n: p.n, coords: s.coords ?? false });
+    const b = new GoBoard(ctx.boardHost(), { n: p.n, coords: s.coords ?? false, view: s.view });
     if (p.outside?.length) b.dim = new Set(p.outside);   // 死活の問題：打たない範囲を薄くする
     return b;
   }
@@ -18627,6 +19088,7 @@ const NS_LESSON = (() => {
       if (picked.has(i)) return;
       // 答えが空き点だけなら石へのタップは、答えが石だけなら空き点へのタップは数えない
       if ((emptyOnly && p.s[i] !== '.') || (stonesOnly && p.s[i] === '.')) return;
+      if (s.only && !goLabelAt(p, i)) return;   // A・B・C から選ぶ問題：印のない点は数えない
       const list = unit(i);
       list.forEach((x) => picked.add(x));
       board.setMarks(marks());
@@ -18994,6 +19456,276 @@ const NS_LESSON = (() => {
     });
     ctx.actions([]);
   };
+  // ── 石の生き死に ─────────────────────────────────────────
+  // 手は2文字で書く：'ca'＝左から3・上から1、'--'＝パス。手順は、それをつなげた文字列
+  const lifeAt = (n, m) => (m === '--' ? -1 : (m.charCodeAt(1) - 97) * n + m.charCodeAt(0) - 97);
+  const lifeKey = (n, i) => String.fromCharCode(97 + (i % n), 97 + ((i / n) | 0));
+  const lifeMoves = (line) => line.match(/../g) || [];
+
+  /**
+   * 石の生き死に（黒の番）。どの手のあとも、最後（石を取る・眼が2つできる）まで読んだ手順が問題に書いてある。
+   *   ask：'live' 黒を生かす／'kill' 白を取る …… 1手を選ぶ。まちがえたら、そのあとの手順を盤の上で1手ずつ見せる
+   *        'status' …… もう生きている・先に打ったほう・もう助からない、から選ぶ
+   *   good = { 正解の手: 続き }、bad = { ほかの手: 取られる（生きられる）までの手順 }、fuzzy = [コウなどで、はっきりしない手]
+   *   seq = { me: 黒が先のとき, foe: 白が先のとき }、tell = だめな理由（文なら共通。{ 手か、印の文字: 文 } なら手ごと）
+   *   tree があれば、終わりまで自分で打つ：good = { 手: [白の応手, 次の場面]、終わりなら 0 }。starts = { 白の1手目: 場面 } なら、白から始まる
+   */
+  STEPS.glife = (ctx) => {
+    const s = ctx.step, p = goSetup(s), n = p.n;
+    const kill = s.ask === 'kill', status = s.ask === 'status', long = !!(s.tree || s.starts);
+    const hero = kill ? 'O' : 'X', ja = kill ? '白' : '黒', target = p.at(s.target), outside = new Set(p.outside);
+    const labels = goLabelsOf(p, s.labels);
+    ctx.prompt(s.prompt || (status ? 'この黒は、いまどうなっていますか。'
+      : `黒の番です。${long ? `<strong>${kill ? '白をぜんぶ取る' : '黒に眼を2つ作る'}</strong>まで、打ってください。` : `<strong>${kill ? '白を取る手' : '黒が生きる手'}</strong>は、どこでしょう。`}`));
+    if (s.note) ctx.mount.appendChild(el('p', 'note', s.note));
+    const board = goBoard(ctx, p, s);
+    const info = el('p', 'note gl__info');
+    info.setAttribute('aria-live', 'polite');
+    ctx.mount.appendChild(info);
+
+    // 盤のようす。k＝何手目まで打ったか、num＝石につける番号（何手目に打った石か）
+    const start = { pos: p.s, ko: -1, k: 0, num: {}, node: s.tree || null };
+    let cur = start, busy = false, back = null, tries = 0, token = 0;
+    /** 1手進める。打てない手なら null */
+    const put = (st, i, c) => {
+      if (i < 0) return { ...st, ko: -1, k: st.k + 1, took: 0 };
+      const r = GO.play(st.pos, n, i, c, st.ko);
+      if (r.illegal) return null;
+      const num = { ...st.num, [i]: st.k + 1 };
+      for (const j of r.captured) delete num[j];
+      return { ...st, pos: r.s, ko: r.ko, k: st.k + 1, num, took: r.captured.length };
+    };
+    const sound = (st) => (st.took ? sfx.capture('go') : sfx.place('go'));
+    const paint = (st, marks = {}, more = {}) => board.setPosition(st.pos, marks, { labels: { ...labels, ...st.num, ...more }, turn: 'X' });
+    /** できあがった眼に「眼」と書く。眼が2つないとき（まだ生きていないとき）は空 */
+    const eyesOf = (pos) => {
+      const alive = GO.bensonAlive(pos, n, hero), out = {}, seen = new Set(), N = GO.nbr(n);
+      if (!alive.has(target)) return out;
+      const mine = new Set(GO.group(pos, n, target).stones);
+      for (let i = 0; i < n * n; i++) {
+        if (pos[i] !== '.' || seen.has(i)) continue;
+        // hero の石で囲まれた範囲（中に取り残された相手の石もふくむ）。どの空き点も、印の石に接していれば眼
+        const reg = [i];
+        seen.add(i);
+        for (const a of reg) for (const b of N[a]) if (pos[b] !== hero && !seen.has(b)) { seen.add(b); reg.push(b); }
+        if (reg.every((a) => pos[a] !== '.' || N[a].some((b) => mine.has(b)))) out[i] = '眼';
+      }
+      return out;
+    };
+    /** 終わりの形を見せる：生きたら眼に印、取られたら、あとにうすい石。返り値＝取られたか */
+    const ending = (st) => {
+      const gone = st.pos[target] !== hero, m = {}, eyes = gone ? {} : eyesOf(st.pos);
+      if (gone) for (let i = 0; i < n * n; i++) if (p.s[i] === hero && st.pos[i] === '.') m[i] = `ghost${hero}`;
+      paint(st, m, eyes);
+      info.textContent = gone ? `${ja}は、ぜんぶ取られました。` : `${ja}に、眼が${Object.keys(eyes).length}つできました。`;
+      return gone;
+    };
+    // 説明は盤の下に出る。スマホで画面の下にかくれてしまうときは、見えるところまで少しだけ動かす
+    const reveal = (sel) => setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector(sel)
+      ?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+    const say = (html, kind) => { ctx.say(html, kind); reveal('.feedback'); };
+    const solved = (html, extra) => { board.onPick = null; ctx.solved(html, extra); reveal('.actions'); };
+
+    /** 手順を、盤の上で1手ずつ見せる。c＝はじめに打つ側。まだ解いていない問題では、「早送り」で終わりまでとばせる（replay＝見直しのときは、ボタンを変えない） */
+    const show = (from, line, c, done, replay = false) => {
+      const ms = lifeMoves(line), my = ++token, was = ctx.isSolved();
+      let st = from, k = 0;
+      busy = true;
+      paint(st);
+      info.textContent = '';
+      board.host.scrollIntoView({ block: 'nearest' });
+      const step = () => {
+        // 次の問題へ進んだ・「もう一度」で戻した・途中で「とばす」を押した
+        if (!ctx.alive() || my !== token || ctx.isSolved() !== was) return;
+        if (k >= ms.length) { busy = false; return done(st); }
+        const i = lifeAt(n, ms[k++]);
+        st = put(st, i, c) || st;
+        info.textContent = i < 0 ? `${GO.COLOR_JA[c]}は、もう打つ手がありません（パス）。` : '';
+        if (i >= 0) sound(st);
+        paint(st);
+        board.live.textContent = `${GO.COLOR_JA[c]}${st.k}、${GO.ptName(n, i)}`;
+        c = GO.other(c);
+        setTimeout(step, i < 0 ? 1300 : k >= ms.length ? 900 : 800);
+      };
+      if (!was && !replay && ms.length) {
+        ctx.actions([{ label: '早送り', variant: 'ghost', onClick: () => {
+          if (my !== token) return;
+          token++; busy = false;
+          for (; k < ms.length; c = GO.other(c)) st = put(st, lifeAt(n, ms[k++]), c) || st;
+          done(st);
+        } }]);
+      }
+      setTimeout(step, ms.length ? 700 : 0);
+    };
+    /** 見せ終わったら、「もう一度」か盤のタップで、もとの盤に戻す */
+    const retry = (again, more = []) => {
+      back = () => { back = null; busy = false; token++; again(); };
+      ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => back?.() }, ...more]);
+    };
+    /** その手（その答え）がだめな理由。tell が文なら、どの手にも同じ文を出す */
+    const tellOf = (...keys) => (typeof s.tell === 'string' ? s.tell : keys.map((k) => s.tell?.[k]).find(Boolean) || '');
+    const hintText = () => (s.hint ? `<br><span class="note">ヒント：${s.hint}</span>` : '');
+
+    // ── 状態を答える問題
+    if (status) {
+      const box = el('div', 'choices nk__opts gl__opts');
+      ctx.mount.appendChild(box);
+      paint(start);
+      const see = (c) => { if (!busy) show(start, c === 'X' ? s.seq.me : s.seq.foe, c, ending); };
+      const opts = [['alive', 'もう生きている', '白が先に打っても、眼が2つできる'], ['first', '先に打ったほうの勝ち', '黒が先なら生き、白が先なら死に'], ['dead', 'もう助からない', '黒が先に打っても、眼が2つできない']];
+      const btns = opts.map(([k, name, sub]) => {
+        const b = el('button', 'choice', `<span class="nk__l">${name}</span><small>${sub}</small>`);
+        b.addEventListener('click', () => {
+          if (busy || ctx.isSolved()) return;
+          back = board.onPick = null;
+          if (k === s.answer) {
+            b.dataset.s = 'ok';
+            btns.forEach((x) => (x.disabled = true));
+            paint(start, {}, k === 'alive' && !s.seq.foe ? eyesOf(p.s) : {});
+            info.textContent = '';
+            const f = { label: '白が先に打つと？', variant: 'ghost', onClick: () => see('O') }, m = { label: '黒が先に打つと？', variant: 'ghost', onClick: () => see('X') };
+            return solved(`<b>その通り</b>${s.why || ''}`, k === 'first' ? [m, f] : k === 'dead' ? [m] : s.seq.foe ? [f] : []);
+          }
+          // まちがい：実際に打ってみせる
+          const c = s.answer === 'alive' || (s.answer === 'first' && k === 'alive') ? 'O' : 'X';
+          b.dataset.s = 'ng'; b.disabled = true;
+          ctx.miss();
+          ctx.actions([]);
+          ctx.say(`<b>では、${GO.COLOR_JA[c]}から先に打ってみます</b>盤を見ていてください。`);
+          show(start, c === 'X' ? s.seq.me : s.seq.foe, c, (st) => {
+            const gone = ending(st);
+            say(`<b>${GO.COLOR_JA[c]}が先に打${gone === (c === 'O') ? 'つと' : 'っても'}、黒は${gone ? '取られました' : '生きました'}</b>${tellOf(k)}${hintText()}`, 'ng');
+            back = () => { back = null; board.onPick = null; paint(start); info.textContent = ''; ctx.actions([]); };
+            board.onPick = () => back?.();
+            ctx.actions([{ label: 'もとの形に戻す', variant: 'ghost', onClick: () => back?.() }]);
+          });
+        });
+        box.appendChild(b);
+        return b;
+      });
+      ctx.actions([]);
+      return;
+    }
+
+    // ── 打つ問題
+    const node = () => cur.node || s;
+    const buttons = () => ctx.actions([...(s.hint ? [{
+      label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); say(`<b>ヒント</b>${s.hint}`); },
+    }] : []), ...(tries >= 2 ? [{
+      // 2回まちがえたら、答えも見られるようにする（分からないまま、先へ進めなくなるのを防ぐ）
+      label: '答えを見る', variant: 'ghost', onClick: () => {
+        if (busy) return;
+        ctx.miss();
+        paint(cur, Object.fromEntries(Object.keys(node().good).map((m) => [lifeAt(n, m), 'ok'])));
+        ctx.say('<b>緑の印が、答えです</b>そこに打ってみてください。');
+      },
+    }] : [])]);
+    const good = (i, next) => {
+      const st = put(cur, i, 'X');
+      sound(st);
+      if (!long) {
+        const more = () => { if (!busy) show(st, next, 'O', ending); };
+        next ? paint(st) : ending(st);
+        return solved(`<b>その通り</b>${s.why || ''}`, next ? [{ label: 'つづきを見る', variant: 'ghost', onClick: more }] : []);
+      }
+      if (!next) { ending(st); return solved(`<b>${kill ? '白を、ぜんぶ取りました' : '黒が生きました'}</b>${s.why || ''}`); }
+      paint(st);
+      ctx.clear();
+      reply(st, ...next);
+    };
+    /** 終わりまで打つ問題：白の応手 */
+    const reply = (st, m, then) => {
+      busy = true;
+      info.textContent = '白の番です…';
+      setTimeout(() => {
+        if (!ctx.alive() || ctx.isSolved()) return;
+        const i = lifeAt(n, m);
+        cur = { ...put(st, i, 'O'), node: then };
+        if (i >= 0) sound(cur);
+        paint(cur);
+        busy = false;
+        info.textContent = i < 0 ? '白は、もう打つ手がありません（パス）。黒の番です。' : '黒の番です。';
+      }, 700);
+    };
+    const bad = (i, line) => {
+      const from = cur, st = put(from, i, 'X');
+      const own = tellOf(goLabelAt(p, i), lifeKey(n, i));
+      ctx.miss();
+      tries++;
+      sound(st);
+      ctx.actions([]);
+      ctx.say('<b>その手のあと、白の番です</b>盤を見ていてください。');
+      const after = (end) => {
+        ending(end);
+        say(`<b>${kill ? '白が生きてしまいました' : '黒は、取られてしまいました'}</b>${own || (kill ? '眼が2つある石は、もう取れません。' : '眼を2つ作れませんでした。')}${hintText()}`, 'ng');
+        retry(() => { cur = from; ctx.clear(); info.textContent = long ? '黒の番です。' : ''; paint(cur); buttons(); },
+          [{ label: '手順を見直す', variant: 'ghost', onClick: () => { if (!busy) show(st, line, 'O', ending, true); } }]);
+      };
+      show(st, line, 'O', after);
+    };
+    const tap = (i) => {
+      if (busy || ctx.isSolved()) return;
+      if (back) return back();
+      if (s.only && !goLabelAt(p, i)) return ctx.say(`<b>印のついた点から選んでください</b>${s.labels.map((k) => k.toUpperCase()).join('・')} のどれかです。`);
+      if (outside.has(i)) return ctx.say('<b>色のうすい所は、この問題では使いません</b>明るい所の、空いた点に打ってください。');
+      const r = GO.play(cur.pos, n, i, 'X', cur.ko), m = lifeKey(n, i), q = node();
+      if (r.illegal) return ctx.say(`<b>そこには打てません</b>${s.illegalMsg?.[r.illegal] || GO_ILLEGAL_JA[r.illegal]}`, 'ng');
+      if (m in q.good) return good(i, q.good[m]);
+      if (m in q.bad) return bad(i, q.bad[m]);
+      // コウの争いなど、結果がはっきりしない手：ミスには数えない
+      ctx.say('<b>もっと確かな手があります</b>その手でもうまくいくかもしれませんが、コウの争い（取ったり取られたり）などになって、はっきりしません。');
+    };
+    // 大きく見せている盤では、1回のタップで打つ。横に8つ・縦に10こ以上ならぶ盤は石が小さいので、仮置きしてから決める
+    const [x0, y0, x1, y1] = s.view || [0, 0, n - 1, n - 1], fine = x1 - x0 >= 7 || y1 - y0 >= 9;
+    board.pickTwice(tap, (i) => fine && NS_GOBOARD.confirmOn() && !busy && !back && !outside.has(i) && (!s.only || !!goLabelAt(p, i)));
+    paint(cur);
+    buttons();
+    if (s.starts) {
+      const ks = Object.keys(s.starts), m = ks[Math.floor(Math.random() * ks.length)];
+      reply(start, m, s.starts[m]);
+    } else if (long) info.textContent = '黒の番です。';
+  };
+
+  /**
+   * 自己診断用：生き死にの問題に書いた手順が、ほんとうに打てて、書いたとおりの結果（取られる・眼が2つできる）になるか。
+   * だめなところを文章の配列で返す
+   */
+  function lifeErrors(s) {
+    const p = goSetup(s), n = p.n, kill = s.ask === 'kill', hero = kill ? 'O' : 'X', target = p.at(s.target), out = [];
+    const run = (pos, ko, line, c) => {
+      for (const m of lifeMoves(line)) {
+        const i = lifeAt(n, m);
+        if (i < 0) { ko = -1; c = GO.other(c); continue; }
+        const r = GO.play(pos, n, i, c, ko);
+        if (r.illegal) { out.push(`打てない手がある（${line} の ${m}）`); return null; }
+        pos = r.s; ko = r.ko; c = GO.other(c);
+      }
+      return { pos, ko };
+    };
+    const ends = (e, dead, what) => {
+      if (!e) return;
+      const gone = e.pos[target] !== hero, live = !gone && GO.bensonAlive(e.pos, n, hero).has(target);
+      if (dead ? !gone : !live) out.push(`${what}：${dead ? '取られていない' : '眼が2つできていない'}`);
+    };
+    if (p.s[target] !== hero) out.push('印の石がない');
+    if (s.ask === 'status') {
+      ends(run(p.s, -1, s.seq.me, 'X'), s.answer === 'dead', '黒が先');
+      ends(run(p.s, -1, s.seq.foe, 'O'), s.answer !== 'alive', '白が先');
+      return out;
+    }
+    const walk = (pos, ko, q, long) => {
+      if (!Object.keys(q.good).length) out.push('正解がない');
+      for (const [m, v] of Object.entries(q.good)) {
+        const e = run(pos, ko, long ? m + (v ? v[0] : '') : m + v, 'X');
+        if (long && v) { if (e) walk(e.pos, e.ko, v[1], true); } else ends(e, kill, `正解 ${m}`);
+      }
+      for (const [m, v] of Object.entries(q.bad)) ends(run(pos, ko, m + v, 'X'), !kill, `はずれ ${m}`);
+    };
+    if (s.starts) for (const [m, q] of Object.entries(s.starts)) { const e = run(p.s, -1, m, 'O'); if (e) walk(e.pos, e.ko, q, true); }
+    else walk(p.s, -1, s.tree || s, !!s.tree);
+    return out;
+  }
+
   /** 自己診断用：その問題で目標を果たす手（gmove・gseq の1手目）を全部 */
   function goSolutions(s) {
     const p = goSetup(s), n = p.n;
@@ -19144,5 +19876,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, TSUME_BOOK, tsumeKey, shogiMoveKey };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
 })();

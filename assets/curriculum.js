@@ -5668,7 +5668,8 @@ const NS_DMAHJONG = (() => {
                   <p>危ない順はこうです。<br>
                   <strong>現物（安全）＜ 字牌 ＜ 1と9 ＜ 2と8 ＜ 3〜7（危険）</strong></p>
                   <p>このあとの4人打ちの対局では、リーチが入ると牌の下に色の帯が出ます。緑が現物、赤が危険です。
-                  自分で判断できるようになったら、卓の下の「危険度を牌に表示」のチェックを外してください。</p>`,
+                  自分で判断できるようになったら、卓の下の「危険度を牌に表示」のチェックを外してください。</p>
+                  <p>安全な牌の見つけ方は、2つあとの章「リーチされたときの守り方」で、1つずつくわしく練習します。</p>`,
               },
               {
                 type: 'quiz', prompt: 'リーチした人に、絶対に当たらない牌はどれでしょう。',
@@ -5869,7 +5870,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '九　もっと強くなる',
+        title: '十　もっと強くなる',
         lessons: [
           {
             id: 'mahjong.blocks', game: 'mahjong', title: '5ブロックで考える',
@@ -6065,7 +6066,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十　形の型',
+        title: '十一　形の型',
         lessons: [
           {
             id: 'mahjong.pat-tamen', game: 'mahjong', title: '多面待ちの型',
@@ -6182,7 +6183,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十一　点数状況の押し引き',
+        title: '十二　点数状況の押し引き',
         lessons: [
           {
             id: 'mahjong.situation-push', game: 'mahjong', title: '点数状況で変わる押し引き',
@@ -6259,7 +6260,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十二　役・読み・点数を広げる',
+        title: '十三　役・読み・点数を広げる',
         lessons: [
           {
             id: 'mahjong.yaku-more', game: 'mahjong', title: 'よく出る役を増やす',
@@ -6458,7 +6459,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十三　リーチ・鳴き・読みの判断',
+        title: '十四　リーチ・鳴き・読みの判断',
         lessons: [
           {
             id: 'mahjong.judge', game: 'mahjong', title: 'リーチと鳴きの判断',
@@ -6516,7 +6517,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十四　牌効率の上級',
+        title: '十五　牌効率の上級',
         lessons: [
           {
             id: 'mahjong.efficiency2', game: 'mahjong', title: '1シャンテンの何切る',
@@ -7271,7 +7272,8 @@ const NS_DGO = (() => {
               <p><strong>3つ</strong>の空間（まっすぐ・曲がり）：真ん中が急所。先に打った方の勝ち。<br>
               <strong>まっすぐ4つ・曲がり4つ</strong>：相手が先に打っても生き。<br>
               <strong>T字の4つ</strong>・<strong>花五</strong>（5つ）・<strong>花六</strong>（6つ）：真ん中の急所に打たれると死に。<br>
-              <strong>田の字の4つ</strong>：もう死に形。</p>`,
+              <strong>田の字の4つ</strong>：もう死に形。</p>
+              <p>1つずつゆっくり練習したいときは、次の章「石の生き死に」へどうぞ。まちがえたあとの手順も、盤の上で見られます。</p>`,
           },
           LD_BENT3_LIVE,
           LD_T4_LIVE,
@@ -7326,9 +7328,9 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 六　強くなるために ─────────────────────────────────
+  // ── 七　強くなるために ─────────────────────────────────
   const CH6 = {
-    title: '六　強くなるために',
+    title: '七　強くなるために',
     lessons: [
       {
         id: 'go.tsumego1', game: 'go', title: '詰碁（1手）',
@@ -7532,7 +7534,7 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 八　道場 ──────────────────────────────────────────
+  // ── 九　道場 ──────────────────────────────────────────
   const LD_ALL = [LD_STRAIGHT3_LIVE, LD_STRAIGHT3_KILL, LD_BENT3_LIVE, LD_T4_KILL, LD_T4_LIVE, LD_BULKY5_KILL, LD_FALSE_KILL, LD_SEMEAI, LD_RABBIT6_KILL];
   const tsumegoBank = [];
   LD_ALL.forEach((p, i) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => {
@@ -7546,7 +7548,7 @@ const NS_DGO = (() => {
   const YE = yoseOf('go.yose-edge'), YS = yoseOf('go.sente'), YG = yoseOf('go.gyakuyose');
   const YOSE_DOJO = [YE[0], YS[1], YG[0], YE[2], YS[4], YG[2], YE[4], YS[5], YG[3], YE[6], YS[6], YG[5]].filter(Boolean);
   const CH7 = {
-    title: '八　道場',
+    title: '九　道場',
     lessons: [
       {
         id: 'go.dojo-tsumego', game: 'go', title: '詰碁道場',
@@ -7712,7 +7714,7 @@ const NS_DDOJO = (() => {
   });
 
   mahjong.chapters.push({
-    title: '十五　牌効率の道場',
+    title: '十六　牌効率の道場',
     lessons: [
       {
         id: 'mahjong.dojo-1sh', game: 'mahjong', title: '1シャンテン何切る道場',
@@ -7790,7 +7792,7 @@ const NS_DDOJO2 = (() => {
     }],
   });
   mahjong.chapters.push({
-    title: '十六　強くなるコース',
+    title: '十七　強くなるコース',
     lessons: [{
       id: 'mahjong.dojo-1sh2', game: 'mahjong', title: '1シャンテン道場・二',
       desc: '差がはっきりした手で、数え方を固める',
@@ -8920,7 +8922,7 @@ const NS_DGO_MID = (() => {
   go.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '九　中級へ：19路盤と布石',
+      title: '十　中級へ：19路盤と布石',
       lessons: [
         {
           id: 'go.board19', game: 'go', title: '19路盤を見てみる', desc: '本当の碁盤でも、考え方は同じ',
@@ -9019,7 +9021,7 @@ const NS_DGO_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十　中級へ：石の形と定石',
+      title: '十一　中級へ：石の形と定石',
       lessons: [
         {
           id: 'go.katachi', game: 'go', title: '良い形・悪い形', desc: '空き三角・ポン抜き・二目の頭・一間トビ',
@@ -9098,6 +9100,407 @@ const NS_DGO_MID = (() => {
     },
   );
   return {};
+})();
+
+// ── js/data/go-iki.js ───────────────────────────────────────
+// 囲碁：石の生き死に（眼を2つ作る・作らせない）
+//   「眼と死活」の次に読む章。眼が1つの石を自分で取る → 中の広さと形で見分ける → 生きる手・取る手 → 最後まで打ちきる、の順に進む。
+//   正解の手も、ほかの手も、最後（石を取る・眼が2つできる）まで読み切った手順を持っている（D）。まちがえたら、それを盤の上で見せる。
+//   答えと手順は、別に作った読みのプログラムで出し、tests/lessons.mjs では、アプリの読み（NS_GO.solveLD）でも確かめる
+const NS_DGO_IKI = (() => {
+  const { go } = NS_DGO;
+
+  /**
+   * 問題の盤と手順。盤は上の段から「/」で区切る（X 黒・O 白・. 空いた点・, 問題の外）。view は、大きく見せる範囲 [左, 上, 右, 下]。
+   * 手は2文字：'ca' は左から3・上から1、'--' はパス。good＝正解の手とその続き、bad＝ほかの手と、そのあとの手順。くわしくは STEPS.glife
+   */
+  const D = {
+    naze1: { ask: 'kill', board: '.O.X,,,,,/OOXX,,,,,/.XX,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 4], target: [2, 1], tree: { good: { ca: ['--', { good: { ac: ['--', { good: { aa: 0 }, bad: {} }] }, bad: {} }], ac: ['--', { good: { ca: ['--', { good: { aa: 0 }, bad: {} }] }, bad: {} }] }, bad: {} } },
+    naze3: { ask: 'kill', board: ',,,,,,XO./,,,,,,XO./,,,,,,XOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 4], target: [9, 3], tree: { good: { ia: ['ib', { good: { ia: 0 }, bad: {} }], ib: ['ia', { good: { ib: 0 }, bad: {} }] }, bad: {} } },
+    mi1: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOO,,/,,OXXXXO,/,,OX..XO,', view: [2, 5, 7, 8], target: [7, 9], answer: 'dead', seq: { me: 'fiei', foe: 'fieifi' } },
+    mi2: { ask: 'status', board: ',OX...XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [3, 1], answer: 'first', seq: { me: 'ea', foe: 'eadafa' } },
+    mi3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,OOOOOO,,/OXXXXXXO,/OX.X..XO,', view: [0, 5, 7, 8], target: [2, 9], answer: 'alive', seq: { me: '', foe: '' } },
+    mi4: { ask: 'status', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/OXO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 7], answer: 'dead', seq: { me: 'afad', foe: 'afadafaeaf' } },
+    mi5: { ask: 'status', board: ',,,,,,OX./,,,,,,OX./,,,,,,OXX/,,,,,,OX./,,,,,,OX./,,,,,,OOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], target: [9, 3], answer: 'first', seq: { me: 'ie', foe: 'ieiaid--ib' } },
+    san1: { ask: 'live', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 7], good: { ae: '' }, bad: { af: 'aeadae', ad: 'afaeaf' } },
+    san2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,XOOOOOX,/,XO...OX,/,XOOOOOX,/,,XXXXX,,/,,,,,,,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [3, 4], good: { ee: 'defe' }, bad: { de: 'ee', fe: 'ee' } },
+    san3: { ask: 'live', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXXX/,,,,,OX../,,,,,OXX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,/,,,,,,,,,', view: [4, 1, 8, 6], target: [9, 3], good: { id: '' }, bad: { ie: 'idhdid', hd: 'idieid' } },
+    san4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,XX/,,,,,,XOO/,,,,,XOO./,,,,,XO..', view: [4, 4, 8, 8], target: [7, 9], good: { ii: 'hiih' }, bad: { hi: 'ii', ih: 'ii' } },
+    san5: { ask: 'live', board: ',O...XO,,/,OX.XXO,,/,OXXXO,,,/,,OOO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 4], target: [6, 1], good: { da: '' }, bad: { ca: 'daeadb', ea: 'dacadb', db: 'dacaea' } },
+    yon1: { ask: 'status', board: 'OX....XO,/OXXXXXXO,/,OOOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 7, 3], target: [2, 1], answer: 'alive', seq: { me: 'da', foe: 'daea' } },
+    yon2: { ask: 'live', board: ',,,,,,,,,/OO,,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/OXO,,,,,,/.XO,,,,,,/XXO,,,,,,/OO,,,,,,,', view: [0, 1, 3, 8], target: [1, 8], good: { ae: '' }, bad: { ag: 'aeadafaeaf', ad: 'agaeagafag' } },
+    yon3: { ask: 'status', board: ',,,,,OX../,,,,,OX../,,,,,OXXX/,,,,,,OOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 4], target: [9, 3], answer: 'dead', seq: { me: 'iahbibha', foe: 'ibhaiahbiaibia' } },
+    yon4: { ask: 'live', board: ',OX...XO,/,OXX.XXO,/,,OXXXO,,/,,,OOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [3, 1], good: { ea: '' }, bad: { da: 'eafaeb', fa: 'eadaeb', eb: 'eadafa' } },
+    yon5: { ask: 'kill', board: ',,,,,,,,,/,,,,XXX,,/,,,XOOOX,/,,XOO.OX,/,,XO..OX,/,,XOO.OX,/,,,XOOOX,/,,,,XXX,,/,,,,,,,,,', view: [2, 1, 7, 7], target: [7, 7], good: { fe: 'fffdeefefdfe' }, bad: { ff: 'fe', fd: 'fe', ee: 'fe' } },
+    yon6: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOO,,/,,OXXXXO,/,OXX..XO,/,OX.OXXO,', view: [1, 4, 7, 8], target: [3, 9], good: { eh: '' }, bad: { di: 'ehfheiehei', fh: 'diehdieidi' } },
+    go1: { ask: 'status', board: ',OX...XO,/,OXXX.XO,/,,OOX.XO,/,,,OXXXO,/,,,,OOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], answer: 'alive', seq: { me: 'ea', foe: 'eafb' } },
+    go2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,XXX/,,,,,XOOO/,,,,,XO../,,,,,XO../,,,,,XOO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 3], good: { ie: 'hdidifhe' }, bad: { id: 'iehehd', if: 'ieidhd', hd: 'ie', he: 'ieidhd' } },
+    go3: { ask: 'live', board: ',OXX.XXO,/,OX...XO,/,OXX.XXO,/,,OXXXO,,/,,,OOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], good: { eb: '' }, bad: { ea: 'ebdbfbecebfbeb', db: 'ebeafbecebfbeb', fb: 'ebeadbecdbebdb', ec: 'ebeadbfbdbebdb' } },
+    go4: { ask: 'kill', board: ',,,,,,,,,/,,,XXX,,,/,,XOOOX,,/,XOO.OOX,/,XO...OX,/,XOO.OOX,/,,XOOOX,,/,,,XXX,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [4, 3], good: { ee: 'eddefeef' }, bad: { ed: 'ee', de: 'ee', fe: 'ee', ef: 'ee' } },
+    go5: { ask: 'kill', board: ',XOO.OOX,/,XO...OX,/,XOO..OX,/,,XOOOOX,/,,,XXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], target: [3, 1], good: { eb: 'fceadbfbecebeafb' }, bad: { ea: 'eb', db: 'eb', fb: 'eb', ec: 'eb', fc: 'eb' } },
+    go6: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOO,,/,OXXXXXO,/,OX...XO,/,OX...XO,', view: [1, 4, 7, 8], target: [7, 9], answer: 'alive', seq: { me: 'ehfidi', foe: 'eheififhdidh' } },
+    kake2: { ask: 'status', board: ',OX.X.XO,/,OXXXXOO,/,,OOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [3, 1], answer: 'dead', seq: { me: 'fada', foe: 'fa--da' } },
+    kake3: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOO,,/,O.XXXXO,/,OX.X.XO,', view: [1, 5, 7, 8], target: [7, 9], good: { ch: '' }, bad: { fi: 'ch--di', di: 'ch--fi' } },
+    kake4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,XXXXXXX,/,XOOOO.X,/,XO.O.OX,/,XOOOOXX,/,XXXXXX,,/,,,,,,,,,/,,,,,,,,,', view: [1, 1, 7, 7], target: [3, 4], good: { gd: 'fede' }, bad: {} },
+    kake5: { ask: 'live', board: ',,,,,,,,,/,,,,,,,OO/,,,,,,OXX/,,,,,,OX./,,,,,,O.X/,,,,,,OX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,', view: [5, 1, 8, 7], target: [9, 3], good: { he: '' }, bad: { id: 'he--if', if: 'he--id' } },
+    iki1: { ask: 'live', board: ',O..X.XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], target: [5, 1], good: { ca: '' }, bad: { da: 'ca--fa', fa: 'ca--da' } },
+    iki2: { ask: 'live', board: '....XO,,,/.XXXXO,,,/OOOOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [5, 1], good: { ab: 'baca' }, bad: { aa: 'caabbadabacaba', ba: 'abcaaa--da', ca: 'abaaba--da', da: 'abbaaa--ca' } },
+    iki3: { ask: 'live', board: ',,,,,,OXX/,,,,,OXX./,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], target: [9, 1], good: { ic: '' }, bad: { ib: 'icieidhcicidic', id: 'icieibhcibicib', ie: 'icibidhcicidic', hc: 'icieibidibicib' } },
+    iki4: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOO,,,/,,OXXXO,,/,OXX.XXO,/,O.....O,', view: [1, 4, 7, 8], target: [7, 8], good: { ei: 'gici' }, bad: { gi: 'eicifidieh', fi: 'eicigidieh', di: 'figieiehfieici--fi', ci: 'eigifidieh', eh: 'fidigieici' } },
+    iki5: { ask: 'live', board: ',O....XO,/,OX..XXO,/,OXXXXO,,/,,OOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [7, 1], good: { da: 'eaebcafa', ea: 'dadb' }, bad: { ca: 'eadbdafaeb', fa: 'cadaebeadb', db: 'eacadafaeb', eb: 'dacaeafadb' } },
+    iki6: { ask: 'live', board: '....O,,,,/..XXO,,,,/XXXO,,,,,/OOO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], target: [3, 2], good: { ba: 'abdabbaa' }, bad: { aa: 'bbcabaabbabbda--ba', ca: 'baabaabbaabada--aa', da: 'baabaacabb', ab: 'badaaacabb', bb: 'dacaaabaab' } },
+    toru1: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,XOOOOOX,/,X..O.OX,', view: [1, 5, 7, 8], target: [5, 9], good: { ci: 'difi' }, bad: { di: 'ci' } },
+    toru2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/XXX,,,,,,/.OX,,,,,,/.OX,,,,,,/OOX,,,,,,/.OX,,,,,,/.OX,,,,,,', view: [0, 2, 3, 8], target: [1, 7], good: { ae: 'aiaf--ah' }, bad: { ai: 'ae', ah: 'ae', af: 'ae' } },
+    toru3: { ask: 'kill', board: '.....OX,,/.OOOOOX,,/XXXXXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [6, 1], good: { ab: 'badaaacaeacadaca' }, bad: { aa: 'dabaab', ba: 'abdaca', ca: 'baabda', da: 'abbaca', ea: 'daaaba' } },
+    toru4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,XXX/,,,,,XOO./,,,,,XO../,,,,,XOO./,,,,,,XO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 7], good: { id: 'icieifhd' }, bad: { ic: 'idieif', ie: 'idicif', if: 'id', hd: 'idicie' } },
+    toru5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,XXX,/,,,,XOOOX/,,,,XO.OO/,,,,XO..O/,,,,X..OO', view: [3, 3, 8, 8], target: [9, 9], good: { gh: 'figihhgg' }, bad: { gi: 'gh', fi: 'gh', hh: 'gh', gg: 'gh' } },
+    toru6: { ask: 'kill', board: 'X......X,/XOOOO.OX,/,XXXOOOX,/,,,,XXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 7, 4], target: [2, 2], good: { fa: 'gabacaeadafb' }, bad: { ba: 'fadaca', ca: 'fadaba', da: 'faeacabada', ea: 'fadacabada', ga: 'facada', fb: 'facada' } },
+    ni1: { ask: 'status', board: '......O,,/XXXXOO,,,/OOOOO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], target: [1, 2], answer: 'dead', seq: { me: 'eafacadaaaba', foe: 'badaeaaaca' } },
+    ni2: { ask: 'status', board: ',,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OX./,,,,,,OO./,,,,,,,O./,,,,,,,,O', view: [5, 0, 8, 8], target: [8, 1], answer: 'alive', seq: { me: 'ibidif', foe: 'ibifidic' } },
+    ni3: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOOOOO/,,OOXXXXX/,O.......', view: [1, 5, 8, 8], target: [9, 8], good: { hi: 'fiei', ei: 'higi' }, bad: { ii: 'gieidihifi', gi: 'eidiciiidifihi', fi: 'hidiciiieigihi', di: 'hificiiieigihi', ci: 'hieigidiiifihiiigi' } },
+    ni4: { ask: 'status', board: ',O........O,,/,,OXXXXXXO,,,/,,OOOOOOOO,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [1, 0, 10, 3], target: [4, 2], answer: 'dead', seq: { me: 'dafaiagacaeahafajaeagaeafaea', foe: 'daeacaiagajafahafagafa' } },
+    ni5: { ask: 'status', board: 'O..........O,/,OXXXXXXXXO,,/,OOOOOOOOOO,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [0, 0, 11, 3], target: [3, 2], answer: 'alive', seq: { me: 'caeagaiaja', foe: 'cagaeadaiaja' } },
+    ni6: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,X/,,,,,,,X./,,,,,,XX./,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XO.', view: [5, 1, 8, 8], target: [8, 9], good: { ih: 'idicifieiiig', ie: 'ifihidiciiieigih' }, bad: { ii: 'ihifie', ig: 'ihieif', if: 'ieihig', id: 'ihifie', ic: 'ihifie' } },
+    isogu1: { ask: 'live', board: '.a..XO.../XXXXXO.../OOOOO..../........./........./........./OOO..OOOO/XXXOOXXXX/.cXOOX.b.', target: [6, 8], labels: ['a', 'b', 'c'], only: true, good: { hi: '' }, bad: { ba: 'higiii', bi: 'higiii' } },
+    isogu2: { ask: 'live', board: '.XO..OX../bXO..OXc./.XO..OXXX/.XO...OOO/XXO....../OO.OOO.../..OXXXO../.OXX.XXO./.OX.a.XO.', target: [4, 7], labels: ['a', 'b', 'c'], only: true, good: { ei: '' }, bad: { ab: 'eiehdifidieidi', hb: 'eiehdifidieidi' } },
+    isogu3: { ask: 'kill', board: 'b.OX.XO.c/OOOX.XOO./XXX...XOO/.......XX/........./........./.XXXXXX../XOOOOOOX./XO.a..OX.', target: [7, 1], labels: ['a', 'b', 'c'], only: true, good: { ia: 'haib' }, bad: { aa: 'ia', di: 'ia' } },
+    isogu4: { ask: 'kill', board: '.XO.b.OX./.XOOOOOX./.XOOOOOX./..XXXXX../........./OO......./XXO....../.XXO...../a.XO.....', target: [3, 1], labels: ['a', 'b'], only: true, good: { ea: 'dafa' }, bad: { ai: 'ea' } },
+    ma1: { ask: 'status', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXXX/,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,OXX/,,,,,,,OO/,,,,,,,,,', view: [4, 1, 8, 7], target: [9, 3], answer: 'alive', seq: { me: 'id', foe: 'idie' } },
+    ma2: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OOO,,,/,,OXXXO,,/,,OX.XXO,/,,OX..XO,/,,OX...O,', view: [2, 3, 7, 8], target: [4, 9], good: { eh: 'figi' }, bad: { gi: 'ehfieifheg', fi: 'ehgieifheg', ei: 'gifiehfheg', fh: 'gifieheieg', eg: 'gifieheifh' } },
+    ma3: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,XXX/,,,,,XOOO/,,,,XOO.O/,,,,XO...', view: [3, 4, 8, 8], target: [6, 9], good: { hi: 'iigihhhigihi' }, bad: { ii: 'hi', gi: 'hi', hh: 'hi' } },
+    ma4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXX,,,/,XOOOOX,,/,XO.OOX,,/,XOO.X,,,/,XO.OX,,,', view: [1, 3, 6, 8], target: [3, 9], good: { eh: 'didg' }, bad: {} },
+    ma5: { ask: 'status', board: ',,,,,,,,,/OO,,,,,,,/.XO,,,,,,/.XO,,,,,,/XXO,,,,,,/.XO,,,,,,/.XO,,,,,,/OO,,,,,,,/,,,,,,,,,', view: [0, 1, 3, 7], target: [1, 5], answer: 'dead', seq: { me: 'agacadaf', foe: 'agadaf--ac' } },
+    ma6: { ask: 'live', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,OOO/,,,,,OXX./,,,,OXX../,,,,OX.../,,,,OXXX./,,,,,OOOO/,,,,,,,,,', view: [3, 2, 8, 7], target: [8, 7], good: { hf: 'ieidigif' }, bad: { ig: 'idhfieifhe--gf', if: 'idhfieighe--gf', ie: 'hfigidifhegfhfhehf', id: 'hfigieifhegfheiehf', he: 'igifidhfie--gf', gf: 'igiehfifidhehf' } },
+    ma7: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/XXX,,,,,,/OOOX,,,,,/O.OX,,,,,/..OX,,,,,/..OX,,,,,', view: [0, 3, 4, 8], target: [1, 7], good: { bh: 'ahbiaibg' }, bad: { ai: 'bh', ah: 'bhbiai', bi: 'bhahai', bg: 'bhahai' } },
+    ma8: { ask: 'live', board: ',,,,,,,,,/,,,,,,OOO/,,,,,OXX./,,,,,OX../,,,,,OXX./,,,,,,OX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,', view: [4, 1, 8, 7], target: [8, 3], good: { id: 'ifig' }, bad: { ic: 'igifidiehd', ie: 'idificighd', if: 'idiciehdidieig--id', ig: 'idicieifhd', hd: 'idificieig' } },
+    ma9: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OOOOOO,/,OXXXXXXO/,OX..O.XO', view: [1, 5, 8, 8], target: [8, 9], answer: 'first', seq: { me: 'ei', foe: 'eigidi' } },
+    ma10: { ask: 'kill', board: ',,,,,,X../,,,,,,XO./,,,,,XOO./,,,,,XO../,,,,,XOOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], target: [9, 5], good: { ha: 'ibidiaichdicidic' }, bad: { ia: 'idibha', ib: 'haidic', ic: 'ibhaid', id: 'haibic', hd: 'idiaib' } },
+    sai1: { ask: 'live', board: ',OXX...O,/,OX...XO,/,OXXXXXO,/,,OOOOO,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], target: [3, 1], tree: { good: { eb: ['fa', { good: { ga: 0 }, bad: { ea: 'gafbdb', db: 'eagafb', fb: 'gaeadb' } }] }, bad: { ea: 'gafaebdbfb', fa: 'ebgaeadbfb', ga: 'ebfaeadbfb', db: 'gafaebeafb', fb: 'gafaebeadb' } } },
+    sai2: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,XX/,,,,,,XOO/,,,,,,XO./,,,,,,XO./,,,,,,XO./,,,,,,XOO/,,,,,,,XX/,,,,,,,,,', view: [5, 1, 8, 7], target: [9, 3], tree: { good: { ie: ['--', { good: { id: ['if', { good: { id: ['ie', { good: { id: 0 }, bad: {} }], ie: ['id', { good: { ie: 0 }, bad: {} }] }, bad: {} }], if: ['id', { good: { ie: ['if', { good: { ie: 0 }, bad: {} }], if: ['ie', { good: { if: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: { id: 'ie', if: 'ie' } } },
+    sai3: { ask: 'live', board: ',,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OX./,,,,,,,,,,OO./,,,,,,,,,,,O./,,,,,,,,,,,,O/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,/,,,,,,,,,,,,,', view: [9, 0, 12, 8], target: [12, 1], starts: { mb: { good: { mc: ['me', { good: { mf: 0 }, bad: { ma: 'mfmgmhmdmb', md: 'mfmgmfmemhmamf--mb', mg: 'mfmdmfmemhmamf--mb', mh: 'mfmamgmdmb' } }], mf: ['md', { good: { mc: 0 }, bad: { ma: 'mcmemcmgmbmdmbmcmh--mb', me: 'mcmamcmgmbmdmbmcmh--mb' }, fuzzy: ['mg', 'mh'] }] }, bad: { ma: 'mcmgmhmemfmdmgmbmc', md: 'mfmgmhmemgmamc', me: 'mcmgmhmamfmdmgmbmc', mg: 'mfmemcmhmfmgmhmamfmdmgmbmc', mh: 'mfmemcmgmfmgmhmamfmdmgmbmc' } }, mc: { good: { mb: ['me', { good: { md: 0, mf: 0, mg: ['mh', { good: { md: 0, mf: 0 }, bad: { ma: 'mfmdmc' } }], mh: ['mg', { good: { md: 0, mf: 0 }, bad: { ma: 'mfmdmc' } }] }, bad: { ma: 'mfmdmc' } }], md: ['mf', { good: { mb: 0 }, bad: { ma: 'mgmbme--mc', me: 'mbmgmhmamfmbmc', mg: 'mbmemhmamfmbmc', mh: 'mbmamgmbme--mc' } }], mf: ['mb', { good: { md: 0 }, bad: { ma: 'mdmemcmgmbmdmbmcmh--mb', me: 'mgmamd' }, fuzzy: ['mg', 'mh'] }] }, bad: { ma: 'mfmgmhmemgmbmd', me: 'mbmgmhmamfmdmgmbmc' }, fuzzy: ['mg', 'mh'] }, mf: { good: { mb: ['md', { good: { mc: ['me', { good: { mg: ['me', { good: { md: ['mh', { good: { mf: 0 }, bad: { ma: 'mf' } }], mf: 0 }, bad: { ma: 'mfmdmfmemf', mh: 'mfmgmhmdma' } }] }, bad: { mh: 'ma' } }], me: 0, mg: ['me', { good: { mc: ['me', { good: { md: ['mh', { good: { mf: 0 }, bad: { ma: 'mf' } }], mf: 0 }, bad: { ma: 'mfmdmfmemf', mh: 'mfmgmhmdma' } }] }, bad: { ma: 'mc' } }] }, bad: { ma: 'memgmc', mh: 'memcma' } }], me: ['mb', { good: { mc: 0 }, bad: { ma: 'mcmgmhmdmfmbmc', md: 'mgmamc', mg: 'mcmhmfmgmhmamfmdmgmbmc', mh: 'mcmgmfmgmhmamfmdmgmbmc' } }] }, bad: { ma: 'memgmhmcmgmdmb', mc: 'memgmhmamgmdmb', md: 'mbmgmhmemgmamc', mg: 'mbmemcmhmfmgmhmamfmdmgmbmc', mh: 'memdmbmgmfmgmhmemgmamc' } } } },
+    sai4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,XXXXX,,/,X.OOOOX,/,XO.O.OX,', view: [1, 5, 7, 8], target: [7, 9], tree: { good: { ch: ['--', { good: { di: ['--', { good: { fi: 0, ci: ['--', { good: { fi: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: {} } },
+    sai5: { ask: 'live', board: ',,,,,,,,,,,,,/O,,,,,,,,,,,,/.OO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.XO,,,,,,,,,,/.OO,,,,,,,,,,/O,,,,,,,,,,,,', view: [0, 1, 3, 12], target: [2, 11], starts: { ak: { good: { aj: ['ah', { good: { ag: ['ae', { good: { ad: 0 }, bad: { al: 'adafacaiak--ah', ai: 'adalacafak--ah', af: 'adacadalacaiakaeah', ac: 'adalacaiakafah' } }], ad: ['af', { good: { ag: 0 }, bad: { ai: 'agalacaeagahakafag', ae: 'agalacaiagahakafag' }, fuzzy: ['al', 'ac'] }] }, bad: { al: 'adaeagacakaialafadahag', ai: 'adaeagalacafakahag', af: 'adaealacaiagadaiah', ae: 'agalacadakaiaf', ac: 'adaeagalacaiakafalahag' } }], ag: ['ai', { good: { aj: ['ae', { good: { ad: 0 }, bad: { al: 'adafacahak--ai', ah: 'adalacafak--ai', af: 'adacadalacahakaeai', ac: 'adalacahakafai' } }], ah: ['ae', { good: { ad: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alafajacae', af: 'ajaialacae', ac: 'ajafalaiae' } }] }, bad: { af: 'alacae', ac: 'af' } }] }, bad: { aj: 'adalacafak--ai', af: 'adacadajalaeai', ac: 'adajalafai' } }] }, bad: { af: 'adajalahacaeai', ae: 'ajahalacad--af', ad: 'ajafalahac--ae', ac: 'ajahaealajakadaiacafaj' } }], ad: ['ai', { good: { aj: ['ag', { good: { al: ['af', { good: { ak: ['ah', { good: { ae: ['ah', { good: { ag: 0 }, bad: { ai: 'agafahagac--ah', af: 'aiagaiahac--ai', ac: 'agaiaf' } }] }, bad: { ac: 'ae' } }], ah: 0, ae: ['ak', { good: { ah: 0 }, bad: { ac: 'ah' } }], ac: ['ah', { good: { ae: ['ak', { good: { ah: 0, ag: 0 }, bad: { ai: 'agalahafakahag', af: 'ahalaiagakaiah' } }] }, bad: { ak: 'ae' } }] }, bad: {} }], ah: 0, af: 0, ac: ['af', { good: { al: ['ah', { good: { ae: ['ak', { good: { ah: 0, ag: 0 }, bad: { ai: 'agalahafakahag', af: 'ahalaiagakaiah' } }] }, bad: { ak: 'ae' } }], ah: 0 }, bad: { ae: 'ah' } }] }, bad: { ae: 'ahalacafahaiakagah' } }], ah: ['af', { good: { aj: 0, ag: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alaeajacaf', ae: 'ajaialacaf', ac: 'ajaealaiaf' } }] }, bad: { ae: 'alacaf', ac: 'ae' } }], ae: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alagajacaf', ag: 'ajaialacaf', ac: 'ajagalaiaf' } }] }, bad: { ag: 'alacaf', ac: 'ag' } }], ac: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajagaeagafag', ag: 'ajaealaiaf', ae: 'ajagalaiaf' } }] }, bad: { ag: 'ae', ae: 'ag' } }] }, bad: {} }], af: ['ah', { good: { aj: 0, ag: ['aj', { good: { al: ['ak', { good: { aj: 0, ai: 0, ac: ['ai', { good: { aj: 0, ah: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajae', ae: 'aj--ai' } }] }, bad: {} }] }, bad: { ae: 'aj--ah' } }] }, bad: { ah: 'ajaialacae', ae: 'aiajalahac--ai' } }] }, bad: { ae: 'ac', ac: 'ae' } }] }, bad: { ae: 'ajagac', ac: 'ajagae' } }], ac: ['aj', { good: { ah: ['af', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'alajagaeagafag', ag: 'ajaealaiaf', ae: 'ajagalaiaf' } }] }, bad: { ag: 'ae', ae: 'ag' } }] }, bad: { ag: 'afaealahaf', af: 'ahagae', ae: 'agahaf' } }] }, bad: { ag: 'ajafalahac--ae', ae: 'ajagalahac--af' } }] }, bad: { ai: 'agadafajalacahaeagahaf', ah: 'ajadafaialacagaeagafag', af: 'adajahaealacaiagadaiah', ae: 'ajaiagalakajalacadahaf', ac: 'ajaiagalakaealajadahaf' } }, ad: { good: { ak: ['ai', { good: { ah: ['af', { good: { ag: ['ae', { good: { ac: ['ad', { good: { ae: 0 }, bad: { al: 'aeajacafai', aj: 'aealacafai', af: 'alajacaeai' } }] }, bad: { al: 'aj', aj: 'acalai' } }], ae: 0 }, bad: { al: 'aeajacagai', aj: 'aealacagai' } }], ae: ['ag', { good: { ah: 0 }, bad: { aj: 'ahacalafahaiadagah', af: 'ahacalajahaiadagah' }, fuzzy: ['al', 'ac'] }] }, bad: { al: 'aeafahacadaeacajag', aj: 'aeafahacadagaiahalaeai', ag: 'aealajahajaiacafaj', af: 'ahalajagaiaeacajah' } }], ah: ['ak', { good: { aj: ['af', { good: { ag: ['ae', { good: { ac: ['ad', { good: { ae: 0 }, bad: { al: 'aeafacakai', ai: 'alafae', af: 'alaeai' } }] }, bad: { al: 'acakai' } }], ae: 0 }, bad: { al: 'aeagacakai', ai: 'alagae' } }] }, bad: { ai: 'afagalaeacajaf', ag: 'ajaeacaiaf', af: 'ajaialaeag', ae: 'ajacalagadaiaf' } }], ae: ['ak', { good: { aj: ['ah', { good: { ag: 0 }, bad: { al: 'agacakaialafadahag', ai: 'agalacafakahag', af: 'alacaiagadaiah', ac: 'agaladaiacafakahag' } }], ag: ['ai', { good: { aj: 0, ah: ['aj', { good: { al: ['ak', { good: { aj: 0 }, bad: { ai: 'acajaf', af: 'acajai', ac: 'ajaialadaf' } }] }, bad: { ac: 'aladaf' } }] }, bad: { af: 'acajah', ac: 'ajahaladaf' } }] }, bad: { ai: 'agajalacahafadahag', ah: 'ajacalagadaiaf', af: 'ajacalahadaiag', ac: 'ajaiagalakajalahadafag' } }] }, bad: { al: 'aeafahacadajacaeakaiag', aj: 'aeafahacadaeacalakaiag', ai: 'akaeagajalacahafadahag', ag: 'aeakaialajahajaiacafaj', af: 'ahakaialajagaiaeacajah' } } } },
+  };
+  /** 問題を1つ作る。rest＝問題文・ヒント・説明など */
+  const q = (id, rest) => { const { board, ...d } = D[id]; return { type: 'glife', board: board.split('/'), ...d, ...rest }; };
+
+  /** いくつかの手に、同じ説明をつける：all('da fa', '…') → { da: '…', fa: '…' } */
+  const all = (moves, text) => Object.fromEntries(moves.split(' ').map((m) => [m, text]));
+
+  /** 中の空いた点の形を、小さな図にする（. 空いた点・* 急所。まわりは黒石） */
+  const zu = (shape, name) => {
+    const C = 20, rows = shape.split('/'), w = Math.max(...rows.map((r) => r.length)) + 2, h = rows.length + 2, at = (x, y) => (rows[y - 1] || '')[x - 1] || ' ';
+    let grid = '', dots = '';
+    for (let y = 0; y < h; y++) grid += `M0 ${(y + 0.5) * C}H${w * C}`;
+    for (let x = 0; x < w; x++) grid += `M${(x + 0.5) * C} 0V${h * C}`;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const c = at(x, y), cx = (x + 0.5) * C, cy = (y + 0.5) * C;
+        if (c === '*') dots += `<circle cx="${cx}" cy="${cy}" r="5" fill="#c2453a" stroke="#fff" stroke-width="1.5"/>`;
+        const near = [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => at(x + a, y + b) !== ' '));
+        if (c === ' ' && near) dots += `<circle cx="${cx}" cy="${cy}" r="9.3" fill="#1d2126"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 ${w * C} ${h * C}" width="${w * C}" height="${h * C}" role="img" aria-label="${name}"><rect width="100%" height="100%" rx="3" fill="#d8ad66"/><path d="${grid}" stroke="#6b4f25" stroke-width="1" fill="none"/>${dots}</svg>`;
+  };
+  /** 形の見本を並べる。[形, 名前, ようす] の配列 */
+  const shapes = (list) => `<div class="gl__shapes">${list.map(([s, name, state, k]) => `<figure>${zu(s, name)}<figcaption><b>${name}</b>${state ? `<span data-k="${k}">${state}</span>` : ''}</figcaption></figure>`).join('')}</div>`;
+  const LIVE = 'もう生きている', FIRST = '先に打ったほうの勝ち', DEAD = 'もう助からない';
+
+  const LESSONS = [
+    // ── 1. なぜ2つ ───────────────────────────────────────
+    {
+      id: 'go.iki-naze', game: 'go', title: '眼が2つあると、なぜ取られない？', desc: '1つの眼は取れる、2つは取れない',
+      steps: [
+        {
+          type: 'teach', title: '取られない石がある',
+          body: `<p>囲碁では、まわりをぜんぶふさがれた石は取られます。でも、どんなにふさがれても<strong>取られない石</strong>があります。これを「<strong>生き</strong>」といいます。反対に、もう助けられない石は「<strong>死に</strong>」です。</p>
+            <p>カギは<strong>眼（め）</strong>。自分の石だけで囲んだ、空いた点のことです。囲まれた石は、<strong>眼が2つ</strong>できれば生き、できなければ死にです（セキという例外もあります）。下の図では、左の黒は眼が1つ、右の黒は眼が2つあります（緑の印）。</p>
+            <p>この章では、自分の石に眼を2つ作る手と、相手に2つ作らせない手を練習します。まずは、眼が1つしかない白を、自分で取ってみましょう。</p>`,
+          go: { board: ['aXO..ObXc', 'XXO..OXXX', 'OOO..OOOO', '.........', '.........', '.........', '.........', '.........', '.........'], view: [0, 0, 8, 3], marks: { a: 'ok', b: 'ok', c: 'ok' } },
+        },
+        q('naze1', {
+          prompt: '黒の番です。白には、眼が1つあります。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '眼の中には、まだ打てません。先に、白の外側の空いた点を、ぜんぶふさぎます。',
+          illegalMsg: { suicide: '眼の中に打っても、その黒石には呼吸点がありません。でも、白の外側をぜんぶふさいだあとなら、打って取れます。' },
+          why: '外側をふさぐと、白の呼吸点は眼の1つだけ。さいごにそこへ打って、取りました。<strong>眼が1つだけの石は、取られます</strong>。',
+        }),
+        q('naze3', {
+          prompt: 'この白は、眼の中が<strong>2つ</strong>空いています。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '中に打った黒石は、1回取られます。それで大丈夫。そのあと、もう1回打ってみましょう。',
+          why: '黒石を1つ取られましたが、そのかわり、白の眼がせまくなりました。中が2つ空いていても、つながっていれば<strong>眼は1つ分</strong>です。',
+        }),
+        {
+          type: 'quiz', prompt: '白には、眼が2つ（AとB）あります。外側は、もう黒がぜんぶふさぎました。黒がAに打つと、どうなるでしょう。',
+          go: { board: ['aObOX....', 'OOOOX....', 'XXXXX....', '.........', '.........', '.........', '.........', '.........', '.........'], labels: ['a', 'b'], view: [0, 0, 5, 3] },
+          choices: ['打てない。その黒石に、呼吸点がないから',
+            { t: '打てて、白をぜんぶ取れる', why: '白には、まだBの呼吸点が残っています。だから取れません。' },
+            { t: '打てて、白がアタリになる', why: 'Aのまわりは、ぜんぶ白石です。そこに打つ黒石には呼吸点がないので、そもそも打てません。' }],
+          answer: 0,
+          why: 'Aをふさいでも、白にはBの呼吸点が残ります。白を取れないので、呼吸点のない黒石は置けません。Bが先でも同じです。<strong>2つ同時にはふさげない</strong>から、眼が2つある石は、ぜったいに取られません。',
+        },
+        {
+          type: 'gpick', groups: true, answer: [[2, 2], [6, 8]], pickMark: 'ok',
+          board: ['.X.XOOX..', 'XXXXOOXXX', 'OOOOOOOOO', '.........', '.........', '.........', 'OOOOOOOOO', 'XXXOOXXXX', '.XXOOX.X.'],
+          prompt: '黒のかたまりが4つあります。<strong>眼が2つあって、もう生きている黒</strong>を、ぜんぶタップしてください。',
+          whys: { '7,2': '中は2つ空いていますが、つながっているので、眼は1つ分です。', '1,8': '眼は、隅の1つだけです。' },
+          hint: '空いた点が、2か所に分かれているかを見ます。',
+          why: '左上と右下は、眼が2つに分かれています。右上は、中が2つ空いていても、つながっているので眼は1つ分です。',
+        },
+      ],
+    },
+    // ── 2. 3つの状態 ─────────────────────────────────────
+    {
+      id: 'go.iki-mittsu', game: 'go', title: '石のようすは、3つだけ', desc: '生き・死に・先に打ったほうの勝ち',
+      steps: [
+        {
+          type: 'teach', title: '頭の中で、2回ためす',
+          body: `<p>囲まれた石のようすは、3つに分けられます。</p>
+            <table class="gl__tab gl__list"><tbody>
+              <tr><th scope="row">${LIVE}</th><td>相手が先に打っても、眼が2つできる</td></tr>
+              <tr><th scope="row">${FIRST}</th><td>自分が先なら生き、相手が先なら死に</td></tr>
+              <tr><th scope="row">${DEAD}</th><td>自分が先に打っても、眼が2つできない</td></tr>
+            </tbody></table>
+            <p>見分けるには、頭の中で2回ためします。<strong>「もし相手が先に打ったら？」「もし自分が先に打ったら？」</strong>。</p>
+            <p>急いで打つのは、まん中の「${FIRST}」のときだけ。ほかの2つは、打っても打たなくても同じなので、べつの所に打てます。</p>
+            <p class="note">この章の問題では、まわりを囲んでいる石は強くて、取られないものとします。</p>`,
+        },
+        q('mi3', { why: '左に1つ、右に1つ、もう眼が2つに分かれています。白が先に打っても取られないので、黒はここに打たなくて大丈夫です。', tell: '左と右に、もう眼が1つずつあります。' }),
+        q('mi1', { why: '中の空いた点は2つだけ。黒が1つ打つと、残りは1つです。どうしても眼は1つしかできません。', tell: '中が2つ空いていても、つながっているので、眼は1つ分です。' }),
+        q('mi2', { why: '黒が先なら、まん中に打って眼が2つ。白が先なら、まん中に打たれて眼は1つだけ。<strong>どちらが先に打つか</strong>で、生きるか死ぬかが決まります。', tell: 'どちらが先に、まん中へ打つかで決まります。' }),
+        q('mi4', { why: 'いちばん大事なまん中に、もう白が入っています。黒がこの白石を取っても、できる眼は1つだけです。', tell: '黒が中の白石を取っても、できる眼は1つだけです。' }),
+        q('mi5', { why: '上には、もう眼が1つあります。下は<strong>口（くち）</strong>があいていて、まだ眼になっていません。黒が先なら口をふさいで眼が2つ、白が先なら口から入られて、眼は上の1つだけです。', tell: '上には、もう眼が1つあります。下の、口があいている所を、どちらが先に打つかで決まります。' }),
+      ],
+    },
+    // ── 3. 中が3つ ───────────────────────────────────────
+    {
+      id: 'go.iki-san', game: 'go', title: '中が3つ：まん中が急所', desc: '自分が打ちたい点は、相手も打ちたい点',
+      steps: [
+        {
+          type: 'teach', title: '急所は、まん中',
+          body: `<p>そこに打つか、打たれるかで生き死にが決まる、いちばん大事な点を<strong>急所（きゅうしょ）</strong>といいます。</p>
+            <p>中の空いた点が<strong>3つ</strong>なら、まっすぐでも、曲がっていても、急所は<strong>まん中</strong>（赤い点）です。</p>
+            ${shapes([['.*.', 'まっすぐ3つ'], ['*./.', '曲がった3つ']])}
+            <p>黒が打てば、眼が2つに分かれます。白に打たれると、もう分けられません。</p>
+            <p>つまり、<strong>自分が打ちたい点は、相手も打ちたい点</strong>。白を取るときも、同じ点をねらいます。</p>`,
+        },
+        q('san1', { hint: '黒を1つ打って、空いた点を2つに分けます。', tell: 'はしに打つと、残った2つはつながったまま。眼は1つ分にしかなりません。', why: 'まん中に打って、眼が上と下に1つずつ。もう取られません。' }),
+        q('san2', { hint: '白が打ちたい点は、どこでしょう。そこが急所です。', tell: 'はしに打つと、白がまん中に打って、中を2つに分けてしまいます。', why: '急所に打ちました。白が黒石を取りにきても、できる眼は1つだけです。' }),
+        q('san3', { hint: '曲がり角に注目しましょう。', tell: 'そこに打つと、残った2つはつながったまま。眼は1つ分です。', why: '曲がった3つの形では、曲がり角がまん中です。左と下に、眼が1つずつできました。' }),
+        q('san4', { hint: '盤の隅（すみ）の点が、曲がり角になっています。', tell: '白に、隅の急所へ打たれてしまいました。', why: 'いちばん隅の点が、急所でした。ふだんは打つことの少ない場所ですが、生き死にの問題では、急所になることがあります。' }),
+        q('san5', {
+          prompt: '左の口が、あいています。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '口はあけたままで、眼を2つ作れる点はどこでしょう。',
+          tell: { ca: '口をふさぐと、中は3つ。つぎに白がまん中へ打って、黒は眼を2つ作れません。' },
+          why: 'まん中に打って、右と下に眼が1つずつ。左の口は、あいたままで大丈夫です。',
+        }),
+      ],
+    },
+    // ── 4. 中が4つ ───────────────────────────────────────
+    {
+      id: 'go.iki-yon', game: 'go', title: '中が4つ：4つの形', desc: 'まっすぐ・曲がった・T字・四角',
+      steps: [
+        {
+          type: 'teach', title: '4つは、形で決まる',
+          body: `<p>中の空いた点が<strong>4つ</strong>のときは、形を見れば分かります。</p>
+            ${shapes([['....', 'まっすぐ4つ', LIVE, 'a'], ['.../  .', '曲がった4つ', LIVE, 'a'], ['.*./ .', 'T字の4つ', FIRST, 'f'], ['../..', '四角の4つ', DEAD, 'd']])}
+            <p>まっすぐ・曲がった形には、まん中が<strong>2つ</strong>あります。白に1つ打たれても、もう1つに打てば生きられます。</p>
+            <p>T字のまん中は、1つだけ（赤い点）。四角は、黒がどこに打っても「曲がった3つ」が残り、そのまん中に白が打ってきます。</p>
+            <p class="note">曲がった4つは、曲がり角がちょうど盤の隅にあるときだけ、コウの争いになることがあります。</p>`,
+        },
+        q('yon1', { why: '「まっすぐ4つ」は、もう生きている形です。白がまん中の片方に打ってきたら、もう片方に打ちます。', tell: 'まん中の点は2つあります。白が片方に打っても、もう片方に打てば、眼が2つです。' }),
+        q('yon3', { why: '「四角の4つ」は、もう助からない形です。黒がどこに打っても、残りは「曲がった3つ」。つぎに白が、そのまん中に打ちます。', tell: '黒が1つ打つと「曲がった3つ」が残り、そのまん中に白が打ってきます。' }),
+        q('yon4', { hint: 'ほかの3つの点、ぜんぶととなり合っている点を探しましょう。', tell: 'まん中を白に打たれて、眼が1つしかできませんでした。', why: 'T字のまん中に打ちました。左・右・下に、眼が1つずつできています。' }),
+        q('yon5', { hint: 'T字の向きが変わっても、急所は同じです。', tell: '白にまん中へ打たれて、眼がいくつもできてしまいました。', why: 'T字のまん中を、先に取りました。白はどこに打っても、眼を1つしか作れません。' }),
+        q('yon2', {
+          prompt: '「まっすぐ4つ」の中に、白が打ってきました。<strong>黒が生きる手</strong>は、どこでしょう。', hint: 'まん中の点は2つ。白が片方に打ったら、黒は？',
+          tell: { ag: 'まん中を2つとも白に打たれて、眼が1つしかできませんでした。', ad: 'はしをうめてしまうと、残るのは下の眼1つだけです。' },
+          why: 'もう1つのまん中に打ちました。上に眼が1つ。下は、中の白石を取れば眼になります。',
+        }),
+        q('yon6', {
+          prompt: '「曲がった4つ」の中に、白が打ってきました。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '曲がった形でも、まん中の点は2つあります。',
+          tell: { di: 'まん中を2つとも白に打たれて、眼が1つしかできませんでした。', fh: 'はしをうめてしまうと、残るのは左の眼1つだけです。' },
+          why: 'もう1つのまん中に打ちました。右に眼が1つ。左は、中の白石を取れば眼になります。',
+        }),
+      ],
+    },
+    // ── 5. 中が5つ・6つ ───────────────────────────────────
+    {
+      id: 'go.iki-go', game: 'go', title: '中が5つ・6つ：あぶない形は3つ', desc: 'ほとんど生き。急所が残る形だけ覚える',
+      steps: [
+        {
+          type: 'teach', title: 'かたまった形に、ご用心',
+          body: `<p>中の空いた点が<strong>5つ以上</strong>あれば、ほとんどの形は、もう生きています。細長い形なら安心です。</p>
+            <p>でも、<strong>かたまった形</strong>の中には、急所が1つ残っているものがあります。覚えておくのは、この3つ。どれも「${FIRST}」です。</p>
+            ${shapes([['.*./..', '四角＋1つ'], [' ./.*./ .', '十字'], [' ./.*./ ..', '四角＋2つ']])}
+            <p>急所は、<strong>ほかの点と、いちばん多くとなり合っている点</strong>（赤い点）です。</p>
+            <p class="note">「四角＋1つ」は花五（はなご）、「四角＋2つ」は花六（はなろく）とも呼びます。隅では、外側の呼吸点が少ないと、もっと広くてもあぶないことがあります。</p>`,
+        },
+        q('go1', { why: '細長い5つの形です。白がどこに打ってきても、眼を2つに分けられます。安心して、ほかの所に打てます。', tell: '細長い形なら、白にどこへ打たれても、眼を2つに分けられます。' }),
+        q('go2', { hint: 'ほかの点と、いちばん多くとなり合っている点を探しましょう。', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋1つ」の急所です。3つの点と、となり合っています。白は、眼を2つに分けられません。' }),
+        q('go3', { hint: '「十字」の急所は、どこでしたか。', tell: 'まん中を白に打たれて、眼が1つしかできませんでした。', why: '「十字」のまん中に打ちました。上・左・右・下に、眼が4つもできています。' }),
+        q('go4', { hint: '「十字」です。白が打ちたい点は、どこでしょう。', tell: '白にまん中へ打たれて、眼がいくつもできてしまいました。', why: '「十字」のまん中に、先に打ちました。白が生きるために打ちたい点と、同じ点です。' }),
+        q('go5', { hint: '「四角＋2つ」です。4つの点と、となり合っている点が急所です。', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋2つ」の急所です。中が6つもあるのに、白は眼を2つ作れません。' }),
+        q('go6', { why: 'よこ3つ、たて2つの6つは、辺（へん）では、もう生きています。白がまん中に打ってきたら、もう1つのまん中に打ちます。', tell: 'まん中の点が2つあるので、白が片方に打っても、もう片方に打てます。' }),
+      ],
+    },
+    // ── 6. 欠け眼 ───────────────────────────────────────
+    {
+      id: 'go.iki-kakeme', game: 'go', title: 'にせものの眼：欠け眼', desc: 'ななめの点を見れば、見分けられる',
+      steps: [
+        {
+          type: 'teach', title: '眼に見えて、眼でないもの',
+          body: `<p>眼に見えるのに、あとで<strong>自分でうめないといけなくなる</strong>点があります。これが<strong>欠け眼（かけめ）</strong>です。眼の数には入りません。</p>
+            <p>見分けるには、その点の<strong>ななめ</strong>を見ます。</p>
+            <table class="gl__tab gl__list"><tbody>
+              <tr><th scope="row">盤の隅・はし</th><td>ななめを<strong>1つ</strong>でも相手に取られたら、欠け眼</td></tr>
+              <tr><th scope="row">盤のまん中</th><td>ななめ4つのうち<strong>2つ</strong>を取られたら、欠け眼</td></tr>
+            </tbody></table>
+            <p>下の図のAは本物、Bは欠け眼です。Bの右の黒石は、ななめの白のせいで、ほかの黒とつながっていません。もうアタリなので、助けるにはBをうめるしかなく、眼がなくなってしまいます。</p>`,
+          go: { board: ['OXaXbXO..', 'OXXXXOO..', 'OOOOOO...', '.........', '.........', '.........', '.........', '.........', '.........'], labels: ['a', 'b'], view: [0, 0, 7, 3] },
+        },
+        {
+          type: 'gpick', answer: ['a', 'c'], labels: ['a', 'b', 'c', 'd'], only: true,
+          board: ['aX...OXbX', 'XX...OXXO', '.....OOOO', '.........', '.........', '.XXO.OXX.', '.XcX.XdX.', '.XXX.XXO.', '.........'],
+          prompt: 'A〜Dのうち、<strong>本物の眼</strong>を、ぜんぶタップしてください。',
+          whys: { '8,1': 'はしの眼です。右下のななめを1つ取られているので、欠け眼です。', '7,7': 'まん中の眼です。ななめを2つ（左上と右下）取られているので、欠け眼です。' },
+          hint: '隅・はしは、ななめ1つ。まん中は、ななめ2つ。',
+          why: 'Aは隅の眼で、ななめも黒。Cは、ななめを1つ取られていますが、まん中の眼なので、まだ本物です。Bは、はしでななめを1つ、Dは、まん中でななめを2つ取られているので、欠け眼です。',
+        },
+        q('kake2', { why: '左は本物の眼ですが、右は、ななめを白に取られた欠け眼です。黒が先でも、右の石をつなぐと眼がうまって、残る眼は左の1つだけ。', tell: '右の眼は、ななめを白に取られているので、にせものです。' }),
+        q('kake3', { hint: '左右の眼の、ななめの点を見てください。まだ本物になっていないのは、どちらでしょう。', tell: '左の眼のななめに白が打って、欠け眼になりました。', why: '左の眼の、ななめの点に打ちました。これで両方とも本物の眼です。' }),
+        q('kake4', { hint: '右の眼の、ななめ4つの点を見てください。黒は、もう1つ取っています。', why: 'まん中の眼は、ななめを2つ取ると欠け眼になります。右下は、もう黒。右上も取ったので、右の眼は、にせものになりました。' }),
+        q('kake5', { hint: '上の眼のななめと、下の眼のななめ。両方にあたる点が1つあります。', tell: '眼と眼のあいだの点を白に取られると、眼が両方とも欠け眼になってしまいます。', why: '上と下、2つの眼のななめに、同時にあたる点でした。ここに打てば、石がぜんぶつながって、眼も2つとも本物になります。' }),
+      ],
+    },
+    // ── 7. 生きる手 ─────────────────────────────────────
+    {
+      id: 'go.iki-ikiru', game: 'go', title: '生きる手：口をふさぐ・中を分ける', desc: 'ふさいだあとの形を、先に思いうかべる',
+      steps: [
+        {
+          type: 'teach', title: '生きる手は、2とおり',
+          body: `<p>実際の対局では、まだ<strong>口（くち）</strong>があいていることが多くあります。口とは、相手が入ってこられる、すき間のことです。</p>
+            <p>生きる手は、2とおりです。</p>
+            <p><strong>① 口をふさぐ</strong>：中を広いままにして、生きられる形にする。<br>
+            <strong>② 中を分ける</strong>：急所に打って、眼を2つに分ける。</p>
+            <p>まず、①を考えます。<strong>「口をふさいだら、中はいくつ？ どんな形？」</strong>。前のレッスンの形にあてはめて、生きている形ならふさぎます。</p>
+            <p>「先に打ったほうの勝ち」の形になるなら、ふさいだあとに白が急所へ打ってきます。そのときは②。先に、自分で急所に打ちます。</p>`,
+        },
+        q('iki1', { hint: '右には、もう眼が1つあります。もう1つは、どこに作れるでしょう。', tell: { da: '左の口から白に入られて、眼は右の1つだけになりました。', fa: '自分の眼を、うめてしまいました。できた眼には打たずに、残しておきます。' }, why: '口をふさいで、左にも眼ができました。右の眼とあわせて、2つです。' }),
+        q('iki2', { hint: '口をふさいだら、中はいくつで、どんな形になりますか。', tell: '中に打つと、そのすきに、白に入られてしまいます。', why: '口をふさいで、中は「まっすぐ4つ」。もう生きている形です。' }),
+        q('iki5', { hint: '口をふさぐより先に、中を2つに分けられる点を探しましょう。', tell: { ca: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '口をふさぐと「四角＋1つ」になって、白に急所へ打たれます。だから先に中を分けて、眼を2つ作りました。' }),
+        q('iki3', { hint: '口はあけたままで、眼を2つ作れる点はどこでしょう。', tell: { ie: '口をふさぐと、中は「T字の4つ」。つぎに白がまん中へ打って、黒は取られます。' }, why: 'T字のまん中に打って、上と左に眼が1つずつ。下の口は、あいたままで大丈夫です。' }),
+        q('iki4', { hint: '口が左右に2つあって、1手では両方をふさげません。どちらから来られても、こまらない点は？', tell: all('gi ci fi', 'まん中の急所に、白が打ってきました。片方の口をふさいでも、間に合いません。'), why: 'まん中に打って、すぐ上に眼が1つ。もう1つは、左か右にできます。白が片方に来たら、もう片方をふさぎます。' }),
+        q('iki6', { hint: '口はあけたままで、左と右の両方に、眼ができる場所を作れる点は？', tell: { da: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '先に中を分けて、左と右の両方に、眼ができる場所を作りました。白がどちらに来ても、眼は2つできます。' }),
+      ],
+    },
+    // ── 8. 取る手 ───────────────────────────────────────
+    {
+      id: 'go.iki-toru', game: 'go', title: '取る手：口から入る・急所に打つ', desc: '「自分が白なら、どこに打つ？」と考える',
+      steps: [
+        {
+          type: 'teach', title: '相手が打ちたい点に、先に打つ',
+          body: `<p>こんどは、白を取る練習です。やることは、生きる手のちょうど反対です。</p>
+            <p><strong>① 口から入る</strong>：中をせまくして、生きられない形にする。<br>
+            <strong>② 急所に打つ</strong>：中を2つに分けられないようにする。</p>
+            <p>コツは、<strong>「自分が白なら、どこに打って生きる？」</strong>と考えること。その点が見つかったら、先に打ってしまいます。</p>`,
+        },
+        q('toru1', { hint: '右には、もう眼が1つあります。左に、もう1つ作らせないようにしましょう。', tell: '白に口をふさがれて、左にも眼ができました。', why: '口から入って、左に眼を作らせませんでした。白に残った眼は、右の1つだけです。' }),
+        q('toru2', { hint: '下の隅には、もう眼が1つあります。上は、口があいています。', tell: '白に口をふさがれて、上にも眼ができました。', why: '上の口から入りました。白の眼は、下の隅の1つだけです。' }),
+        q('toru3', { hint: '白が口をふさぐと、中は「まっすぐ5つ」。もう取れません。', tell: all('ba da', '白に口をふさがれて、中が広く残りました。'), why: '口から入って、中をせまくしました。白がふさいでも、残りは3つ。つぎに、まん中の急所へ打てます。' }),
+        q('toru4', { hint: '口から入ると、白はどこに打って生きるでしょう。', tell: { ic: '口から入ると、白に急所へ打たれて、眼が2つできます。' }, why: 'ほかの3つの点と、となり合っている急所です。ここに打つと、白はどうがんばっても、眼を2つ作れません。' }),
+        q('toru5', { hint: '「自分が白なら、どこに打って生きる？」と考えてみましょう。', tell: { fi: '口から入ると、白に急所へ打たれて、眼が2つできます。' }, why: '急所に打ちました。このあと白が口をふさいでも、中を2つに分けられません。' }),
+        q('toru6', { hint: '右に、下へへこんだ所があります。白がその上に打つと、すぐに眼が1つできてしまいます。', tell: 'へこんだ所の上に白が打って、眼が1つ。もう1つは左にできてしまいました。', why: 'へこんだ所を、眼にさせない急所です。左右の口もあいているので、白は眼を2つ作れません。' }),
+      ],
+    },
+    // ── 9. 2線の石 ─────────────────────────────────────
+    {
+      id: 'go.iki-nisen', game: 'go', title: '2線の石は、何個で生きる？', desc: '隅は6個、辺は8個',
+      steps: [
+        {
+          type: 'teach', title: '数えるだけで、分かる形',
+          body: `<p>盤のはしから2本目の線を、<strong>2線（にせん）</strong>といいます。2線にまっすぐ並んだ石は、<strong>数を数えるだけ</strong>で、生き死にが分かります。</p>
+            <table class="gl__tab gl__num"><thead><tr><td></td><th scope="col">もう<br>助からない</th><th scope="col">先に打った<br>ほうの勝ち</th><th scope="col">もう<br>生きている</th></tr></thead><tbody>
+              <tr><th scope="row">隅</th><td>4個以下</td><td>5個</td><td>6個以上</td></tr>
+              <tr><th scope="row">辺</th><td>6個以下</td><td>7個</td><td>8個以上</td></tr>
+            </tbody></table>
+            <p>隅は、盤のはしが壁になってくれるので、少ない数で生きられます。</p>
+            <p>「四死六活（ししろっかつ）」「六死八活（ろくしはっかつ）」という言葉でも、昔から知られています。</p>
+            <p class="note">並んだ石の両はしが、相手の石で止められているときの数です。</p>`,
+        },
+        q('ni1', { prompt: '隅の2線に、黒が4個並んでいます。この黒は、いまどうなっていますか。', why: '隅の4個は、もう助からない数です。黒が口をふさいでも、中は3つ。つぎに白が、まん中の急所へ打ちます。', tell: '口をふさいでも中は3つで、つぎは白の番です。' }),
+        q('ni2', { prompt: '隅の2線に、黒が6個並んでいます。この黒は、いまどうなっていますか。', why: '隅の6個は、もう生きている数です。白が先に口から来ても、受ければ、中に4つ以上の広さが残ります。', tell: '白が口から来ても、受ければ、中に4つ以上の広さが残ります。' }),
+        q('ni3', { prompt: '隅の2線に、黒が5個並んでいます。黒の番です。<strong>黒が生きる手</strong>は、どこでしょう。', hint: '左の口をふさぐと、中はいくつ残りますか。', tell: '隅の5個は、先に打ったほうの勝ち。1手まちがえると、白に取られてしまいます。', why: '隅の5個は、先に打ったほうの勝ちです。分かりやすいのは、左の口をふさぐ手。中が「まっすぐ4つ」になります。' }),
+        q('ni6', { prompt: '隅の2線に、白が5個並んでいます。黒の番です。<strong>白を取る手</strong>は、どこでしょう。', hint: '上の口から入ると、中はいくつ残りますか。', tell: '隅の5個は、先に打ったほうの勝ち。1手まちがえると、白に生きられてしまいます。', why: '隅の5個は、黒が先なら取れます。分かりやすいのは、上の口から入る手。白がふさいでも、中は3つしか残りません。' }),
+        q('ni4', { prompt: '辺の2線に、黒が6個並んでいます。この黒は、いまどうなっていますか。', why: '辺の6個は、もう助からない数です。口が左右に2つあるので、片方をふさいでも、もう片方からせまくされます。', tell: '口が左右に2つあるので、片方をふさいでも、もう片方からせまくされます。' }),
+        q('ni5', { prompt: '辺の2線に、黒が8個並んでいます。この黒は、いまどうなっていますか。', why: '辺の8個は、もう生きている数です。白が左右から来ても、そのたびに受ければ、中に4つの広さが残ります。', tell: '白が左右から来ても、そのたびに受ければ、中に4つの広さが残ります。' }),
+      ],
+    },
+    // ── 10. 急ぐ石 ──────────────────────────────────────
+    {
+      id: 'go.iki-isogu', game: 'go', title: '打つ石と、打たなくてよい石', desc: 'まだ決まっていない石から打つ',
+      steps: [
+        {
+          type: 'teach', title: '急ぐのは、まだ決まっていない石',
+          body: `<p>もう生きている石に、もう1手打つのは<strong>むだ</strong>です。もう助からない石に打つのも<strong>むだ</strong>。取られる石が、ふえるだけです。</p>
+            <p>急ぐのは、<strong>${FIRST}</strong>の石だけ。ここまでの形を思い出しながら、盤をぐるっと見て、まだ決まっていない石を探しましょう。</p>
+            <p>決まっていない石が2つあるときは、ふつう、<strong>石の数が多いほう</strong>から打ちます。</p>`,
+        },
+        q('isogu1', { prompt: '黒の番です。A・B・Cの、どこに打ちますか。', hint: '3つの黒の、中の形を見てみましょう。どちらが先に打つかで変わるのは、1つだけです。', tell: { a: 'Aの黒は「まっすぐ4つ」で、もう生きています。そのあいだに、Bの黒が取られました。', c: 'Cの黒は、中が2つ。もう助からない石です。そのあいだに、Bの黒が取られました。' }, why: 'Bの黒だけが、まだ決まっていない石でした。Aは「まっすぐ4つ」でもう生きていて、Cは中が2つで、もう助かりません。' }),
+        q('isogu2', { prompt: '黒の番です。A・B・Cの、どこに打ちますか。', hint: 'まっすぐ・T字・四角。急所が残っているのは、どの形でしたか。', tell: { b: 'Bの黒は「まっすぐ4つ」で、もう生きています。そのあいだに、Aの黒が取られました。', c: 'Cの黒は「四角の4つ」で、もう助からない石です。そのあいだに、Aの黒が取られました。' }, why: 'Aの「T字の4つ」だけが、先に打ったほうの勝ちです。Bの「まっすぐ4つ」はもう生きていて、Cの「四角の4つ」は、もう助かりません。' }),
+        q('isogu3', { prompt: '黒の番です。<strong>白を取る手</strong>は、A・B・Cのどこでしょう。', hint: 'もう生きている白と、ほうっておいても助からない白があります。', tell: { a: 'Aの白は「まっすぐ4つ」で、もう生きています。そのあいだに、Cの白が生きてしまいました。', b: 'Bの白は、中が2つ。ほうっておいても、もう助かりません。そのあいだに、Cの白が生きてしまいました。' }, why: 'Cの「曲がった3つ」だけが、まだ決まっていない白でした。Aは「まっすぐ4つ」で、もう取れません。Bは中が2つで、打たなくても、もう助からない石です。' }),
+        q('isogu4', { prompt: 'Aは、自分の黒を助ける手。Bは、白を取る手。<strong>どちらを先に打ちますか</strong>。', hint: 'どちらも、先に打ったほうの勝ちの石です。石の数をくらべましょう。', tell: { a: '左下の黒5個は助かりました。でも、そのあいだに、上の白12個が生きてしまいました。' }, why: 'どちらも、先に打ったほうの勝ちの石でした。白は12個、黒は5個。このあと左下の黒を取られても、大きいほうを取った黒が、ずっと得です。' }),
+      ],
+    },
+    // ── 11. 総復習 ─────────────────────────────────────
+    {
+      id: 'go.iki-matome', game: 'go', title: '総復習（10問）', desc: '見分ける・生きる・取る',
+      steps: [
+        {
+          type: 'teach', title: '見分け方のまとめ',
+          body: `<table class="gl__tab"><tbody>
+              <tr><th scope="row">中が2つ</th><td>${DEAD}</td></tr>
+              <tr><th scope="row">中が3つ</th><td>${FIRST}。急所はまん中</td></tr>
+              <tr><th scope="row">中が4つ</th><td>まっすぐ・曲がった：${LIVE}<br>T字：${FIRST}<br>四角：${DEAD}</td></tr>
+              <tr><th scope="row">中が5つ以上</th><td>ほとんど、${LIVE}<br>四角＋1つ・十字・四角＋2つ：${FIRST}</td></tr>
+              <tr><th scope="row">2線の石</th><td>隅は6個、辺は8個で、${LIVE}</td></tr>
+            </tbody></table>
+            <p>口があいているときは、<strong>「ふさいだら、どの形になる？」</strong>と考えます。</p>
+            <p>ここからは、いろいろな向きの問題を10問。レッスンの順番とは関係なく出てきます。</p>`,
+        },
+        q('ma1', { why: '「曲がった4つ」です。まん中が2つあるので、白が片方に打っても、もう片方に打てます。', tell: '「曲がった4つ」には、まん中が2つあります。' }),
+        q('ma3', { hint: '隅にあるT字です。急所は、ほかの3つの点とぜんぶとなり合っています。', tell: '白に、急所へ打たれてしまいました。', why: '「T字の4つ」のまん中です。白は、眼を2つ作れません。' }),
+        q('ma2', { hint: '口をふさぐより先に、中を分けられる点があります。', tell: { gi: '口をふさぐと、中は「四角＋1つ」。つぎに白が急所へ打って、黒は取られます。' }, why: '中を分けて、上に眼が1つ。右下にも、もう1つ眼ができる広さが残っています。' }),
+        q('ma5', { why: '口が上と下に2つあります。黒が片方をふさいでも、もう片方から白に入られて、眼は1つだけです。', tell: '口が2つあるので、片方をふさいでも、もう片方から入られます。' }),
+        q('ma4', { hint: '上の眼と下の眼の、ななめの点を見てください。', why: '下の眼の、ななめの点です。はしの眼は、ななめを1つ取ると欠け眼。白の本物の眼は、上の1つだけになりました。' }),
+        q('ma8', { hint: '左に、すぐ眼にできる所があります。', tell: all('ie if ig hd', '急所を白に打たれて、眼を2つ作れませんでした。'), why: 'まず、左に眼が1つ。下にも、もう1つ眼ができる広さが残っています。' }),
+        q('ma9', { why: '「まっすぐ4つ」に、もう白が1手入っています。黒が先なら、もう1つのまん中に打って生き。もう1回白に打たれると死に。急いで打つ所です。', tell: 'まん中の点が、あと1つ残っています。そこにどちらが先に打つかで決まります。' }),
+        q('ma7', { hint: '中の形は「四角＋1つ」。いちばん多くの点と、となり合っているのは？', tell: '白に、急所へ打たれてしまいました。', why: '「四角＋1つ」の急所です。白は、眼を2つに分けられません。' }),
+        q('ma6', { hint: 'すぐに眼が1つできて、まだ広い所も残る点を探しましょう。', why: 'まず、左に眼が1つ。右には、白がどちらの口から来ても、もう1つ眼ができる広さがあります。' }),
+        q('ma10', { hint: '白が口をふさぐと、中が広くなって、もう取れません。', tell: all('ib id', '白に口をふさがれて、中が広く残りました。'), why: '口から入って、中をせまくしました。このあと白がふさいでも、眼を2つ作れません。' }),
+      ],
+    },
+    // ── 12. 最後まで ────────────────────────────────────
+    {
+      id: 'go.iki-saigo', game: 'go', title: '最後まで打ちきる', desc: '白の反撃を受けて、生きる・取る',
+      steps: [
+        {
+          type: 'teach', title: '相手の番も、読んでみる',
+          body: `<p>最後は、1手では終わらない問題です。あなたが打つと、白も、いちばんねばる手で応えます。</p>
+            <p><strong>「ここに打つと、白はどこに打つ？」</strong>と、1手先を思いうかべてから打ちましょう。</p>
+            <p>まちがえても、その手のすぐ前から、やり直せます。</p>`,
+        },
+        q('sai1', { hint: 'まず、左にすぐ眼が1つできる点へ。そのあと、右の口から白が来ます。', tell: '左の眼と右の眼、どちらかが作れなくなりました。', why: '左に眼を1つ作って、右からの白にも、正しく応えられました。' }),
+        q('sai2', { hint: '急所に打ったあとは、中を1つずつうめていきます。黒石を取られても、また中に打てば大丈夫です。', why: '黒石を2つ取られても、白の眼は1つだけ。急所に打って、2つ目の眼を作らせない。この取り方を<strong>中手（なかで）</strong>といいます。' }),
+        q('sai3', { prompt: '隅の2線に、黒が6個並んでいます。白が先に攻めてきました。<strong>黒に眼を2つ作る</strong>まで、打ってください。', note: '白がどこに打ってくるかは、そのたびに変わります。', hint: '「口をふさいだら、中はどんな形？」と考えましょう。まっすぐ4つが残れば、大丈夫です。', why: '隅の6個は、白が先に打ってきても、生きられる数でした。' }),
+        q('sai4', { hint: '左の眼のななめに打って、欠け眼にします。そのあとは、欠け眼のほうから取っていけます。', why: '欠け眼は、つながっていない石を取りながら、つぶすことができます。白に残った本物の眼は、1つだけでした。' }),
+        q('sai5', { prompt: '辺の2線に、黒が8個並んでいます。白が先に攻めてきました。<strong>黒に眼を2つ作る</strong>まで、打ってください。', note: '白が上から来るか、下から来るかは、そのたびに変わります。', hint: '白が来たほうの口を、まずふさぎます。', why: '辺の8個も、白が先に打ってきても、生きられる数でした。これで、この章は終わりです。対局でも、囲まれそうな石を見たら「もし相手が先に打ったら？」と考えてみてください。' }),
+      ],
+    },
+  ];
+
+  const at = go.chapters.findIndex((c) => c.title === '五　眼と死活') + 1;
+  go.chapters.splice(at, 0, { title: '六　石の生き死に', lessons: LESSONS });
+  return { lessons: LESSONS };
 })();
 
 // ── js/data/go-chuban.js ─────────────────────────────────────
@@ -9837,9 +10240,9 @@ const NS_DGO_CHUBAN = (() => {
     },
   ];
 
-  // 「六　強くなるために」のすぐ次に入れる
-  const at = go.chapters.findIndex((c) => c.title === '六　強くなるために') + 1;
-  go.chapters.splice(at, 0, { title: '七　中盤の打ち方', lessons: LESSONS });
+  // 「七　強くなるために」のすぐ次に入れる
+  const at = go.chapters.findIndex((c) => c.title === '七　強くなるために') + 1;
+  go.chapters.splice(at, 0, { title: '八　中盤の打ち方', lessons: LESSONS });
   return {};
 })();
 // ── js/data/mahjong-mid.js ───────────────────────────────────
@@ -9850,7 +10253,7 @@ const NS_DMAHJONG_MID = (() => {
   mahjong.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十七　中級へ：形の良さ',
+      title: '十八　中級へ：形の良さ',
       lessons: [
         {
           id: 'mahjong.katachi', game: 'mahjong', title: '受け入れの枚数と、待ちの良さ', desc: '枚数が少し少なくても、良い待ちになる切り方',
@@ -9913,7 +10316,7 @@ const NS_DMAHJONG_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十八　中級へ：点数と読み',
+      title: '十九　中級へ：点数と読み',
       lessons: [
         {
           id: 'mahjong.allast', game: 'mahjong', title: 'オーラスの条件計算', desc: 'ツモ・ロン・直撃で、差の縮まり方が違う',
@@ -10615,6 +11018,702 @@ const NS_DMAHJONG_NAKI = (() => {
 
   const at = mahjong.chapters.findIndex((c) => c.title === '七　4人で打つ') + 1;
   mahjong.chapters.splice(at, 0, { title: '八　鳴く？鳴かない？', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/data/mahjong-mamori.js ──────────────────────────────────
+// 麻雀：リーチされたときの守り方（押すか降りるか・現物・通った牌・字牌・スジ・壁・選ぶ順番・降りきる・2人リーチ）
+//   「鳴く？ 鳴かない？」の次に読む章。1つのレッスンで1つだけ、安全な牌の見つけ方を覚える。
+//   場面は、アプリのとは別に作ったコンピューターどうしの対局から、自然なものを選んだ（いくつかは手を少し直してある）。
+//   当たりやすさ（PCT）は、その捨て牌になりそうなリーチの手を何十万通りも作って数えたもの。
+//   公開されている実戦の集計（天鳳・リーチ直後の牌ごとの割合）と平均が合うように調整してある。
+//   押す・降りる（ODDS）は、その場面から最後まで2万回ずつ打った平均
+const NS_DMAHJONG_MAMORI = (() => {
+  const { mahjong } = NS_DMAHJONG;
+
+  // 場面：[場と自分の風, 何巡目, ドラ表示牌, 自分の手（引いた牌もふくむ14枚）, 下家, 対面, 上家, 自分の捨て牌]　* の次の牌でリーチ
+  const SCENE = {
+    k1: ['東南', 6, '4p', '2367m 479p 1266788s', '西南白8s南', '北發東2p東', '西發中5m8m*6s', '1p發中東白'],
+    k2: ['南南', 9, '3p', '678m 23456p 123899s', '9s南南中2p9p1p6s', '南1m發中西北1p3p', '西東發9p2p9m4m發*7s', '西1m9p發中5s2s8p'],
+    k3: ['東西', 6, '3s', '4689m 117p 2467s 白白白', '南西9s中9m', '北8p8s4m東*6p', '9p發發8m西4m', '北1s東9s西'],
+    k4: ['南南', 7, '5p', '5557m 12345789p 99s', '北北西白中南', '東西2s1m西2m', '南白發5s1m1m*2p', '發8s東2s8p中'],
+    k5: ['東南', 9, '3p', '2227889m 1278p 566s', '東1p西8s3s北9p1m', '南發北白白白9m白', '南西西1p9p中2p8p*4p', '南發中5p2s5s4m5p'],
+    k6: ['東北', 7, '8s', '78m 455678p 67899s 東', '發中西3m3s7s*8m', '白發中東2p4m北', '白北發西9p1p3m', '東4m西西中8m'],
+    g1: ['南北', 6, '5p', '49m 1123357p 1346s 中', '北白東9m1p8s', '北白東1m4m*8m', '北東南1p西1m', '北東白南西'],
+    g2: ['南南', 7, '南', '12244567m 26p 1459s', '南8m9s1p2s8s', '9m9s北6m4s中', '白8m2m8p7p8s*西', '南白東9p發中'],
+    g3: ['東東', 7, '6s', '1144566m 2479p 23s 中', '東白9s發8s*6m', '1m發9m9s9p8s', '1p西9s白2s9m', '南西9m東東南'],
+    g4: ['東北', 6, '中', '2477m 34678p 13356s', '發9p9s7p8s*8s', '發北東1s9s西', '發1p東中西7p', '9s北中1p1p'],
+    g5: ['南西', 6, '6s', '57m 279p 223347s 南西西', '白發中8p1s', '9p東發7s1s*2p', '北9m1p9p白1s', '北東發中北'],
+    t1: ['東南', 8, '4m', '156m 34779p 122678s', '9s白中8m8p3s*3m', '東9s中8m西1p6s', '南北東南北2m6p3m', '北1m白7s西中1p'],
+    t2: ['東東', 7, '6s', '13m 1335679p 389s 中中', '發西5m2m8m2p', '發西北2m*2p北', '3m3m1s4s白9s', '6s南西北東白'],
+    t3: ['東西', 6, '5s', '266m 1228p 1234579s', '白1p中1m3m', '西白9m3m*3p9m', '1m白南4m3p3p', '1m北9m發6m'],
+    t4: ['東北', 6, '2p', '368899m 24p 2335s 發發', '西9p白9s白*7m', '9s白9p2m6m7m', '9p5m中1s6m2s', '南北中南中'],
+    t5: ['東北', 6, '3s', '2789m 12357p 2368s 中', '1m1p9s*發3m8s', '1p南北發1m1m', '南9p9s9s中9m', '1s北白發3m'],
+    j0: ['東東', 6, '西', '68m 579p 34799s 南北北中', '1m5m5m*8s5m', '西南9s1m發', '南4p發8s5m', '東1p1m1s8s'],
+    j1: ['東南', 6, '5s', '13378m 668p 346s 南西白', '北1m發8p8s', '東中南西9p', '東中9m9p*8s北', '東中北南9m'],
+    j2: ['南北', 6, '8s', '1168m 289p 234447s 南', '西1p東9m南西', '東發中3m9s*6p', '北發1m8s2s6p', '發中9m南9m'],
+    j3: ['東南', 6, '6m', '399m 23699p 277s 中中中', '南東西北白', '南東發8s西', '西南北1s8m*4m', '北東發8m西'],
+    j4: ['東北', 6, '8p', '23567m 677p 367s 南南西', '北白中1m1m*2s', '1m東1s南中9m', '北9m東4m8s1s', '北西9s白4p'],
+    s1: ['東西', 7, '8s', '258899m 12699p 266s', '白發1s中7m白', '1s東8s8s1m北中', '西東1m4p1s9s*4m', '西東白北中4p'],
+    s2: ['東北', 6, '7p', '6888m 23568p 23468s', '1p東1p白南9s', '東西白5m9m*9p', '東1m9m9p西北', '西9m9p2m3m'],
+    s3: ['東北', 7, '南', '445m 1344499p 122s 西', '南東發6m9p8p北', '北中3s北東白2p', '南東5s1m9m9m*6p', '東北9m1m發5p'],
+    s4: ['南南', 7, '9s', '34788m 1235p 11589s', '西東3s北*7s發', '南2s1p9m南東', '南中中白7m4s9m', '南西8p1p6m3s'],
+    u1: ['東西', 6, '白', '1279m 468p 3355679s', '東北1p9p1s', '西北中3s1m6s', '東1s白8s4m*發', '白南白9p1s'],
+    u2: ['東北', 8, '6m', '1356m 11457p 34488s', '西南9p1s白中2p*7s', '西南白2s東5s1m中', '南9p東1s白2m1p2p', '東8m1s發西9m8m'],
+    u3: ['東西', 8, '7p', '4467m 23557p 13489s', '東白2s9p7s2m*4s', '中9m1p發2p白北2s', '中西北發6s9p南2s', '東西發6s白9s1s'],
+    u4: ['東南', 8, '4s', '78m 377899p 115899s', '1s中1m2s6p1p6p', '東白中2p3s2p*4s', '南1s白北發中2m2m', '南東7m白1m白4m'],
+    h1: ['東北', 6, '6m', '25799m 17p 3445789s', '南北中8m8m*6p', '南9p東東2s6p', '9s西北中8m8m', '西1p北中1s'],
+    h2: ['南北', 7, '3p', '34456m 1222689p 56s', '東南白8m3p南*9s', '9s白2p1m8p9s1m', '東北9p西1s1p8m', '東南白北中2s'],
+    h3: ['南南', 6, '中', '45577789m 257p 459s', '南9m9m發中', '南1m7m2p南', '西北3s1s3p*白', '東西1s1m1s'],
+    h4: ['南南', 7, '1s', '356m 224444688p 88s', '西9p發發9s2m', '西東北中1m*1p', '西東白發2p北1p', '北9s1p白2m1p'],
+    e1: ['南西', 6, '1s', '468m 15789p 1358s 北北', '東白中9p白', '西南1m南發2p', '東東9m發2m*2s', '西南1m白發'],
+    e2: ['南北', 7, '4s', '1145567m 27p 12289s', '北北發西南9s8m', '西5p中東7s3p*9m', '白發6p9m1m東3p', '白發東4p發4p'],
+    e3: ['東北', 6, '東', '144579m 3334p 1237s', '西1p9s2m8m*南', '西東發9s中1p', '東北發9p白2m', '白發北8p1p'],
+    e4: ['南東', 7, '5p', '4556m 26678p 3457s 西', '9m中9p8s9m*1p', '北白中9s3p9m', '東6m1s2p9s8s', '北白中北1s8m'],
+    e5: ['南西', 6, '5m', '33467m 778p 245679s', '東西9m南7s', '東發東中5m中', '發中1s8s1p*9p', '東1m發1m西'],
+    o0: ['南西', 6, '5p', '2225789m 34667p 6s 北', '西南9p1p1s', '西1m中白西1s', '9m1s3p西1p*6p', '北南發1m1p'],
+    f1: ['東西', 7, '中', '599m 3368p 135589s 白', '北1s7m南3s*8m', '1s9s3m7m東*1p4p', '8m9p8p3m發發4p', '中北1m9p9m7m'],
+    f2: ['南北', 6, '發', '88m 12579p 456889s 中', '西1p白1m白8p', '2s8m9m南2s*9p', '發南8p2s*2p8p', '1s北9p發2p'],
+    f3: ['南東', 8, '6p', '24m 334p 1255889s 北北', '9m1p9s9m1p發*2m', '西東9p1s2p3p9s', '南2p東1m3s3s*6s', '西南白8m1p8p白'],
+    f4: ['東東', 8, '5s', '123566m 12389p 4s 白白', '9p發1m1s8s2p2m', '1m1s東8m5m4s*1p', '南9p4s9s2p1m*2p', '中2s8s8p中2m1s'],
+    m1: ['南南', 9, '8s', '356788m 667p 13569s', '東南北白西中9m9p', '南7p發發中1p白1s', '西8s北發8m8m2s東*5p', '東南北白中1m1m2p'],
+    m2: ['南北', 7, '8p', '35788m 556p 22567s 中', '1s發8s1m8p4s西', '東西1p5m7p9s*9p', '白北北9p白5s9s', '南8s1m南1p2p'],
+    m3: ['南北', 6, '1m', '3466m 3577p 136789s', '西9p1m發中*8m', '東北南南白8m', '9m東白南9s3m', '西7m白9p4m'],
+    m4: ['東北', 6, '5p', '11222479m 889p 28s 中', '南白北1s發*6p', '白1m1s1p南發', '1p8p中1m3p6p', '西中2p1s5s'],
+    m5: ['南北', 6, '9m', '23345778p 257899s', '北9m東發9p9s', '北9m南白西6s', '7m1s白4s6s*1m', '南1s7m白2m'],
+    m6: ['南南', 8, '1s', '57m 3346778p 56688s', '東西1m中7p9m4p', '東南北1p7p1m3m', '北發9p1p9s7s8m*2s', '9p南白中2m8m4m'],
+    m7: ['東北', 7, '2s', '257m 1255789p 889s 中', '白1m中1s東8p9p', '東1m白9s8m*2p3m', '白南中9m1m9p1p', '東西發東白8m'],
+    m8: ['東西', 6, '7m', '1233348m 35p 889s 中中', '東白發1s6m', '東西發8p6p*7s', '9m南9s6m*5p3p', '南北9p發6m'],
+    m9: ['東南', 7, '3p', '45m 445566p 46789s 中', '北9p東5p西8m', '東發2m7s2p*1s', '中9m1p2p2p8s1s', '南發9m7m7p3p'],
+    m10: ['東南', 7, '2p', '4m 23677p 23346699s', '南白中9m7p8s', '東白1p1p白2m', '北白發1p1s8m*5s', '9m南2m3m北北'],
+    d1: ['東南', 6, '北', '589m 33677p 124678s', '白1s北發5s', '7s9p3m8p8s', '北9s發9m2p*3s', '北南發中南'],
+    d2: ['南東', 7, '5s', '2245789m 5p 568s 南南中', '西1s1m9m東1s', '1m2p北白2s*5m', '白北9m1s1p5m', '東發1p1s9s9s'],
+    d3: ['東北', 6, '1m', '2479m 2369p 25899s 南', '5p1s白2p1m*4s', '西白9p發發2p', '9m9s東4p西5p', '5p白9p東發'],
+  };
+  // 手の中の牌が当たる割合（％）。2人からリーチされている場面では、どちらかに当たる割合
+  const PCT = {
+    g1: '4m:0 9m:6 1p:4 2p:6 3p:7 5p:11 7p:9 1s:7 3s:9 4s:11 6s:11 中:2',
+    g2: '1m:3 2m:0 4m:9 5m:2 6m:11 7m:7 2p:9 6p:14 1s:10 4s:17 5s:7 9s:5',
+    g3: '1m:7 4m:11 5m:8 6m:0 2p:8 4p:12 7p:9 9p:6 2s:6 3s:8 中:2',
+    g4: '2m:6 4m:13 7m:10 3p:8 4p:7 6p:6 7p:0 8p:3 1s:5 3s:9 5s:8 6s:8',
+    g5: '5m:12 7m:10 2p:0 7p:11 9p:0 2s:5 3s:6 4s:2 7s:0 南:2 西:0.9',
+    t1: '1m:8 5m:9 6m:4 3p:12 4p:18 7p:10 9p:4 1s:6 2s:5 6s:0 7s:15 8s:5',
+    t2: '1m:1 3m:5 1p:4 3p:5 5p:5 6p:9 7p:7 9p:6 3s:9 8s:8 9s:0 中:1',
+    t3: '2m:1 6m:0 1p:2 2p:4 8p:7 1s:10 2s:11 3s:11 4s:15 5s:16 7s:13 9s:10',
+    t4: '3m:7 6m:8 8m:4 9m:5 2p:10 4p:15 2s:0 3s:6 5s:5 發:0.8',
+    t5: '2m:4 7m:8 8m:7 9m:0 1p:0 2p:6 3p:7 5p:11 7p:7 2s:5 3s:9 6s:7 8s:0 中:0',
+    j0: '6m:6 8m:3 5p:10 7p:10 9p:8 3s:8 4s:12 7s:8 9s:5 南:0.1 北:3 中:3',
+    j1: '1m:6 3m:11 7m:10 8m:4 6p:7 8p:3 3s:7 4s:8 6s:8 南:0.1 西:0.7 白:2',
+    j2: '1m:4 6m:9 8m:9 2p:7 8p:8 9p:2 2s:7 3s:6 4s:17 7s:11 南:0.1',
+    j3: '3m:5 9m:2 2p:9 3p:11 6p:15 9p:9 2s:6 7s:10 中:0.1',
+    j4: '2m:5 3m:4 5m:10 6m:5 7m:8 6p:11 7p:10 3s:7 6s:9 7s:6 南:0.1 西:0.7',
+    s1: '2m:9 5m:13 8m:7 9m:6 1p:2 2p:5 6p:15 9p:12 2s:10 6s:8',
+    s2: '6m:2 8m:0.7 2p:7 3p:7 5p:10 6p:6 8p:9 2s:7 3s:8 4s:10 6s:11 8s:7',
+    s3: '4m:5 5m:10 1p:9 3p:5 4p:16 9p:0.1 1s:6 2s:3 西:6',
+    s4: '3m:8 4m:12 7m:8 8m:5 1p:6 2p:8 3p:9 5p:13 1s:0.5 5s:9 8s:9 9s:5',
+    u1: '1m:0.7 2m:5 7m:5 9m:7 4p:13 6p:12 8p:8 3s:12 5s:4 6s:13 7s:4 9s:5',
+    u2: '1m:7 3m:10 5m:14 6m:12 1p:3 4p:10 5p:6 7p:10 3s:6 4s:1 8s:7',
+    u3: '4m:12 6m:13 7m:11 2p:11 3p:9 5p:15 7p:8 1s:0.7 3s:11 4s:0 8s:3 9s:4',
+    u4: '7m:11 8m:6 3p:7 7p:7 8p:5 9p:6 1s:0 5s:18 8s:11 9s:7',
+    h1: '2m:8 5m:7 7m:5 9m:0.2 1p:6 7p:7 3s:7 4s:12 5s:11 7s:10 8s:8 9s:6',
+    h2: '3m:9 4m:6 5m:6 6m:8 1p:0.4 2p:3 6p:6 8p:8 9p:5 5s:14 6s:6',
+    h3: '4m:14 5m:8 7m:10 8m:1 9m:0.1 2p:7 5p:11 7p:9 4s:5 5s:12 9s:7',
+    h4: '3m:6 5m:9 6m:11 2p:0.4 4p:7 6p:6 8p:7 8s:8',
+    e1: '4m:10 6m:5 8m:5 1p:7 5p:14 7p:9 8p:9 9p:6 1s:4 3s:4 5s:6 8s:8 北:0.7',
+    e2: '1m:9 4m:14 5m:13 6m:5 7m:11 2p:2 7p:7 1s:5 2s:9 8s:4 9s:3',
+    e3: '1m:4 4m:9 5m:2 7m:7 9m:5 3p:13 4p:9 1s:7 2s:8 3s:9 7s:8',
+    e4: '4m:11 5m:14 6m:4 2p:8 6p:6 7p:4 8p:4 3s:8 4s:12 5s:5 7s:6 西:2',
+    e5: '3m:9 4m:10 6m:12 7m:9 7p:7 8p:7 2s:6 4s:7 5s:7 6s:8 7s:6 9s:2',
+    o0: '2m:11 5m:16 7m:10 8m:7 9m:0 3p:0 4p:3 6p:0 7p:4 6s:13 北:0.8',
+    f1: '5m:8 9m:5 3p:18 6p:21 8p:14 1s:0 3s:11 5s:26 8s:19 9s:6 白:14',
+    f2: '8m:11 1p:7 2p:4 5p:6 7p:13 9p:0 4s:12 5s:12 6s:17 8s:14 9s:11 中:13',
+    f3: '2m:8 4m:21 3p:13 4p:18 1s:8 2s:10 5s:27 8s:20 9s:0.1 北:2',
+    f4: '1m:0 2m:13 3m:13 5m:18 6m:20 1p:1 2p:0 3p:16 8p:12 9p:6 4s:0 白:4',
+    m2: '3m:6 5m:0 7m:6 8m:3 5p:14 6p:6 2s:12 5s:17 6s:5 7s:8 中:3',
+    m3: '3m:0 4m:4 6m:7 3p:9 5p:10 7p:11 1s:7 3s:10 6s:12 7s:8 8s:6 9s:6',
+    m4: '1m:3 2m:6 4m:10 7m:10 9m:8 8p:3 9p:2 2s:7 8s:10 中:0.1',
+    m5: '2p:7 3p:9 4p:12 5p:10 7p:11 8p:7 2s:8 5s:15 7s:3 8s:10 9s:0.3',
+    m6: '5m:8 7m:10 3p:10 4p:16 6p:10 7p:17 8p:0.6 5s:7 6s:5 8s:7',
+    m7: '2m:8 5m:10 7m:6 1p:0 2p:0 5p:9 7p:6 8p:8 9p:0 8s:10 9s:0 中:0.1',
+    m8: '1m:9 2m:9 3m:21 4m:12 8m:8 3p:0 5p:5 8s:18 9s:6 中:2',
+    m10: '4m:9 2p:7 3p:14 6p:17 7p:15 2s:1 3s:6 4s:4 6s:10 9s:5',
+  };
+  // 押す・降りる：[あがれる割合（％）, 振り込む割合（％）, 1局の平均の点]
+  const ODDS = {
+    k1: { push: [5, 37, -3960], fold: [0, 5, -1840] },
+    k2: { push: [47, 22, 1800], fold: [0, 6, -1520] },
+    k3: { push: [6, 30, -2690], fold: [0, 2, -1740] },
+    k4: { push: [40, 23, 210], fold: [2, 11, -1980] },
+    k5: { push: [8, 29, -2580], fold: [0, 4, -1480] },
+    k6: { push: [23, 24, 670], fold: [0, 4, -1310] },
+    m1: { push: [3, 32, -2740], fold: [0, 6, -1390] },
+    m9: { push: [22, 24, 960], fold: [1, 7, -1020] },
+  };
+  // 何巡も続けて降りる問題：自分が切ったあとの、[自分のツモ・下家・対面・上家の捨て牌]
+  const TURNS = {
+    d1: ['3m2p9m2s', '5p9m2s3p'],
+    d2: ['1m北7p5m', '6p1m中2p', '9s2m白7p'],
+    d3: ['1s1m4s7s', '6m3p中3p', '7s1s中1p'],
+  };
+
+  const JI = { 東: 'z1', 南: 'z2', 西: 'z3', 北: 'z4', 白: 'z5', 發: 'z6', 中: 'z7' };
+  /** 牌の短い書き方（'234m 67p 中中'）を、牌の一覧にする。m＝萬子・p＝筒子・s＝索子 */
+  const T = (s) => [...s.matchAll(/(\d+)([mps])|([東南西北白發中])/g)].flatMap(([, n, k, z]) => (z ? [JI[z]] : [...n].map((d) => k + d)));
+  const next = (t) => { const n = Number(t[1]); return t[0] !== 'z' ? t[0] + ((n % 9) + 1) : n <= 4 ? `z${(n % 4) + 1}` : `z${((n - 4) % 3) + 5}`; };
+
+  /** 場面の問題。ask＝one いちばん安全な1枚／all 100％安全な牌をぜんぶ／suji・kabe スジ・壁の牌をぜんぶ／push 押すか降りるか／count 数える */
+  const scene = (key, { answer, cut, ask = 'one', ...rest }) => {
+    const [w, junme, ind, hand, ...riv] = SCENE[key];
+    const names = ['shimo', 'toi', 'kami', 'me'], reach = {}, rivers = {};
+    riv.forEach((r, i) => {
+      rivers[names[i]] = T(r);
+      const k = r.indexOf('*');
+      if (k >= 0) reach[names[i]] = T(r.slice(0, k)).length;
+    });
+    const step = { type: 'mamoru', ask, round: JI[w[0]], seat: JI[w[1]], junme, dora: next(T(ind)[0]), ind: T(ind)[0], riv: rivers, reach, hand: T(hand) };
+    if (ask === 'push' || ask === 'count') step.answer = answer; else if (answer) step.answer = T(answer);
+    if (cut) step.cut = T(cut);
+    if (TURNS[key]) step.turns = TURNS[key].map((x) => { const [draw, shimo, toi, kami] = T(x); return { draw, shimo, toi, kami }; });
+    const { no, ...r2 } = rest;
+    if (no) step.no = Object.fromEntries(Object.entries(no).map(([k, v]) => [ask === 'push' || ask === 'count' ? k : T(k)[0], v]));
+    if (PCT[key] && ask !== 'count') step.pct = Object.fromEntries(PCT[key].split(' ').map((x) => { const [t, v] = x.split(':'); return [T(t)[0], Number(v)]; }));
+    if (ODDS[key]) step.odds = ODDS[key];
+    return { ...step, ...r2 };
+  };
+  /** スジの練習：リーチした人の捨て牌だけを見せて、1〜9の中からスジの2枚を選ばせる */
+  const suji9 = (who, river, suit, mid) => {
+    const n = Number(mid), k = river.indexOf('*');
+    const riv = T(river), out = new Set(riv);
+    const ja = { m: '萬', p: '筒', s: '索' }[suit], on = { shimo: '下家', toi: '対面', kami: '上家' }[who];
+    return { type: 'mamoru', ask: 'suji9', riv: { [who]: riv }, reach: { [who]: T(river.slice(0, k)).length },
+      hand: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => suit + d).filter((t) => !out.has(t)), answer: [suit + (n - 3), suit + (n + 3)],
+      prompt: `${on}がリーチしています。捨て牌に<strong>${n}${ja}</strong>があります。${n}${ja}のスジになる牌を、<strong>2つ</strong>選んでください。`,
+      hint: '数字が3つずつはなれた組です。1-4-7、2-5-8、3-6-9。',
+      why: `${n}${ja}が捨ててあるので、${n - 3}${ja}と${n + 3}${ja}は、両面待ちに当たりません（${n - 3}-${n}-${n + 3}）。` };
+  };
+
+  const LESSONS = [
+    // ── 1. 押すか、降りるか ────────────────────────────────
+    {
+      id: 'mahjong.mamori-kimeru', game: 'mahjong', title: 'リーチが来たら、まず決める', desc: '押す？ 降りる？',
+      steps: [
+        {
+          type: 'teach', title: 'リーチの声がしたら',
+          body: `<p>相手が「リーチ」と言ったら、その人は<strong>あと1枚であがれる形（テンパイ）</strong>です。</p>
+            <p>あなたが切った牌で相手があがることを、<strong>振り込む</strong>（放銃・ほうじゅう）といいます。振り込むと、相手の点数はあなたが1人で払います。</p>
+            <p>4人のうち、あがれるのは1人だけです。あがれない局のほうが、ずっと多くなります。だから<strong>振り込まない打ち方</strong>を覚えると、負ける点がすぐにへります。</p>
+            <p>この章では、安全な牌の見つけ方を、1つずつ練習します。</p>`,
+        },
+        {
+          type: 'teach', title: 'まず、押すか降りるかを決める',
+          body: `<p>牌を切る前に、どちらにするかを決めます。</p>
+            <p><strong>押す</strong>……危ない牌も切って、自分のあがりを目指す<br><strong>降りる</strong>……あがりはあきらめて、安全な牌だけを切る</p>
+            <p>決め方は、<strong>あと何枚でテンパイか</strong>です。</p>
+            <p>・テンパイしている → <strong>押す</strong><br>・あと2枚以上 → <strong>降りる</strong><br>・あと1枚 → ドラが2枚以上あるような高い手で、形もよければ押す。迷ったら<strong>降りる</strong></p>
+            <table class="nk__sim mr__tab"><caption>800の場面から、最後まで打ってみた1局の平均</caption><thead><tr><td></td><th scope="col">押す</th><th scope="col">降りる</th></tr></thead><tbody>
+            <tr><th scope="row">テンパイ</th><td class="mr__good">−70<i>点</i></td><td>−1,370<i>点</i></td></tr>
+            <tr><th scope="row">あと1枚</th><td>−1,400<i>点</i></td><td>−1,470<i>点</i></td></tr>
+            <tr><th scope="row">あと2枚</th><td>−1,720<i>点</i></td><td class="mr__good">−1,450<i>点</i></td></tr>
+            <tr><th scope="row">あと3枚</th><td>−1,790<i>点</i></td><td class="mr__good">−1,440<i>点</i></td></tr></tbody></table>
+            <p>降りても、平均ではマイナスです。それでも、遠い手で押すよりは、失う点が少なくてすみます。</p>`,
+        },
+        scene('k1', {
+          ask: 'push', answer: 'fold', far: 3, cut: '6s',
+          hint: 'テンパイまで、あと3枚もかかります。',
+          no: { push: 'あと3枚は遠すぎます。テンパイする前に、だれかがあがってしまうことがほとんどです。' },
+          why: 'あと3枚は遠すぎます。最後まで押すと、3回に1回より多く振り込みました。降りるなら、上家がリーチのときに切った<strong>6索</strong>から切ります。2枚あるので、2巡しのげます。',
+        }),
+        scene('k2', {
+          ask: 'push', answer: 'push', far: 0, cut: '8s',
+          hint: 'もうテンパイしています。何であがれますか？',
+          no: { fold: 'テンパイしているのに降りると、あがりを自分から捨てることになります。' },
+          why: '<strong>8索</strong>を切ってリーチします。1筒・4筒・7筒の3種類であがれる、とてもよい形です。テンパイしているときは、押します。',
+        }),
+        scene('k3', {
+          ask: 'push', answer: 'fold', far: 2, cut: '4m',
+          hint: '白が3枚あって、役はあります。でも、テンパイまでは？',
+          no: { push: '白が3枚あるので、役はもう決まっています。でも、あと2枚は遠く、最後まで押してもあがれたのは100回に6回くらいでした。' },
+          why: '白が3枚あって役は決まっていますが、テンパイまであと2枚です。役があっても、遠い手は降ります。<strong>4萬</strong>は、対面の捨て牌にある安全な牌です。',
+        }),
+        scene('k4', {
+          ask: 'push', answer: 'push', far: 0, cut: '7m',
+          hint: '7萬を切ると、どんな形になりますか？',
+          no: { fold: '7萬は少し危ない牌です。でも、切ればテンパイ。3筒と、ドラの6筒であがれます。' },
+          why: '<strong>7萬</strong>を切ってリーチすれば、3筒と6筒であがれます。6筒はドラです。7萬は安全な牌ではありませんが、テンパイしているなら、このくらいの危なさは引き受けて押します。',
+        }),
+        scene('k5', {
+          ask: 'push', answer: 'fold', far: 1, cut: '128p',
+          hint: 'ドラはありますか？ 1筒2筒のところは、入りやすい形ですか？',
+          no: { push: 'あと1枚ですが、ドラも役もなく、1筒2筒のように3筒しか入らない形が残っています。安くて形の悪い手で押すと、損をします。' },
+          why: 'あと1枚でも、ドラも役もありません。1筒2筒は、3筒しか入らない悪い形です。こういう手は降ります。<strong>1筒・2筒・8筒</strong>が上家の捨て牌にあるので、3巡しのげます。',
+        }),
+        scene('k6', {
+          ask: 'push', answer: 'push', far: 1, cut: '東',
+          hint: 'ドラの9索は何枚ありますか？ 東は、何枚見えていますか？',
+          no: { fold: 'ドラの9索が2枚あり、どこが入ってもよい形です。高い手になりそうなときは、あと1枚でも押します。' },
+          why: 'ドラの9索が2枚あって、7萬8萬も筒子も、よい形です。あと1枚で、高い手になりそうなときは押します。しかも、いま切る<strong>東</strong>は3枚見えていて、ほとんど安全です。',
+        }),
+      ],
+    },
+
+    // ── 2. 現物 ────────────────────────────────────────
+    {
+      id: 'mahjong.mamori-genbutsu', game: 'mahjong', title: '現物は、100％安全', desc: 'リーチした人の捨て牌',
+      steps: [
+        {
+          type: 'teach', title: '現物（げんぶつ）',
+          body: `<p><strong>現物</strong>とは、<strong>リーチした人が、自分で捨てた牌</strong>のことです。</p>
+            <p>麻雀には、「自分が捨てたことのある牌では、ロンできない」という決まりがあります（<strong>フリテン</strong>）。だから現物は、<strong>100％</strong>当たりません。</p>
+            <p>降りるときは、まず現物をさがします。まん中の5でも、ドラでも、現物なら安全です。</p>`,
+        },
+        {
+          type: 'teach', title: '問題の見かた',
+          body: `<p>4人の捨て牌が、上から対面・上家・下家・あなたの順に並びます。<strong>赤いわく</strong>が、リーチした人です。</p>
+            <p>捨て牌は、左から順に切った牌です。<strong>横向きの牌</strong>は、リーチのときに切った牌です。</p>
+            <p>あなたの手から、切る牌を1枚選んでください。正解すると、牌の下に<strong>当たりやすさ</strong>（％）が出ます。その捨て牌になりそうな手を、コンピューターでたくさん作って数えた、めやすの数字です。</p>`,
+        },
+        scene('g1', {
+          answer: '4m', hint: '対面の捨て牌と、同じ牌はありませんか？',
+          no: { 中: '字牌は安全そうに見えますが、中はまだ、あなたの1枚しか見えていません。対面が2枚持っていれば当たります。' },
+          why: '4萬は、対面が5枚目に捨てた牌。現物なので100％安全です。4や5は、ふだんはいちばん危ない牌ですが、現物なら関係ありません。',
+        }),
+        scene('g2', {
+          answer: '2m', hint: 'リーチしているのは上家です。見るのは、上家の捨て牌です。',
+          no: { '9s': '9索を切ったのは、下家と対面です。リーチしているのは上家なので、上家の捨て牌を見ます。', '4s': '4索を切ったのは対面です。リーチしているのは上家なので、上家の捨て牌を見ます。', '6m': '6萬を切ったのは対面です。リーチしているのは上家なので、上家の捨て牌を見ます。' },
+          why: '2萬は、リーチした上家の捨て牌にあります。下家や対面が切った9索や4索は、上家には安全とは言えません。',
+        }),
+        scene('g3', {
+          answer: '6m', hint: '横向きの牌も、下家が捨てた牌です。',
+          why: '6萬は、下家がリーチのときに切った牌（横向きの牌）。これも下家の捨て牌なので、100％安全です。2枚あるので、次の巡も使えます。',
+        }),
+        scene('g4', {
+          answer: '7p', hint: '降りると決めたら、できている組をくずしてもかまいません。',
+          why: '7筒を切ると、6筒7筒8筒の組がこわれます。でも、降りるときは、手をこわしてかまいません。100％安全な7筒を切ります。',
+        }),
+        scene('g5', {
+          ask: 'all', answer: '29p 7s', hint: '3種類あります。ドラも、よく見てください。',
+          no: { 西: '西は、あなたの2枚しか見えていません。対面が残りの2枚を持っているかもしれません。' },
+          why: '2筒・9筒・7索が、対面の捨て牌にあります。7索はドラですが、ドラでも現物なら安全です。',
+        }),
+      ],
+    },
+
+    // ── 3. 通った牌 ──────────────────────────────────────
+    {
+      id: 'mahjong.mamori-tootta', game: 'mahjong', title: 'リーチのあとに通った牌', desc: 'ほかの人が切って、ロンされなかった牌',
+      steps: [
+        {
+          type: 'teach', title: '通った牌も、100％安全',
+          body: `<p>100％安全な牌は、もう1種類あります。<strong>リーチのあとに、だれかが切って、ロンされなかった牌</strong>です。「通った牌」といいます。</p>
+            <p>リーチした人は、当たり牌を1回見のがすと、もうロンできなくなります。だから、一度通った牌は、その人には当たりません。</p>
+            <p>気をつけるのは<strong>順番</strong>です。リーチの<strong>前</strong>に切られた牌は、安全とは言えません。そのときは、まだテンパイしていなかったかもしれないからです。</p>
+            <p>問題では、<strong>赤い線の右</strong>が、リーチのあとに切られた牌です。</p>`,
+        },
+        scene('t1', {
+          answer: '6s', hint: '赤い線の右を見てください。',
+          why: '6索は、下家のリーチのあとに、対面が切って通った牌です。もし下家が6索を待っていたら、ロンと言っていたはずです。',
+        }),
+        scene('t2', {
+          answer: '9s', hint: '上家は3萬を2枚切っています。それは、リーチの前ですか？ あとですか？',
+          no: { '3m': '3萬は上家が2枚切っていますが、どちらもリーチの<strong>前</strong>です。そのとき対面は、まだ3萬を待っていなかっただけかもしれません。' },
+          why: '9索は、対面のリーチのあとに、上家が切って通った牌です。上家が早くに切った3萬は、リーチの前なので、安全とは言えません。',
+        }),
+        scene('t3', {
+          answer: '6m', hint: '自分の捨て牌も見てください。',
+          why: '6萬は、前の巡にあなたが切って、通った牌です。自分が切って通った牌も、次から安全になります。',
+        }),
+        scene('t4', {
+          answer: '2s', hint: '上家が、いま切った牌は何ですか？',
+          no: { '6m': '6萬は対面と上家が切っていますが、どちらもリーチの<strong>前</strong>です。安全とは言えません。' },
+          why: '2索は、上家がいま切って通った牌です。だれかが切った直後に同じ牌を切ることを、<strong>合わせ打ち</strong>といいます。安全に1巡しのげる、いちばん使いやすい形です。',
+        }),
+        scene('t5', {
+          ask: 'all', answer: '9m 1p 8s 中', hint: '現物が2種類、通った牌が2種類あります。',
+          prompt: '下家（親）がリーチしています。<strong>100％安全な牌</strong>（現物と、通った牌）を、ぜんぶ選んでください。',
+          why: '1筒と8索は、下家の捨て牌にある現物。9萬と中は、リーチのあとに上家が切って通った牌です。',
+        }),
+      ],
+    },
+
+    // ── 4. 字牌 ────────────────────────────────────────
+    {
+      id: 'mahjong.mamori-ji', game: 'mahjong', title: '字牌は、枚数を数える', desc: '3枚見えたら、ほとんど安全',
+      steps: [
+        {
+          type: 'teach', title: '字牌は、続きの組が作れない',
+          body: `<p>100％安全な牌がないとき、次に見るのは<strong>字牌</strong>（東・南・西・北・白・發・中）です。</p>
+            <p>字牌は、2・3・4のような続きの組が作れません。だから、当たる形は2つだけです。</p>
+            <p><strong>シャンポン待ち</strong>……相手が同じ字牌を<strong>2枚</strong>持って、3枚目を待っている<br><strong>単騎（たんき）待ち</strong>……相手が<strong>1枚</strong>持って、頭にする2枚目を待っている</p>
+            <p>同じ牌は4枚だけ。<strong>たくさん見えているほど</strong>、相手は持てなくなります。数えるのは、4人の捨て牌と、<strong>自分の手</strong>です。</p>
+            <table class="nk__sim mr__tab"><caption>リーチ直後の、字牌の当たりやすさ（めやす）</caption><thead><tr><th scope="col">見えている枚数（自分の手もふくむ）</th><th scope="col">当たりやすさ</th></tr></thead><tbody>
+            <tr><th scope="row">1枚だけ（自分の1枚）</th><td>約3％</td></tr><tr><th scope="row">2枚</th><td>約1％</td></tr><tr><th scope="row">3枚</th><td>約0.2％</td></tr><tr><th scope="row">4枚</th><td>0％（国士無双をのぞく）</td></tr></tbody></table>`,
+        },
+        scene('j0', {
+          ask: 'count', choices: ['1枚', '2枚', '3枚', '4枚'], answer: '3枚', cut: '南',
+          prompt: '下家がリーチしています。<strong>南</strong>は、いま何枚見えていますか？（あなたの手の1枚も数えます）',
+          hint: '対面と上家の捨て牌にもあります。',
+          why: 'あなたの手に1枚、対面と上家の捨て牌に1枚ずつ。合わせて3枚です。残りは1枚だけなので、南で当たることは、ほとんどありません。',
+        }),
+        scene('j1', {
+          answer: '南', hint: '南・西・白が、それぞれ何枚見えているか数えてください。',
+          no: { 西: '西は2枚見えています。もっとたくさん見えている字牌があります。', 白: '白は、あなたの1枚しか見えていません。もっとたくさん見えている字牌があります。' },
+          why: '見えている枚数は、南が3枚、西が2枚、白が1枚です。いちばんたくさん見えている南が、いちばん安全です。',
+        }),
+        scene('j2', {
+          answer: '南', hint: '字牌が1枚あります。何枚見えていますか？',
+          why: '南は、あなたの手に1枚、下家とあなたの捨て牌に1枚ずつ。3枚見えています。降りるときは、自分に役のない1枚だけの字牌が、とても役に立ちます。',
+        }),
+        scene('j3', {
+          answer: '中', hint: '自分で3枚持っている牌は、残り1枚です。',
+          why: '中は、あなたが3枚持っています。残りは1枚だけなので、ほとんど当たりません。しかも3枚あるので、<strong>3巡続けて</strong>切れます。役牌の組でも、降りるならくずします。',
+        }),
+        scene('j4', {
+          answer: '南', hint: '南と西、どちらがたくさん見えていますか？',
+          no: { 西: '西は2枚見えています。南は、あなたの2枚と対面の1枚で、3枚見えています。' },
+          why: '南は、あなたが2枚持っていて、対面が1枚切っています。3枚見えているので、2枚しか見えていない西より安全です。2枚あるので、次の巡も使えます。',
+        }),
+      ],
+    },
+
+    // ── 5. スジ ────────────────────────────────────────
+    {
+      id: 'mahjong.mamori-suji', game: 'mahjong', title: 'スジ（1-4-7・2-5-8・3-6-9）', desc: '両面待ちに当たらない牌',
+      steps: [
+        {
+          type: 'teach', title: '両面待ちと、スジ',
+          body: `<p>リーチの待ちでいちばん多いのは、<strong>両面待ち</strong>（リャンメン待ち）です。となり合う2枚を持って、その両はしを待つ形です。</p>
+            <p>たとえば<strong>5筒6筒</strong>と持っていれば、<strong>4筒</strong>と<strong>7筒</strong>であがれます。</p>
+            <p>では、リーチした人の捨て牌に<strong>4筒</strong>があったら？ 自分が捨てた牌ではロンできません（フリテン）。片方の4筒が捨ててあると、もう片方の7筒でもロンできなくなる決まりです。</p>
+            <p>だから、<strong>4が捨ててあれば、7は両面待ちに当たりません</strong>。同じように、2筒3筒で1筒と4筒を待つ形もなくなるので、<strong>1も両面待ちに当たりません</strong>。これが<strong>スジ</strong>です。</p>`,
+          tiles: ['p5', 'p6'],
+        },
+        {
+          type: 'teach', title: '3つの組だけ覚える',
+          body: `<p>スジは、数字が3つずつはなれた組です。</p>
+            <p><strong>1 - 4 - 7</strong><br><strong>2 - 5 - 8</strong><br><strong>3 - 6 - 9</strong></p>
+            <p>リーチした人の捨て牌に、まん中の<strong>4・5・6</strong>があったら、その両はしの2枚がスジになります。4なら1と7、5なら2と8、6なら3と9です。</p>
+            <p>萬子・筒子・索子は、べつべつに考えます。4萬が捨ててあっても、1筒はスジになりません。</p>`,
+        },
+        suji9('shimo', '北南1s9s4m中*8p', 'm', 4),
+        suji9('toi', '東9m發5p1s*2m', 'p', 5),
+        suji9('kami', '西白1p9m6s*3m', 's', 6),
+        scene('s1', {
+          answer: '1p', hint: '上家の捨て牌から、4・5・6をさがしてください。',
+          no: { '2p': '2筒のスジは5筒です。上家の捨て牌に、5筒はありません。' },
+          why: '上家の捨て牌に4筒があるので、1筒は両面待ちに当たりません（1-4-7）。100％安全ではありませんが、ほかの牌よりずっと安全です。',
+        }),
+        scene('s2', {
+          answer: '8m', hint: '対面の捨て牌から、4・5・6をさがしてください。',
+          why: '対面の捨て牌に5萬があるので、8萬は両面待ちに当たりません（2-5-8）。3枚あるので、3巡続けて切れます。',
+        }),
+        scene('s3', {
+          ask: 'suji', answer: '39p 2s', hint: '上家の捨て牌にある、5索と6筒のスジです。3種類あります。',
+          prompt: '上家がリーチしています。<strong>スジになっている牌</strong>を、ぜんぶ選んでください。',
+          no: { '4m': '1萬が捨ててあるので、2萬3萬の待ちはありません。でも、5萬6萬と持っていれば4萬で当たります。4・5・6は、両側を見ないといけません（次のレッスンで練習します）。' },
+          why: '6筒が捨ててあるので、3筒と9筒がスジ（3-6-9）。5索が捨ててあるので、2索がスジ（2-5-8）です。',
+        }),
+        scene('s4', {
+          answer: '1s', hint: '通った牌も、スジを考えるときに使えます。赤い線の右を見てください。',
+          why: '4索は、リーチのあとに上家が切って通った牌です。4索では当たらないので、4索といっしょに待つ形もありません。だから1索はスジです。通った牌がふえるほど、スジもふえていきます。',
+        }),
+      ],
+    },
+
+    // ── 6. スジの落とし穴 ──────────────────────────────────
+    {
+      id: 'mahjong.mamori-suji2', game: 'mahjong', title: 'スジの落とし穴', desc: '4・5・6は両側を見る',
+      steps: [
+        {
+          type: 'teach', title: 'スジでも、当たることがある',
+          body: `<p>スジで消えるのは、<strong>両面待ちだけ</strong>です。ほかの待ちには当たります。</p>
+            <p><strong>カンチャン待ち</strong>……6筒8筒と持って、間の7筒を待つ<br><strong>ペンチャン待ち</strong>……8筒9筒と持って、7筒を待つ（1・2で3を待つのも同じ）<br><strong>シャンポン待ち</strong>……2枚の組を2つ持って、どちらかの3枚目を待つ<br><strong>単騎待ち</strong>……1枚だけ持って、頭になる2枚目を待つ</p>
+            <p>1と9は、間にはさまる形（カンチャン待ち）がありません。だから、同じスジでも<strong>1・9がいちばん安全</strong>で、<strong>2・8</strong>、<strong>3・7</strong>の順に危なくなります。</p>`,
+          tiles: ['p6', 'p8'],
+        },
+        {
+          type: 'quiz', prompt: '対面がリーチしています。捨て牌に<strong>4筒</strong>があるので、<strong>7筒</strong>はスジです。それでも7筒で当たるのは、対面がどの2枚を持っているときですか？',
+          tiles: ['p7'],
+          choices: [
+            { t: '6筒と8筒（間の7筒を待つ）' },
+            { t: '5筒と6筒（両はしの4筒と7筒を待つ）', why: '4筒を自分で捨てているので、フリテンです。4筒でも7筒でもロンできません。' },
+            { t: '4筒と5筒（両はしの3筒と6筒を待つ）', why: 'この形が待っているのは、3筒と6筒です。7筒では当たりません。' },
+          ],
+          answer: 0,
+          why: '6筒8筒のカンチャン待ちは、7筒だけを待っているので、フリテンになりません。スジは「両面待ちに当たらない」だけで、100％安全ではないのです。',
+        },
+        {
+          type: 'teach', title: '4・5・6は、両側を見る',
+          body: `<p>4・5・6は、両面待ちに<strong>左右の2つ</strong>から当たります。</p>
+            <p>たとえば5筒に当たる両面待ちは、<strong>3筒4筒</strong>（2筒と5筒を待つ）と、<strong>6筒7筒</strong>（5筒と8筒を待つ）の2つ。</p>
+            <p>だから、<strong>2筒と8筒の両方</strong>が捨ててあって、はじめて安心できます。片方だけだと、まだ半分しか消えていません。</p>`,
+          tiles: ['p3', 'p4', 'p6', 'p7'],
+        },
+        scene('u1', {
+          answer: '1m', hint: '4萬のスジは、1萬と7萬です。どちらが安全ですか？',
+          no: { '7m': '7萬もスジですが、6萬8萬のカンチャン待ちや、8萬9萬のペンチャン待ちに当たることがあります。1萬には、その形がありません。' },
+          why: '上家の捨て牌に4萬があるので、1萬も7萬もスジです。でも7萬は、6萬8萬や8萬9萬の待ちに当たります。スジが2つあったら、1や9のほうを選びます。',
+        }),
+        scene('u2', {
+          answer: '4s', hint: '下家の捨て牌に、1索と7索の両方があります。',
+          no: { '5p': '捨ててあるのは2筒だけです。8筒が出ていないので、6筒7筒と持っていれば5筒で当たります。' },
+          why: '下家の捨て牌に、1索と7索の両方があります。4索は、左右どちらの両面待ちにも当たりません（1-4-7）。5筒は、2筒しか捨てていないので、まだ半分です。',
+        }),
+        scene('u3', {
+          answer: '4s', hint: '下家の捨て牌に、4索があります。',
+          no: { '1s': '1索は4索のスジで、かなり安全です。でも、シャンポン待ちや単騎待ちなら当たります。4索そのものを持っていませんか？' },
+          why: '4索は下家の現物なので、100％安全です。1索は4索のスジですが、100％ではありません。スジをさがす前に、まず現物をさがします。',
+        }),
+        scene('u4', {
+          answer: '1s', hint: '6筒を切っているのは、リーチした人ですか？',
+          no: { '9p': '6筒を2枚切っているのは下家です。リーチした対面は、6筒を切っていません。だから9筒は、スジではありません。' },
+          why: '対面の捨て牌に4索があるので、1索はスジです。しかも4枚とも見えているので、もう当たりません（国士無双をのぞく）。6筒を切ったのは下家なので、9筒はスジではありません。スジは、<strong>リーチした人の捨て牌</strong>と、通った牌だけで考えます。',
+        }),
+      ],
+    },
+
+    // ── 7. 壁 ─────────────────────────────────────────
+    {
+      id: 'mahjong.mamori-kabe', game: 'mahjong', title: '壁：4枚見えた牌の外側', desc: '相手が作れない形を見つける',
+      steps: [
+        {
+          type: 'teach', title: '壁（カベ）',
+          body: `<p>同じ牌は4枚しかありません。<strong>4枚とも見えている牌</strong>は、相手は1枚も持てません。これを<strong>壁</strong>といいます。</p>
+            <p>たとえば<strong>8萬</strong>が4枚見えていたら、7萬8萬と持って6萬・9萬を待つ形は、作れません。だから、壁の外側の<strong>9萬</strong>は、両面待ちに当たりません。</p>
+            <p>7萬が4枚見えていたら、外側の<strong>8萬と9萬</strong>が安全になります。3が壁なら1と2、2が壁なら1です。</p>
+            <p>数えるのは、4人の捨て牌と、<strong>自分の手</strong>です。3枚見えているだけのときは、残りの1枚を相手が持っているかもしれないので、少し安全になるだけです。</p>`,
+          tiles: ['m8', 'm8', 'm8', 'm8'],
+        },
+        scene('h1', {
+          ask: 'count', choices: ['1枚', '2枚', '3枚', '4枚'], answer: '4枚', cut: '8m',
+          prompt: '下家（親）がリーチしています。<strong>8萬</strong>は、いま何枚見えていますか？',
+          hint: '下家と上家の捨て牌を見てください。',
+          why: '下家が2枚、上家が2枚切っています。4枚とも見えているので、8萬は<strong>壁</strong>です。7萬8萬と持って9萬を待つ形は、だれにも作れません。',
+        }),
+        scene('h1', {
+          answer: '9m', hint: '8萬は、下家が2枚、上家が2枚切っています。',
+          why: '8萬が4枚とも見えている（壁）ので、7萬8萬の両面待ちは作れません。外側の9萬は、とても安全です。2枚あるので、次の巡も使えます。',
+        }),
+        scene('h2', {
+          answer: '1p', hint: '2筒は、あなたが3枚持っています。残りの1枚は？',
+          why: '2筒は、あなたが3枚持っていて、対面が1枚切っています。4枚とも見えているので、2筒3筒の両面待ちは作れません。外側の1筒は、とても安全です。',
+        }),
+        scene('h3', {
+          ask: 'kabe', answer: '89m', hint: '壁の7萬より、外側（9のほう）にある牌です。',
+          prompt: '上家（親）がリーチしています。<strong>7萬</strong>は、あなたが3枚持っていて、対面が1枚切っています。この壁のおかげで両面待ちに当たらなくなった牌を、<strong>2つ</strong>選んでください。',
+          no: { '5m': '6萬7萬の待ちは消えましたが、3萬4萬と持っていれば5萬で当たります。5萬は、壁の内側です。', '4m': '4萬は、壁の内側です。2萬3萬や5萬6萬の待ちが残っています。', '7m': '7萬は4枚とも見えていますが、5萬6萬と持っていれば7萬で当たります。壁になっている牌そのものは、安全とは言えません。' },
+          why: '7萬が壁なので、6萬7萬の待ち（5萬・8萬）も、7萬8萬の待ち（6萬・9萬）も作れません。外側の8萬と9萬は、両面待ちに当たりません。',
+        }),
+        scene('h4', {
+          answer: '2p', hint: '自分で4枚持っている牌は、何ですか？',
+          why: '4筒を、あなたが4枚とも持っています。3筒4筒と持って2筒・5筒を待つ形は作れないので、外側の2筒は安全です。自分で3枚・4枚持っている牌は、壁になりやすいので、まわりを見てみましょう。',
+        }),
+      ],
+    },
+
+    // ── 8. 選ぶ順番 ──────────────────────────────────────
+    {
+      id: 'mahjong.mamori-erabu', game: 'mahjong', title: '現物がないときの選び方', desc: '安全な順に、上からさがす',
+      steps: [
+        {
+          type: 'teach', title: '安全な順',
+          body: `<p>ここまでに覚えたことを、安全な順に並べます。<strong>上からさがして、最初に見つかった牌</strong>を切ります。</p>
+            <table class="nk__sim mr__tab"><caption>リーチ直後の当たりやすさ（めやす）</caption><tbody>
+            <tr><th scope="row">① 現物・通った牌</th><td>0％</td></tr>
+            <tr><th scope="row">② 3枚見えた字牌</th><td>約0.2％</td></tr>
+            <tr><th scope="row">③ スジの1・9、壁の外側、2枚見えた字牌</th><td>約1％</td></tr>
+            <tr><th scope="row">④ 両側がスジの4・5・6、スジの2・8、1枚だけの字牌</th><td>約3％</td></tr>
+            <tr><th scope="row">⑤ スジの3・7</th><td>約5％</td></tr>
+            <tr><th scope="row">⑥ スジでない1・9</th><td>約6％</td></tr>
+            <tr><th scope="row">⑦ スジでない2・8、3・7</th><td>約7〜8％</td></tr>
+            <tr><th scope="row">⑧ スジでない4・5・6</th><td>約11％</td></tr></tbody></table>
+            <p>同じくらいの安全さなら、<strong>2枚ある牌</strong>を選びます。次の巡も、同じ牌を切れるからです。</p>`,
+        },
+        scene('e1', {
+          answer: '北', hint: '②か③にあたる牌は、ありませんか？',
+          why: '北は2枚見えています（どちらも、あなたの手）。ほかは、スジでも壁でもない数の牌ばかりです。北は2枚あるので、次の巡も切れます。',
+        }),
+        scene('e2', {
+          answer: '2p', hint: '対面の捨て牌から、4・5・6をさがしてください。',
+          why: '対面の捨て牌に5筒があるので、2筒はスジです（2-5-8）。ほかの牌は、どれもスジになっていません。',
+        }),
+        scene('e3', {
+          answer: '5m', hint: '下家の捨て牌に、2萬と8萬の両方があります。',
+          no: { '1m': '1萬は、はしの牌ですが、スジではありません。2萬3萬と持っていれば当たります。', '9m': '9萬は、はしの牌ですが、スジではありません。' },
+          why: '下家の捨て牌に、2萬と8萬の両方があります。5萬は両側がスジなので、まん中の牌でも、スジでない1萬や9萬より安全です。',
+        }),
+        scene('e4', {
+          answer: '西', hint: '現物も、スジも、壁もありません。字牌はありますか？',
+          why: '西はまだ、あなたの1枚しか見えていません。それでも、字牌は両面待ちに当たらないので、スジでない数の牌よりは安全です。',
+        }),
+        scene('e5', {
+          answer: '9s', hint: '安全な牌がないときは、はしの牌をさがします。',
+          no: { '5s': 'まん中の牌は、左右の両方から当たります。はしの牌のほうが、当たる形が少なくなります。', '4m': 'まん中の牌は、左右の両方から当たります。はしの牌のほうが、当たる形が少なくなります。' },
+          why: '現物も、スジも、字牌もありません。そういうときは、はしの1・9を選びます。9索に当たる両面待ちは、7索8索の1つだけ。4・5・6は、左右の2つから当たります。',
+        }),
+        {
+          type: 'quiz', prompt: 'リーチされて、降りることにしました。100％安全な牌はありません。<strong>スジの1筒が2枚</strong>と、<strong>スジの9萬が1枚</strong>あります。どちらから切りますか？',
+          tiles: ['p1', 'p1', 'm9'],
+          choices: [
+            { t: '1筒（2枚あるほう）' },
+            { t: '9萬（1枚だけのほう）', why: '安全さは同じくらいです。でも、次の巡に切る牌を、またさがすことになります。' },
+          ],
+          answer: 0,
+          why: '安全さが同じくらいなら、2枚ある牌から切ります。1枚目の1筒が通れば、2枚目は100％安全。2巡しのげます。',
+        },
+      ],
+    },
+
+    // ── 9. 最後まで降りきる ─────────────────────────────────
+    {
+      id: 'mahjong.mamori-orikiru', game: 'mahjong', title: '最後まで降りきる', desc: '毎巡、安全な牌をさがす',
+      steps: [
+        {
+          type: 'teach', title: '降りると決めたら、最後まで',
+          body: `<p>安全な牌を1枚切って、終わりではありません。<strong>だれかがあがるか、流局するまで</strong>、毎巡、安全な牌を切り続けます。</p>
+            <p><strong>① 安全な牌が何枚あるか数える</strong><br>同じ牌が2枚・3枚あれば、その分だけしのげます。</p>
+            <p><strong>② 毎巡、捨て牌を見直す</strong><br>3人が1枚ずつ切るたびに、通った牌がふえます。さっきまで危なかった牌が、安全になっています。</p>
+            <p><strong>③ 途中で戻らない</strong><br>テンパイに近づいても、そのために危ない牌を切ったら、降りた意味がなくなります。</p>`,
+        },
+        scene('o0', {
+          ask: 'count', choices: ['2枚', '3枚', '4枚', '5枚'], answer: '4枚', cut: '9m 36p', only: 'kami',
+          prompt: '上家がリーチしています。あなたの手に、100％安全な牌は<strong>ぜんぶで何枚</strong>ありますか？',
+          hint: '同じ牌が2枚あれば、2枚と数えます。',
+          why: '9萬が1枚、3筒が1枚、6筒が2枚。合わせて4枚あります。4巡しのげるので、あわてることはありません。',
+        }),
+        scene('d1', {
+          prompt: '上家（親）がリーチしています。<strong>3巡のあいだ</strong>、100％安全な牌だけを切って、しのいでください。',
+          why: '毎巡、捨て牌を見直すと、新しい安全な牌が見つかります。',
+        }),
+        scene('d2', {
+          prompt: '対面がリーチしています。<strong>4巡のあいだ</strong>、100％安全な牌だけを切って、しのいでください。',
+          why: '最初に安全な牌が1枚しかなくても、3人が切るたびに、通った牌がふえていきます。',
+        }),
+        scene('d3', {
+          prompt: '下家（親）がリーチしています。<strong>4巡のあいだ</strong>、100％安全な牌だけを切って、しのいでください。',
+          why: '引いてきた牌が、そのまま安全な牌になることもあります。引いた牌も、捨て牌とくらべてみましょう。',
+        }),
+      ],
+    },
+
+    // ── 10. 2人リーチ ─────────────────────────────────────
+    {
+      id: 'mahjong.mamori-futari', game: 'mahjong', title: '2人からリーチされたら', desc: '2人ともに安全な牌をさがす',
+      steps: [
+        {
+          type: 'teach', title: '2人ともに安全な牌',
+          body: `<p>2人からリーチされると、片方に安全な牌でも、もう片方に当たるかもしれません。危なさは、ふつうの2倍くらいになります。</p>
+            <p><strong>まず、2人ともに100％安全な牌</strong>をさがします。両方の捨て牌にある牌か、片方の現物で、もう片方のリーチのあとに通った牌です。</p>
+            <p>なければ、<strong>片方に100％安全で、もう片方にもかなり安全な牌</strong>。もう片方のスジの1・9や、たくさん見えている字牌などです。</p>
+            <p>問題では、先にリーチした人が①、あとからリーチした人が②です。赤い線にも、①②の番号がつきます。</p>`,
+        },
+        scene('f1', {
+          answer: '1s', hint: '下家と対面の、両方の捨て牌にある牌は？',
+          why: '1索は、下家の捨て牌にも、対面の捨て牌にもあります。どちらにも現物なので、2人ともに100％安全です。',
+        }),
+        scene('f2', {
+          answer: '9p', hint: '対面が、リーチのときに切った牌は？',
+          why: '9筒は、対面がリーチのときに切った牌なので、対面の現物です。上家のリーチのあとに通った牌でもあるので、上家にも当たりません。',
+        }),
+        scene('f3', {
+          answer: '9s', hint: '2人ともに100％安全な牌はありません。下家の現物で、上家にはスジになっている牌は？',
+          why: '9索は、下家の現物です。上家は6索を切っているので、上家にはスジ（3-6-9）になっています。2萬も下家の現物ですが、上家にはスジでも何でもありません。',
+        }),
+        scene('f4', {
+          ask: 'all', answer: '1m 2p 4s', hint: '3種類あります。2筒は、対面のリーチのあとに切られています。',
+          why: '1萬と4索は、対面も上家も捨てています。2筒は、上家がリーチのときに切った牌。対面のリーチのあとなので、対面にも通っています。',
+        }),
+      ],
+    },
+
+    // ── 11. 総復習 ──────────────────────────────────────
+    {
+      id: 'mahjong.mamori-matome', game: 'mahjong', title: '総復習（10問）', desc: 'どの見つけ方を使うか、自分で決める',
+      steps: [
+        {
+          type: 'teach', title: '順番に確かめる',
+          body: `<p>リーチが来たら、いつもこの順番で考えます。</p>
+            <p><strong>1.</strong> 押すか、降りるか（テンパイなら押す。あと2枚以上なら降りる）<br><strong>2.</strong> 現物は？ 通った牌は？<br><strong>3.</strong> たくさん見えている字牌は？<br><strong>4.</strong> スジは？ 壁は？<br><strong>5.</strong> 何もなければ、はしの牌</p>
+            <p>どのレッスンの問題かは書いてありません。自分で見つけてください。</p>`,
+        },
+        scene('m1', {
+          ask: 'push', answer: 'fold', far: 2, cut: '8m',
+          hint: 'テンパイまで、あと2枚です。',
+          no: { push: 'あと2枚は遠い手です。最後まで押すと、3回に1回くらい振り込みました。' },
+          why: 'テンパイまであと2枚なので、降ります。<strong>8萬</strong>は上家の捨て牌にあり、2枚持っています。',
+        }),
+        scene('m2', {
+          answer: '5m', hint: '対面の捨て牌と、同じ牌はありませんか？',
+          no: { '8m': '8萬は5萬のスジで、かなり安全です。でも、もっと安全な牌があります。' },
+          why: '5萬は、対面が4枚目に捨てた牌（現物）です。8萬は5萬のスジですが、100％安全なのは5萬だけです。',
+        }),
+        scene('m3', {
+          answer: '3m', hint: '赤い線の右を見てください。',
+          why: '3萬は、下家のリーチのあとに、上家が切って通った牌です。',
+        }),
+        scene('m4', {
+          answer: '中', hint: '現物も、通った牌もありません。次に見るのは？',
+          no: { '9p': '9筒は6筒のスジで、かなり安全です。でも、もっと安全な牌があります。' },
+          why: '中は、あなたの手に1枚、上家とあなたの捨て牌に1枚ずつ。3枚見えているので、ほとんど当たりません。',
+        }),
+        scene('m5', {
+          answer: '9s', hint: '上家の捨て牌に、4索と6索があります。',
+          no: { '7s': '7索は4索のスジですが、カンチャン待ちやペンチャン待ちに当たることがあります。もう1つ、スジの牌があります。' },
+          why: '上家の捨て牌に6索があるので、9索はスジ（3-6-9）。4索もあるので7索もスジですが、同じスジなら、はしの9索のほうが安全です。2枚あるのも、いいところです。',
+        }),
+        scene('m6', {
+          answer: '8p', hint: '7筒は、何枚見えていますか？',
+          why: '7筒は、対面と下家が1枚ずつ切り、あなたが2枚持っています。4枚とも見えている壁なので、6筒7筒の両面待ちは作れません。外側の8筒が、いちばん安全です。',
+        }),
+        scene('m7', {
+          ask: 'all', answer: '129p 9s', hint: '4種類あります。',
+          no: { 中: '中は3枚見えているので、ほとんど安全です。でも、残りの1枚を対面が持っていて、単騎待ちなら当たります。' },
+          why: '2筒と9索は、対面の現物。1筒と9筒は、リーチのあとに通った牌です。中は3枚見えていますが、100％ではありません。',
+        }),
+        scene('m8', {
+          answer: '3p', hint: '上家がリーチのあとに切った牌は、対面にも通っています。',
+          why: '3筒は、上家がリーチのあとに切った牌なので、上家の現物です。対面のリーチのあとでもあるので、対面にも通っています。2人ともに100％安全です。',
+        }),
+        scene('m9', {
+          ask: 'push', answer: 'push', far: 1, cut: '中',
+          hint: 'ドラの4筒は何枚ありますか？ 形はよいですか？',
+          no: { fold: 'あと1枚で、ドラの4筒が2枚。どこが入ってもよい形で、高い手になりそうです。こういうときは押します。' },
+          why: 'ドラの4筒が2枚あり、4萬5萬も、4筒から6筒の並びも、よい形です。あと1枚で高い手になりそうなので、押します。いらない<strong>中</strong>から切ります。',
+        }),
+        scene('m10', {
+          answer: '2s', hint: '上家が、リーチのときに切った牌は？',
+          why: '上家がリーチのときに切った5索のスジで、2索は両面待ちに当たりません（2-5-8）。ほかの牌は、どれもスジになっていません。',
+        }),
+      ],
+    },
+
+    // ── 12. 実戦 ───────────────────────────────────────
+    {
+      id: 'mahjong.mamori-game', game: 'mahjong', title: 'リーチされたところから打つ', desc: '振り込まずに、最後まで',
+      steps: [
+        {
+          type: 'teach', title: '振り込まなければ、成功',
+          body: `<p>4人の対局の途中、<strong>だれかがリーチしたところ</strong>から始まります。あなたの手は、テンパイまであと2枚以上。降りる場面です。</p>
+            <p><strong>振り込まずに、その局が終われば成功</strong>です。ほかの人があがっても、流局でもかまいません。</p>
+            <p>毎巡、4人の捨て牌を見て、安全な牌をさがしてください。1回目は、危なさの色が牌の下に出ます（緑が100％安全、赤が危険）。2回目は、色なしで打ちます。</p>`,
+        },
+        { type: 'play4', rule: { naki: false }, fromReach: true, showDanger: true,
+          prompt: '相手がリーチしました。<strong>振り込まずに</strong>、この局の最後まで打ってください。牌の下の色が、危なさのめやすです。' },
+        { type: 'play4', rule: { naki: false }, fromReach: true, showDanger: false,
+          prompt: '今度は、色の表示なしです。捨て牌を見て、<strong>振り込まずに</strong>最後まで打ってください。' },
+      ],
+    },
+  ];
+  // スジを習う前のレッスンでは、まちがえたときの説明に「スジ」を使わない
+  for (const l of LESSONS.slice(0, LESSONS.findIndex((x) => x.id === 'mahjong.mamori-suji'))) for (const s of l.steps) if (s.type === 'mamoru') s.plain = true;
+  // 「1-4-7」のような組が、行の途中で切れないようにする
+  const nb = (t) => (typeof t === 'string' ? t.replace(/\d ?- ?\d ?- ?\d/g, '<span class="nb">$&</span>') : t);
+  for (const l of LESSONS) for (const s of l.steps) {
+    for (const k of ['body', 'why', 'hint']) if (s[k]) s[k] = nb(s[k]);
+    if (s.no) s.no = Object.fromEntries(Object.entries(s.no).map(([k, v]) => [k, nb(v)]));
+  }
+
+  const at = mahjong.chapters.findIndex((c) => c.title === '八　鳴く？鳴かない？') + 1;
+  mahjong.chapters.splice(at, 0, { title: '九　リーチされたときの守り方', lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 

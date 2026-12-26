@@ -1,8 +1,8 @@
 /* 盤戯のオフラインキャッシュ。GitHub Pagesのサブパスでも動く。 */
-const CACHE = 'bangi-assets-v11';
+const CACHE = 'bangi-assets-v13';
 const precache = [
-  './', './index.html', './assets/style.css?v=11',
-  './assets/core.js?v=11', './assets/curriculum.js?v=11', './assets/app.js?v=11',
+  './', './index.html', './assets/style.css?v=13',
+  './assets/core.js?v=13', './assets/curriculum.js?v=13', './assets/app.js?v=13',
   './manifest.webmanifest', './assets/apple-touch-icon.png'
 ];
 
