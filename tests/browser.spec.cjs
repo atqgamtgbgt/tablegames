@@ -180,6 +180,79 @@ test('A wrong move in a Go life-and-death problem is played out on the board, th
   await expect(eyes).toHaveCount(2);
 });
 
+test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click();
+  const move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); };
+
+  // 行けるマスを1つずつ押して調べる：取られるマス・届かないマス・答えのマス
+  await open(page, 'chess/chess.waza-knight');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('g6');
+  await expect(said).toContainText('2枚に届く');
+  await expect(said).toContainText('f7 のポーンに取られてしまいます');
+  await expect(piece('g6')).toHaveCount(1);       // ナイトが、そのマスへ動いて見える
+  await at('f3');
+  await expect(said).toContainText('届く駒はありません');
+  await expect(page.locator('.stage .board text', { hasText: /^2$/ })).toHaveCount(2);   // 調べた g6 に「2」（もう1つは、盤の横の段の番号）
+  await at('f7');
+  await expect(said).toContainText('d8 のルークと h8 のルークに、同時に届きます');
+  await page.getByRole('button', { name: '次へ' }).click();
+
+  // まちがえると、黒に取られるところが見える。「もう一度」で戻って、正解 → 黒が逃げる → 残った駒を取る
+  await move('f3d4');
+  await expect(said).toContainText('その手のあと、黒の番です');
+  await expect(said).toContainText('黒に取られました', { timeout: 15000 });
+  await expect(piece('f3')).toHaveCount(0);
+  await again.click();
+  await expect(piece('f3')).toHaveCount(1);
+  await expect(said).toBeHidden();
+  await move('f3e5');
+  await expect(said).toContainText('黒は、クイーンを逃がしました', { timeout: 15000 });
+  await move('e5d3');
+  await expect(said).toContainText('ビショップを、ただで取れました');
+
+  // 条件に合う駒を全部タップする
+  await open(page, 'chess/chess.waza-pin');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('d8');
+  await expect(said).toContainText('そのクイーンは、ピンされていません');
+  await at('c6');
+  await expect(said).toContainText('あと 1 枚');
+  await at('e7');
+  await expect(said).toContainText('全部見つかりました');
+
+  // 相手のねらいを見のがすと、両取りをかけられる
+  await open(page, 'chess/chess.waza-fusegu');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('c3');
+  await expect(said).toContainText('3枚に届く');
+  await at('g3');
+  await expect(page.locator('.stage .board text', { hasText: /^3$/ })).toHaveCount(2);   // 調べた c3 に「3」（もう1つは、段の番号）
+  await at('f2');
+  await page.getByRole('button', { name: '次へ' }).click();
+  await move('e2h5');
+  await expect(said).toContainText('両取りをかけられました', { timeout: 15000 });
+  await expect(said).toContainText('d1 のキングと h1 のルーク');
+  await at('a5');                                 // 盤のタップでも戻る
+  await move('h1f1');
+  await expect(said).toContainText('その手です');
+
+  // 今日の1問：応手を見たあとに「わからないので次へ」でとばして、盤をさわっても、終わりのボタンが残る
+  await page.evaluate(() => {
+    const l = NS_DCHESS_WAZA.lessons.find((x) => x.id === 'chess.waza-fusegu'), d = new Date(), two = (n) => String(n).padStart(2, '0');
+    NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+    NS_SETTINGS.settings.set('daily.chess', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[2]}`] });
+  });
+  await open(page, 'chess/_daily');
+  await move('e2h5');
+  await expect(again).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'わからないので次へ' }).click();
+  await at('a5');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+  await expect(said).toContainText('とばしました');
+});
+
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
   await page.goto('http://127.0.0.1:8765/#/chess', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__title')).toBeVisible({ timeout: 90000 });

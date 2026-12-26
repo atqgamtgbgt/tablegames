@@ -20,8 +20,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, riichiMamori: NS_DMAHJONG_MAMORI.lessons, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, lifeErrors: NS_LESSON.lifeErrors };`, box);
-const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, riichiMamori, reachScene, P4, iki, lifeErrors } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, lifeErrors: NS_LESSON.lifeErrors };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, wazaTool, riichiMamori, reachScene, P4, iki, lifeErrors } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -34,7 +34,7 @@ for (const g of games) {
 // コーチがすすめるレッスンが、ほんとうにあるか
 for (const g of games) for (const kind of Object.keys(K.KIND_JA)) { const id = K.lessonFor(g.id, kind); assert.ok(!id || ids.has(id), `コーチのすすめるレッスンがない：${g.id} ${kind} → ${id}`); }
 
-// ── チェス「タダで取られない・タダで取る」 ──
+// ── チェス「タダで取られない・タダで取る」「両取り・ピン・串刺し」 ──
 const OPT = { w: 8, h: 8 }, worth = (p) => ({ P: 1, N: 3, B: 3, R: 5, Q: 9, K: 99 })[p.toUpperCase()], rival = (c) => (c === 'w' ? 'b' : 'w');
 const legal = (b, side) => C.allLegalMoves(b, side, OPT), go2 = (b, x) => C.applyMove(b, x.slice(0, 2), x.slice(2, 4), OPT), name = (m) => m.from + m.to;
 /** 深さを決めて読む（時間ではなく深さなので、結果は毎回同じ）。ポーン1枚＝1点 */
@@ -59,6 +59,14 @@ const FACTS = {
   'chess.tada-kakunin 4': (b) => { const a = go2(b, 'f3g5'); return mates(a, 'd6h2') && !mates(b, 'd6h2') && reach(a, 'g5', 'b') === ''; },
   'chess.tada-kakunin 5': (b) => can(go2(b, 'f3h4'), 'g4d1') && can(go2(b, 'c4e6'), 'f7e6') && !K.hanging('chess', go2(b, 'h2h3'), 'w', OPT).length && reach(go2(b, 'h2h3'), 'h3', 'w') === 'g2',
 };
+/** side の駒が、そこから届いている相手の駒（ポーンは数えない） */
+const aims = (b, q) => C.pseudoMoves(b, q, OPT).filter((x) => b[x] && C.colorOf(b[x]) !== C.colorOf(b[q]) && !/p/i.test(b[x])).sort().join(' ');
+Object.assign(FACTS, {
+  // 両取り・ピン・串刺し：守られた駒2枚をねらっても得にならない／ルークが逃げながらビショップを守る／クイーンの後ろにルーク
+  'chess.waza-tashika 2': (b) => aims(b, 'd4') === 'c6 e6' && reach(b, 'c6', 'b') === 'b7' && reach(b, 'e6', 'b') === 'f7' && reach(b, 'd4', 'b') === '' && !swap(b, 'c6', 'w') && !swap(b, 'e6', 'w'),
+  'chess.waza-tashika 3': (b) => { const a = go2(b, 'a6b7'), c = go2(a, 'a8d8'); return aims(a, 'b7') === 'a8 d7' && !reach(b, 'a8', 'b') && !reach(b, 'd7', 'b') && !reach(a, 'b7', 'b') && can(a, 'a8d8') && reach(c, 'd7', 'b') === 'd8' && !swap(c, 'd7', 'w') && !swap(c, 'd8', 'w'); },
+  'chess.waza-kushi 2': (b) => { const { d5: q, ...rest } = b; return aims(b, 'e4') === 'd5' && q === 'q' && aims(rest, 'e4') === 'a8' && b.a8 === 'r'; },
+});
 /** 答えの手が、ほかのどの手よりも need 点以上得か。説明つきの間違い（misses）は、いちばん良い答えよりは悪いか */
 function chessBest(id, b, s, need) {
   const ans = s.answers.map(name), miss = Object.keys(s.misses || {}), all = legal(b, 'w').map(name);
@@ -76,8 +84,10 @@ function chessBest(id, b, s, need) {
   for (const a of miss) assert.ok(Math.max(...got) - read(b, 'w', [mv(a)]) >= 0.5, `${id}：間違いとした ${a} が、答えとほとんど同じ`);
   return gap;
 }
-let chessProblems = 0, chessLow = [Infinity, ''];
-for (const l of tada) l.steps.forEach((s, i) => {
+// 盤を押して答える問題の、答えのマス（下で、アプリの計算とも、ここでの数え直しとも合うかを見る）
+const TAPS = { 'chess.waza-nani 2': 'a8 e8', 'chess.waza-knight 2': 'f7', 'chess.waza-queen 2': 'a5 e8', 'chess.waza-pin 2': 'c6 e7', 'chess.waza-fusegu 2': 'f2', 'chess.waza-hazusu 2': 'e2' };
+let chessProblems = 0, chessLow = [Infinity, ''], chessReplies = 0;
+for (const l of [...tada, ...waza]) l.steps.forEach((s, i) => {
   const id = `${l.id} ${i + 1}`, b = s.board?.position || s.board;
   if (s.type === 'quiz') { chessProblems++; assert.ok(s.choices[s.answer] && s.choices.every((c, k) => k === s.answer || c.why), `${id}：答えの番号か、はずれの理由`); assert.ok(FACTS[id]?.(b), `${id}：説明が盤と合わない`); }
   if (!b) return;
@@ -94,9 +104,32 @@ for (const l of tada) l.steps.forEach((s, i) => {
     const lead = Object.values(b).reduce((v, p) => v + (/k/i.test(p) ? 0 : (C.colorOf(p) === by ? 1 : -1) * worth(p)), 0);
     for (const [q, g] of real) { const v = read(b, by, legal(b, by).filter((m) => m.to === q)); assert.ok(v >= lead + g - 2, `${id}：${q} を取ると、あとで損をする（${v.toFixed(1)}点）`); }
   }
+  if (l.id.startsWith('chess.waza-')) {
+    // 図や問題の形に、気づいていない1手詰めが残っていないか（矢印の手を指したあとも見る）
+    const shown = [b, ...(s.board.arrows || []).filter((a) => a.c === 'tone' && b[a.from] && C.colorOf(b[a.from]) === 'w' && can(b, a.from + a.to)).map((a) => go2(b, a.from + a.to))];
+    for (const x of shown) assert.ok(!C.findMateIn1(x, 'b', OPT).length, `${id}：黒に1手詰めがある`);
+    assert.ok(!C.findMateIn1(b, 'w', OPT).length, `${id}：白に1手詰めがある`);
+  }
+  if (s.type === 'scan') {
+    // 行き先を1つずつ調べる問題：2枚以上に届いて、取られないマスが、ちょうど1つか。自分の駒なら、それがいちばん良い手か
+    chessProblems++;
+    const me = C.colorOf(b[s.from]), to = C.legalMoves(b, s.from, OPT), ok = to.filter((q) => { const a = go2(b, s.from + q); return aims(a, q).includes(' ') && !reach(a, q, rival(me)); });
+    assert.equal(ok.join(' '), TAPS[id], `${id}：両取りになるマス`); assert.ok(to.length >= 5, `${id}：行けるマスが少ない`);
+    assert.equal(Object.entries(wazaTool.scanSpots(s, OPT)).filter((x) => x[1].fork).map((x) => x[0]).join(' '), TAPS[id], `${id}：アプリの計算`);
+    if (me === 'w') chessBest(id, b, { answers: [{ from: s.from, to: ok[0] }] }, 1);
+    return;
+  }
+  if (s.type === 'cpick') {
+    chessProblems++;
+    const side = s.side || 'b', own = Object.keys(b).filter((q) => C.colorOf(b[q]) === side), king = own.find((q) => /k/i.test(b[q]));
+    const ok = s.find === 'hit' ? aims(b, s.by).split(' ') : own.filter((q) => (s.find === 'pinned' ? q !== king && !C.inCheck(b, side, OPT) && C.inCheck(Object.fromEntries(Object.entries(b).filter((x) => x[0] !== q)), side, OPT) : !/[pk]/i.test(b[q]) && !reach(b, q, side)));
+    assert.equal(ok.sort().join(' '), TAPS[id], `${id}：答えの駒`); assert.equal([...wazaTool.pickAnswer(s, OPT)].sort().join(' '), TAPS[id], `${id}：アプリの計算`);
+    return;
+  }
   if (s.type !== 'bestmove') return;
   chessProblems++;
   assert.ok(!C.inCheck(b, 'b', OPT), `${id}：黒に王手がかかっている`);
+  if (s.show) wazaCheck(id, b, s);
   const gap = chessBest(id, b, s, 1); if (gap < chessLow[0]) chessLow = [gap, id];
   const f = s.follow; if (!f) return;
   for (const a of s.answers) {
@@ -105,8 +138,45 @@ for (const l of tada) l.steps.forEach((s, i) => {
     const loss = read(mid, 'b') - read(mid, 'b', [f.reply]); assert.ok(loss <= 1, `${id}：相手の応手が、いちばん良い手より ${loss.toFixed(1)}点悪い`);
     const next = go2(mid, name(f.reply)), ok = f.answers.filter((q) => next[q.from] && C.colorOf(next[q.from]) === 'w' && can(next, name(q))); assert.ok(ok.length, `${id}：続きの答えが指せない`);
     chessBest(`${id}の続き`, next, { ...f, answers: ok }, 0.6);
+    if (s.show) wazaCheck(`${id}の続き`, next, { ...s, ...f, answers: ok });
   }
 });
+/**
+ * まちがいのあとに、黒の応手を盤の上で見せる問題（show）：
+ *   説明つきの間違いのあとに見せる手が、黒のいちばん良い手とほとんど同じ良さか。説明に書いた「どの駒に取られるか」と合っているか。
+ *   黒のねらい（threat）は、ほんとうに両取りか。両取りの問題（aim: 'fork'）の答えは、コーチの判定でも両取りか
+ */
+function wazaCheck(id, b, s) {
+  const NAME = { K: 'キング', Q: 'クイーン', R: 'ルーク', B: 'ビショップ', N: 'ナイト', P: 'ポーン' };
+  for (const [k, text] of Object.entries(s.misses || {})) {
+    const m = { from: k.slice(0, 2), to: k.slice(2) }, after = go2(b, k), r = wazaTool.chessReply(s, m, b, after, 'w', OPT);
+    if (s.replies?.[k]) assert.equal(r && r.from + r.to, s.replies[k], `${id}：${k} のあとの応手`);
+    if (!r) continue;
+    chessReplies++;
+    assert.ok(can(after, r.from + r.to), `${id}：${k} のあとの応手が指せない`);
+    const loss = read(after, 'b') - read(after, 'b', [{ from: r.from, to: r.to }]);
+    assert.ok(loss <= 1, `${id}：${k} のあとに見せる手が、黒のいちばん良い手より ${loss.toFixed(1)}点悪い`);
+    const said = [...text.replace(/<[^>]+>/g, '').matchAll(/(キング|クイーン|ルーク|ビショップ|ナイト|ポーン)(?:に(?:取|、)|が(?:まっすぐ)?届いて)/g)].map((x) => x[1]);
+    if (r.kind === 'take' && said.length) assert.ok(said.includes(NAME[after[r.from].toUpperCase()]), `${id}：${k} の説明は「${said.join('・')}」、盤で取るのは${NAME[after[r.from].toUpperCase()]}`);
+  }
+  if (s.threat) {
+    const a = go2(b, s.threat); assert.ok(can(b, s.threat) && aims(a, s.threat.slice(2)).includes(' ') && !reach(a, s.threat.slice(2), 'w'), `${id}：黒のねらいが両取りではない`);
+    for (const q of s.answers) { const c = go2(b, name(q)), t = s.threat.slice(2); assert.ok(!can(c, s.threat) || !aims(go2(c, s.threat), t).includes(' ') || reach(go2(c, s.threat), t, 'w'), `${id}：答えのあとも、両取りが残る`); }
+  }
+  const want = s.aim === 'fork' ? '両取り' : id.startsWith('chess.waza-pin ') && !id.endsWith('続き') ? 'ピン' : id.startsWith('chess.waza-kushi') && !id.endsWith('続き') ? '串刺し' : null;
+  if (want) for (const q of s.answers) assert.equal(wazaTool.chessTactic(b, go2(b, name(q)), q, 'w', OPT)?.name, want, `${id}：コーチの判定`);
+}
+{
+  // コーチの判定：取られるだけの手・前からの形・守られた駒をねらっただけの手を、技とは言わない
+  const pos = (t) => Object.fromEntries(t.split(' ').map((x) => [x.slice(1), x[0]])), tac = (t, m) => { const b = pos(t); return wazaTool.chessTactic(b, go2(b, m), { from: m.slice(0, 2), to: m.slice(2) }, 'w', OPT)?.name || null; };
+  for (const [t, m, want, what] of [
+    ['Kg1 Nd5 kg8 qc8 pg7 ph7', 'd5e7', '両取り', 'キングとクイーン'], ['Kg1 Nd5 kg8 qc8 bd6 pg7', 'd5e7', null, '着いたマスで取られる'],
+    ['Kg1 Nb3 kg8 bc6 be6 pb7 pf7', 'b3d4', null, '守られた駒2枚'], ['Kg1 Nb3 kg8 bc6 be6', 'b3d4', '両取り', '守りのない駒2枚'],
+    ['Kg1 Ra1 ke8 ne5 pd6', 'a1e1', 'ピン', '後ろにキング'], ['Kg1 Re2 ke8 ne5', 'e2e1', null, '前からピンしていた'], ['Kg1 Ra1 ke8 pe5', 'a1e1', null, '前がポーン'],
+    ['Kg1 Bc4 Qf3 ke8 ne7 bf8 rh8 pf7 pg7', 'f3f7', null, 'チェックだが、ほかの2枚は守られている'], ['Kg1 Ra1 kc8 rh8 bg7', 'a1a8', null, 'キングの後ろのルークが、守られている'],
+    ['Kg1 Rb1 kc8 rh8', 'b1b8', null, 'となりに来たルークを、キングに取られる'], ['Kg1 Ra1 kc8 rh8', 'a1a8', '串刺し', 'キングの後ろにルーク'], ['Kg1 Bh4 qf4 ke8 pg7', 'h4g3', null, '1枚だけ'],
+  ]) assert.equal(tac(t, m), want, `コーチの判定：${what}`);
+}
 
 // ── 麻雀「鳴く？鳴かない？」 ──
 // 答えは、場面ごとに何千回も打ってみた結果（sim）で決めてある。ここでは、その結果と答えが合っているか、アプリの判断とも同じになるかを見る
@@ -568,4 +638,4 @@ for (const l of chuban) l.steps.forEach((s, i) => {
   }
 });
 
-console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${mamoriProblems} mahjong riichi-defence problems, ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
+console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${mamoriProblems} mahjong riichi-defence problems, ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
