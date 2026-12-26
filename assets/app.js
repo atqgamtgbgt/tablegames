@@ -1349,6 +1349,22 @@ const NS_APP = (async () => {
     }
     section('詰みの問題が、書かれた手数で詰む', !mateFails.length, mates, mateFails);
 
+    // 2-2. チェスの両取り・ピン・串刺し：押して答える問題の答えがあるか。両取りの問題の正解が、本当に両取りか。まちがいのあとに見せる黒の手が指せるか
+    const wzFails = [];
+    let wzs = 0;
+    for (const l of flat(GAMES.chess)) {
+      for (const [i, st] of l.steps.entries()) {
+        const o = { w: 8, h: 8 }, at = `${l.id} #${i}`;
+        if (st.type === 'scan') { wzs++; const n = Object.values(NS_LESSON.scanSpots(st, o)).filter((x) => x.fork).length; if (n !== 1) wzFails.push(`${at}：両取りになるマスが${n}つ`); }
+        if (st.type === 'cpick') { wzs++; if (!NS_LESSON.pickAnswer(st, o).length) wzFails.push(`${at}：答えの駒がない`); }
+        if (st.type !== 'bestmove' || !st.show) continue;
+        wzs++;
+        if (st.aim === 'fork') for (const a of st.answers) if (NS_GOALS.chessTactic(st.board, C.applyMove(st.board, a.from, a.to, o), a, 'w', o)?.name !== '両取り') wzFails.push(`${at}：正解が両取りにならない`);
+        for (const [k, r] of Object.entries(st.replies || {})) if (!C.legalMoves(C.applyMove(st.board, k.slice(0, 2), k.slice(2), o), r.slice(0, 2), o).includes(r.slice(2))) wzFails.push(`${at}：黒の手 ${r} が指せない`);
+      }
+    }
+    section('チェスの両取り・ピンの問題が、盤と合っている', !wzFails.length, wzs, wzFails);
+
     // 3. 麻雀：待ち・受け入れ・牌の枚数
     prog.textContent = '麻雀の問題を検算中…';
     await breathe();

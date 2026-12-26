@@ -5251,7 +5251,7 @@ const COACH_FACTORY = () => {
   // 講評の種類ごとに、練習できるレッスン
   const LESSON_LINK = {
     chess: { hang: 'chess.tada-mitsuke', missed: 'chess.tada-toru', threat: 'chess.tada-nerai', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.tada-kazu',
-      deepmiss: 'chess.tac-drill', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
+      deepmiss: 'chess.waza-nani', posi: 'chess.calc', stalemate: 'chess.stalemate', opening: 'chess.openings' },
     go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.end', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.mamori-kizuku', missedmate: 'shogi.check', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', igyoku: 'shogi.kakoi', slow: 'shogi.hisshi1' },
@@ -6398,6 +6398,9 @@ const COACH_FACTORY = () => {
     if (tip) return { text: tip.talk || tip.what, mood: tip.mood || 'think', arrows: tip.arrows || [], kind: 'tip' };
     const good = rv.lines.find((l) => l.kind === 'good') || rv.lines[0];
     const d = good.d || {};
+    // めあてが決まった手（両取り・ピン・串刺しなど）は、そのことをほめる
+    const done = d.mate ? null : rv.lines.find((l) => l.kind === 'goal' && l.ok && l.talk);
+    if (done) return { text: done.talk, mood: 'cheer', arrows: done.arrows || [], kind: 'good' };
     let key = 'safe';
     if (d.mate) key = 'mate';
     else if (d.stalemateSave) key = 'stalemateSave';
@@ -6722,6 +6725,47 @@ const NS_GOALS = (() => {
   const sqJa = (s) => `${s[0]}${'一二三四五六七八九'[Number(s[1]) - 1]}`;
 
   /**
+   * チェスの3つの技。動かした駒が、いまの手で新しく「両取り・ピン・串刺し」をかけたら、その名前と説明を返す。
+   * 動かした駒が取られて損をするときや、ほかに危ない駒があるときは、技が決まったとは言えないので null
+   */
+  function chessTactic(before, after, move, color, ctx) {
+    const at = move.to, foe = color === 'w' ? 'b' : 'w';
+    if (!after[at] || hanging('chess', after, color, ctx).some((h) => h.sq === at || h.loss >= 2)) return null;
+    const pt = (q, b = after) => ({ P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 })[C.kindOf(b[q])], ja = (q) => `${q} の${C.PIECE_JA[C.kindOf(after[q])]}`;
+    /** 相手の駒 q を取ると得になるか（キング・自分より高い駒・守りのない駒）。取りに行ったあとの盤で、取り返されるかを見る。gone＝先にどく駒（守りに数えない） */
+    const worth = (q, gone = []) => {
+      const { [at]: me, ...b } = after;
+      for (const x of gone) if (x !== q && pt(x) < 100) delete b[x];
+      return pt(q) > pt(at) || !realAttackers('chess', { ...b, [q]: me }, q, foe, ctx).length;
+    };
+    /** そのマスの駒から、まっすぐ・ななめに2枚ならんだ相手の駒 [前, 後ろ] */
+    const rows = (b, sq) => {
+      const k = b[sq] && C.kindOf(b[sq]), out = [];
+      if (!['B', 'R', 'Q'].includes(k)) return out;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        if ((k === 'B' && !(dx && dy)) || (k === 'R' && dx && dy)) continue;
+        const got = [];
+        for (let x = C.FILES.indexOf(sq[0]) + dx, y = Number(sq[1]) + dy; x >= 0 && x < 8 && y >= 1 && y <= 8 && got.length < 2; x += dx, y += dy) {
+          const q = C.FILES[x] + y;
+          if (b[q]) { if (C.colorOf(b[q]) === color) break; got.push(q); }
+        }
+        if (got.length === 2) out.push(got);
+      }
+      return out;
+    };
+    const old = rows(before, move.from).map(String), lines = rows(after, at).filter((l) => !old.includes(String(l)));
+    const skewer = lines.find(([a, c]) => pt(a) >= pt(c) && C.kindOf(after[c]) !== 'P' && worth(a) && worth(c, [a]));
+    const aims = C.pseudoMoves(after, at, ctx).filter((q) => after[q] && C.colorOf(after[q]) === foe && C.kindOf(after[q]) !== 'P').sort((x, y) => pt(y) - pt(x) || (x < y ? -1 : 1));
+    const hits = aims.filter((q) => worth(q, aims.filter((x) => pt(x) > pt(at))));   // ねらわれて逃げる高い駒は、もう1枚の守りに数えない
+    const arrows = (...to) => to.map((q) => ({ from: at, to: q, c: 'tone' }));
+    if (hits.length >= 2) return { name: '両取り', what: `${hits.slice(0, 3).map(ja).join('と ')}の、両取りをかけました。`, why: '相手が片方を逃がしたら、残ったほうを取ります。', arrows: arrows(...hits.slice(0, 3)) };
+    if (skewer) return { name: '串刺し', what: `${ja(skewer[0])}と、その後ろの ${ja(skewer[1])}の、串刺しです。`, why: '前の駒が逃げたら、後ろの駒を取ります。', arrows: arrows(skewer[1]) };
+    const pin = lines.find(([a, c]) => C.kindOf(after[a]) !== 'P' && pt(c) > pt(a) && pt(c) > pt(at));
+    if (pin) return { name: 'ピン', what: `${ja(pin[0])}を、ピンしました。後ろに ${ja(pin[1])}がいるので、${pt(pin[1]) === 100 ? '動けません' : '動くと損をします'}。`, why: 'もう1枚の駒や、ポーンでねらえないかを見てください。', arrows: arrows(pin[1]) };
+    return null;
+  }
+
+  /**
    * 各ゴールは check(info) を持つ。
    * info = { before, after, move, color, ctx, ply, history, turns, hand, tile, sets, discards }
    * 返り値は { kind:'goal', what, why, lesson, ok } か null。
@@ -6823,6 +6867,15 @@ const NS_GOALS = (() => {
           : move.from === h.sq ? (before[move.to] ? '駒を取りながら逃げる' : '安全なマスへ逃げる')
             : realAttackers('chess', after, h.sq, color === 'w' ? 'b' : 'w', ctx).length ? '守りを足す' : '間に駒を入れる';
         return { kind: 'goal', ok: true, what: `ねらわれていた${h.sq}の${h.name}を助けました（助け方：${how}）。`, why: '', lesson: '' };
+      },
+    },
+
+    // ── チェス：両取り・ピン・串刺し ──────────────────────────
+    'chess.waza': {
+      label: '両取り・ピン・串刺しを使う',
+      check({ before, after, move, color, ctx }) {
+        const t = chessTactic(before, after, move, color, ctx);
+        return t && { kind: 'goal', ok: true, what: t.what, why: t.why, lesson: '', talk: `めあて達成！ ${t.what}`, arrows: t.arrows };
       },
     },
 
@@ -7010,7 +7063,7 @@ const NS_GOALS = (() => {
     return bad.length ? bad.slice(0, 1) : results.slice(0, 1);
   }
 
-  return { GOALS, checkGoals };
+  return { GOALS, checkGoals, chessTactic };
 })();
 
 // ── js/core/board.js ────────────────────────────────────────
@@ -7149,7 +7202,8 @@ const NS_BOARD = (() => {
         }
       }
       const MARK_JA = { sel: '選択中', move: '行けるマス', unsafe: '行けるが取られるマス', last: '直前の手', hint: 'ヒント', ng: '注意', ok: '正解', target: '目標', threat: '相手の利き' };
-      const mark = MARK_JA[this.marks[sq]];
+      const num = /^([nx])(\d)$/.exec(this.marks[sq] || '');   // 行き先を1つずつ調べる問題の、数字の印
+      const mark = num ? `調べたマス。${num[2] === '0' ? '届く駒なし' : `${num[2]}枚に届く${num[1] === 'x' ? 'が、取られる' : ''}`}` : MARK_JA[this.marks[sq]];
       this.live.textContent = `${name}、${what}${mark ? `、${mark}` : ''}`;
     }
 
@@ -7332,7 +7386,14 @@ const NS_BOARD = (() => {
                stroke="#c2453a" stroke-width="7" stroke-linecap="round" pointer-events="none"/>`;
         // 相手の駒が利いているマス
         case 'threat': return `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="#c2453a" opacity=".12" pointer-events="none"/>`;
-        default: return '';
+        // 駒の行き先を1つずつ調べる問題の、数字の印：そのマスから届く相手の駒の数（n0・n1・n2…。x2・x3… は、2枚以上に届くが、着いたところで取られる）
+        default: {
+          const num = /^([nx])(\d)$/.exec(kind);
+          if (!num) return '';
+          const [bx, by, r] = occupied ? [x + CELL - 24, y + 24, 23] : [cx, cy, 29], c = num[1] === 'x' ? '#a8322a' : num[2] > 1 ? '#1f6b4c' : '#59636b';
+          return `<g pointer-events="none"><circle cx="${bx}" cy="${by}" r="${r}" fill="${c}"/>`
+            + `<text x="${bx}" y="${by + r * 0.5}" font-size="${r * 1.45}" font-weight="700" fill="#fff" text-anchor="middle">${num[2]}</text></g>`;
+        }
       }
     }
 
@@ -16402,7 +16463,7 @@ const NS_LESSON = (() => {
   //    解説・ヒントなど「問題の中身ではない文章」はIDの計算に入れない。誤字を直したり
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
   const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds',
-    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view']);
+    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view', 'show', 'aim', 'threat', 'replies']);
   const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
   /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
   const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
@@ -17435,6 +17496,162 @@ const NS_LESSON = (() => {
     }]);
   };
 
+  // ── 両取り・ピン・串刺し（チェス） ─────────────────────────────
+  const chessPt = (p) => ({ P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 })[C.kindOf(p)];
+  /** 「d4 のナイト」 */
+  const chessAt = (b, q) => `${q} の${C.PIECE_JA[C.kindOf(b[q])]}`;
+  /** その駒が届いている、相手の駒のマス（キングもふくむ。ポーンは数えない）。高い駒から順に */
+  const aimsAt = (b, sq, opts) => C.pseudoMoves(b, sq, opts).filter((q) => b[q] && C.colorOf(b[q]) !== C.colorOf(b[sq]) && C.kindOf(b[q]) !== 'P')
+    .sort((x, y) => chessPt(b[y]) - chessPt(b[x]) || (x < y ? -1 : 1));
+  /** その駒を守っている味方（取られたら、取り返せる駒）。by＝取りに来る駒のマス（分かっているとき。その駒が sq へ動いたあとの盤で考える） */
+  const guardsOf = (b, sq, opts, by) => {
+    const c = C.colorOf(b[sq]), { [by]: it = c === 'w' ? 'p' : 'P', ...rest } = b;
+    return K.realAttackers('chess', { ...rest, [sq]: it }, sq, c, opts);
+  };
+  /** キングの前で、ピンされて動けない side の駒 [{ sq, by：ねらっている駒, king }] */
+  const pinnedOf = (b, side, opts) => {
+    const king = C.findKing(b, side), out = [];
+    for (const [sq, p] of Object.entries(b)) {
+      if (sq === king || C.colorOf(p) !== side) continue;
+      const { [sq]: _, ...rest } = b, was = K.attackers('chess', b, king, side === 'w' ? 'b' : 'w', opts).map((a) => a.from);
+      const by = K.attackers('chess', rest, king, side === 'w' ? 'b' : 'w', opts).find((a) => !was.includes(a.from));
+      if (by) out.push({ sq, by: by.from, king });
+    }
+    return out;
+  };
+
+  /** 行き先を1つずつ調べる問題：行けるマスごとに、動かしたあとの盤・届く相手の駒・そこを取れる相手の駒と、うまくいく両取りかどうか */
+  function scanSpots(s, opts) {
+    const foe = C.colorOf(s.board[s.from]) === 'w' ? 'b' : 'w';
+    return Object.fromEntries(C.legalMoves(s.board, s.from, opts).map((to) => {
+      const after = C.applyMove(s.board, s.from, to, opts), aims = aimsAt(after, to, opts), by = K.realAttackers('chess', after, to, foe, opts);
+      return [to, { after, aims, by, fork: aims.length >= 2 && !by.length }];
+    }));
+  }
+  /** 条件に合う駒をタップする問題：答えの駒のマス */
+  function pickAnswer(s, opts) {
+    const b = s.board, side = s.side || 'b';
+    if (s.find === 'hit') return aimsAt(b, s.by, opts);
+    if (s.find === 'pinned') return pinnedOf(b, side, opts).map((x) => x.sq);
+    return Object.keys(b).filter((q) => C.colorOf(b[q]) === side && !['K', 'P'].includes(C.kindOf(b[q])) && !guardsOf(b, q, opts).length);
+  }
+
+  /**
+   * まちがいの手のあと、相手がどう指すか（盤の上で見せる手）を選ぶ。返り値 { from, to, kind, … }、見せるほどの手がなければ null
+   *   kind … 'mate' チェックメイト／'told' 問題に書いた応手（replies）／'fork' ねらっていた両取り（threat。aims＝的のマス）／
+   *          'take' 損をする駒を取る（name＝取られた駒、got＝その前にこちらが取った駒、loss＝差し引きの損）
+   * 駒を取る手は、短く読んで、相手のいちばん良い手とほとんど同じ良さのときだけ選ぶ（わざと悪い手を見せない）
+   */
+  function chessReply(s, move, before, after, side, opts) {
+    const foe = side === 'w' ? 'b' : 'w', legal = C.allLegalMoves(after, foe, opts), can = (r) => !!r && legal.some((m) => m.from === r.from && m.to === r.to);
+    const toMove = (x) => (x ? { from: x.slice(0, 2), to: x.slice(2, 4) } : null), told = toMove(s.replies?.[move.from + move.to]), threat = toMove(s.threat);
+    const mate = C.findMateIn1(after, foe, opts)[0];
+    if (mate) return { ...mate, kind: 'mate' };
+    /** r で取られたときの、こちらの差し引きの損（取り返せるなら、そのぶんを引く） */
+    const lossOf = (r) => {
+      const next = C.applyMove(after, r.from, r.to, opts), got = r.to === move.to && before[r.to] ? before[r.to] : null;
+      return { got, loss: chessPt(after[r.to]) - (got ? chessPt(got) : 0) - (K.realAttackers('chess', next, r.to, side, opts).length ? chessPt(after[r.from]) : 0) };
+    };
+    if (can(told)) return after[told.to] ? { ...told, kind: 'take', name: C.PIECE_JA[C.kindOf(after[told.to])], ...lossOf(told) } : { ...told, kind: 'told' };
+    const read = (only) => (only.length ? C.deep.think(after, foe, opts, { depth: 5, timeMs: 400, only }) : null);
+    const takes = legal.filter((m) => after[m.to] && lossOf(m).loss >= (m.to === move.to ? 1 : 2));
+    if (!takes.length && !can(threat)) return null;
+    const best = read(legal), take = read(takes), near = (r) => !!r && r.score >= best.score - 100;
+    if (can(threat)) {
+      const b = C.applyMove(after, threat.from, threat.to, opts), aims = K.realAttackers('chess', b, threat.to, side, opts).length ? [] : aimsAt(b, threat.to, opts);
+      if (aims.length >= 2 && near(read([threat]))) return { ...threat, kind: 'fork', aims };
+    }
+    if (!near(take)) return null;
+    const { from, to } = take.move;
+    return { from, to, kind: 'take', name: C.PIECE_JA[C.kindOf(after[to])], ...lossOf(take.move) };
+  }
+
+  /**
+   * 駒の行き先を、1つずつ押して調べる（チェス）。押すと、駒がそこへ動いて、届く相手の駒が矢印で出る。
+   * 両取りになるマス（相手の駒2枚以上に届いて、取られないマス）を見つけたら正解。何回試しても、ミスには数えない。
+   *   from … 調べる駒のマス。相手（黒）の駒なら「相手の次のねらいを見つける」練習になる
+   *   notes … マスごとの、ひとこと { g6: '…' }
+   */
+  STEPS.scan = (ctx) => {
+    const s = ctx.step, { board, opts } = boardSpec(ctx, s), p = s.board[s.from], mine = C.colorOf(p) === 'w', name = C.PIECE_JA[C.kindOf(p)];
+    const spots = scanSpots(s, opts), n = Object.keys(spots).length, seen = new Set();
+    ctx.prompt(s.prompt);
+    const info = el('p', 'note', `丸のついた ${n} つのマスを、押して調べてください。何回押しても、ミスにはなりません。`);
+    ctx.mount.appendChild(info);
+    const paint = (cur) => {
+      const m = { [s.from]: cur ? 'last' : 'sel' };
+      for (const [q, x] of Object.entries(spots)) if (q !== cur) m[q] = !seen.has(q) ? 'move' : `${x.aims.length >= 2 && !x.fork ? 'x' : 'n'}${x.aims.length}`;
+      if (cur) m[cur] = spots[cur].fork ? 'ok' : 'last';
+      // 動かしたあとの盤に、ほかの行き先の印も残す（もとのマスは空く）
+      board.setPosition(cur ? spots[cur].after : s.board, m);
+      if (cur) board.flash(spots[cur].aims.map((to) => ({ from: cur, to, c: !spots[cur].fork ? 'tone' : mine ? 'ok' : 'ng' })));
+    };
+    paint(null);
+    board.onPick = (sq) => {
+      const x = spots[sq];
+      if (!x) return;
+      seen.add(sq);
+      paint(sq);
+      s.board[sq] ? sfx.capture('chess') : sfx.place('chess');
+      const who = x.aims.map((q) => chessAt(x.after, q)).join('と ');
+      if (x.fork) {
+        board.onPick = null;
+        info.textContent = '';
+        ctx.solved(`<b>見つかりました</b>${sq} へ行くと、${who}に、同時に届きます。${s.why || ''}`);
+        return;
+      }
+      info.textContent = seen.size < n ? `調べたマス ${seen.size} / ${n}。数字は、そこから届く駒の数です。` : '';
+      ctx.say(`<b>${sq}：${x.aims.length ? `${x.aims.length}枚に届く` : '届く駒はありません'}</b>${s.notes?.[sq]
+        || (x.aims.length >= 2 ? `${who}に届きます。でも、着いたとたんに、${x.by[0].from} の${x.by[0].name}${mine ? 'に取られてしまいます' : 'で取れます'}。`
+          : x.aims.length ? `${who}に届きます。1枚だけなら、${mine ? '逃げられてしまいます' : '助けられます'}。` : `ここへ行っても、${name}は${mine ? '黒' : '白'}の駒に届きません（ポーンは数えません）。`)}`);
+    };
+    ctx.actions([]);
+  };
+
+  /**
+   * 条件に合う駒を、全部タップする（チェス）。答えは、盤から計算する。
+   *   find … 'hit'：by の駒が届いている相手の駒／'loose'：守りのない駒／'pinned'：キングの前で、ピンされて動けない駒
+   *   side … タップする駒の持ち主（なければ黒）。'hit' と 'loose' では、ポーンを数えない
+   */
+  STEPS.cpick = (ctx) => {
+    const s = ctx.step, { board, opts } = boardSpec(ctx, s), b = s.board, side = s.side || 'b', pins = pinnedOf(b, side, opts);
+    const own = Object.keys(b).filter((q) => C.colorOf(b[q]) === side), kind = (q) => C.kindOf(b[q]), answer = pickAnswer(s, opts);
+    const picked = new Set(), base = { ...(s.marks || {}), ...(s.by ? { [s.by]: 'sel' } : {}) };
+    const marks = () => ({ ...base, ...Object.fromEntries([...picked].filter((q) => answer.includes(q)).map((q) => [q, 'ok'])) });
+    ctx.prompt(s.prompt);
+    board.setPosition(b, marks());
+    /** ちがう駒を押したときの理由 */
+    const not = (q) => {
+      const nm = C.PIECE_JA[kind(q)];
+      if (s.find === 'hit') return `<b>その${nm}には届いていません</b>${s.by} の${C.PIECE_JA[C.kindOf(b[s.by])]}の動きを、もう一度たどってみてください。`;
+      if (s.find === 'pinned') return kind(q) === 'K' ? '<b>それは、後ろで守られているキングです</b>さがすのは、キングの前にいて、動けない駒のほうです。'
+        : `<b>その${nm}は、ピンされていません</b>この駒がどいても、キングへの道は開きません。`;
+      return `<b>その${nm}には、守りがあります</b>${guardsOf(b, q, opts).slice(0, 2).map((g) => `${g.from} の${g.name}`).join('と ')}が守っています。`;
+    };
+    /** 答えの駒の説明 */
+    const detail = () => (s.find === 'pinned' ? pins.map((x) => `${chessAt(b, x.sq)}（後ろに ${x.king} のキング。ねらっているのは ${chessAt(b, x.by)}）`).join('、')
+      : answer.map((q) => chessAt(b, q)).join('と '));
+    const done = (head) => {
+      board.onPick = null;
+      board.setPosition(b, { ...base, ...Object.fromEntries(answer.map((q) => [q, 'ok'])) });
+      if (s.find !== 'loose') board.flash(s.find === 'hit' ? answer.map((to) => ({ from: s.by, to, c: 'ok' })) : pins.map((x) => ({ from: x.by, to: x.sq, c: 'ok' })));
+      ctx.solved(`<b>${head}</b>${detail()}です。${s.why || ''}`);
+    };
+    board.onPick = (q) => {
+      if (picked.has(q) || !own.includes(q)) return;   // 空いたマスや、もう片方の駒は、ミスに数えない
+      if (s.find !== 'pinned' && kind(q) === 'P') return ctx.say('<b>ポーンは数えません</b>ポーンのほかの駒から、選んでください。');
+      if (s.find === 'loose' && kind(q) === 'K') return ctx.say('<b>キングは数えません</b>ほかの駒から、選んでください。');
+      picked.add(q);
+      if (!answer.includes(q)) { ctx.miss(); return ctx.say(not(q), 'ng'); }
+      sfx.place('chess');
+      const left = answer.filter((x) => !picked.has(x)).length;
+      if (!left) return done(answer.length > 1 ? '全部見つかりました' : '見つかりました');
+      board.setMarks(marks());
+      ctx.say(`あと ${left} 枚あります。`);
+    };
+    ctx.actions([{ label: '答えを見る', variant: 'ghost', onClick: () => { ctx.miss(); done('答え'); } }]);
+  };
+
   /**
    * 次の一手。指した手をコーチが講評する。
    * 対局の悪手から作った問題では、次の指定も使う：
@@ -17445,6 +17662,9 @@ const NS_LESSON = (() => {
    *   gentle … 1回目の間違いでは答えを言わず、ヒントだけを出す
    *   punish … 玉を守る問題（将棋）。間違いの手のあと、相手に詰まされるところを盤の上で見せる
    *   lines … punish の問題で、3手より長い詰みを見せるための手順（まちがいの手のあと、相手の手から詰みまで）
+   *   show … チェス。間違いの手のあと、黒がどう指すか（駒を取る・逃げる・ねらっていた両取りをかける）を、盤の上で見せる
+   *     replies … 見せる手を決めておくとき { 'd1d5': 'e6d5' }（説明は misses に書く）／threat … 黒がねらっている両取りの手 'b4c2'
+   *     aim: 'fork' … 両取りの問題。1枚しかねらえない手などに、その理由を添える
    */
   STEPS.bestmove = (ctx) => {
     const s = ctx.step;
@@ -17478,7 +17698,7 @@ const NS_LESSON = (() => {
       paintHand = () => renderHand(handHost, s.state.hands[side], {
         label: 'あなたの持ち駒', order: S.HAND_ORDER, selected: dropKind,
         onPick: (k) => {
-          if (locked) return;
+          if (locked || ctx.isSolved()) return;
           dropKind = dropKind === k ? null : k;
           from = null;
           const m = {};
@@ -17544,6 +17764,11 @@ const NS_LESSON = (() => {
       const review = move.drop
         ? K.explainMove(game, before, after, { from: null, to: move.to, drop: move.drop }, side, cctx, { ...info, onlyDeep: !info.allowsMate })
         : K.explainMove(game, before, after, move, side, cctx, info);
+      // 両取り・ピンなどの問題（show）では、「ポーン1枚が取られそう」という小さな話はしない。大事なのは、逃した大きな得のほう
+      if (s.show && review.level !== 'ok') {
+        review.lines = review.lines.filter((l) => !(l.kind === 'hang' && l.d.loss <= 1));
+        if (review.lines.every((l) => ['good', 'goal', 'tip'].includes(l.kind))) review.level = 'ok';
+      }
       const explicit = accept(move);
       let good = explicit !== null ? explicit : review.level === 'ok';
       // 詰ませる手は、正解の一覧になくても正解（詰みより良い手はない）。詰ませてほしくない問題だけ acceptMate: false にする
@@ -17594,6 +17819,7 @@ const NS_LESSON = (() => {
       const hint = s.hint ? `<br><span class="note">ヒント：${s.hint}</span>` : '';
       const own = s.misses?.[`${move.from || (move.drop ? `*${move.drop}` : '')}${move.to}`] ?? s.misses?.[`${move.from || ''}${move.to}`];
       if (s.punish && showMate(nextState, own, hint)) return;
+      if (s.show && showReply(after, move, own, hint)) return;
       // 1回目：「ほかにもっと良い手があった」という指摘（＝答え）は言わずに、ヒントだけを出す
       const hold = s.gentle && tries === 1 && !!hint;
       const elsewhere = ['missed', 'missedmate', 'deepmiss'].includes(l?.kind);
@@ -17613,14 +17839,16 @@ const NS_LESSON = (() => {
           + `${s.hint ? `<br>${s.hint}` : ''}`, 'ng');
       } else if (own) {
         ctx.say(`<b>${review.level === 'blunder' ? 'それは危ない手です' : 'おしい'}</b>${own}`, 'ng');
+      } else if (s.aim === 'fork' && (review.level === 'ok' || elsewhere) && forkNote(after, move.to)) {
+        ctx.say(`<b>おしい</b>${forkNote(after, move.to)}${hint}`, 'ng');
       } else if (taken) {
         // 打つ手は講評の対象にならないので、「打った駒がすぐ取られる」ことだけは、ここで伝える
         const jp = (q) => `${q[0]}${'一二三四五六七八九'[Number(q[1]) - 1]}`;
         ctx.say(`<b>打った${taken.name}が、${jp(taken.by.from)}の${taken.by.name}に取られてしまいます</b>${s.hint || ''}`, 'ng');
       } else if (review.level === 'ok' || (hold && elsewhere) || (s.punish && s.soft)) {
         // 危険ではないが、この問題で狙ってほしい手ではない（s.wrong があればその説明を優先）
-        ctx.say(s.wrong ? `<b>${s.wrong}</b>` : `${s.soft || '<b>その手も悪くありません</b>ただ、ここで見つけてほしいのは別の手です。'}`
-          + `${s.hint ? `<br>${s.hint}` : ''}`, 'ng');
+        const head = s.soft || '<b>その手も悪くありません</b>ただ、ここで見つけてほしいのは別の手です。';
+        ctx.say(s.wrong ? `<b>${s.wrong}</b>` : `${head}${s.hint ? `${head.endsWith('</b>') ? '' : '<br>'}${s.hint}` : ''}`, 'ng');
       } else {
         ctx.say(`<b>${review.level === 'blunder' ? 'それは危ない手です' : 'おしい'}</b>`
           + `${l.what}<br><span class="note">${l.why}</span>`
@@ -17634,7 +17862,7 @@ const NS_LESSON = (() => {
      * 玉を守る問題のまちがい：そのあと相手に詰まされるところを、盤の上で1手ずつ見せる。
      * 見せたまま止めて、「もう一度」か盤のタップで、もとの局面に戻す。詰まされる手順が見つからないときは false
      */
-    let undoMate = null;
+    let undoShown = null;
     /** まちがいの手のあと、相手が詰ませる手順。1手詰め → 3手詰め → 問題に書いた手順（lines）の順に探す。なければ null */
     const mateLine = (st, text) => {
       const first = S.findMateIn1(st, shape);
@@ -17673,15 +17901,54 @@ const NS_LESSON = (() => {
           return void setTimeout(step, 1000);
         }
         ctx.say(`<b>詰まされました</b>${line.length > 1 ? '王手を続けられて、' : ''}最後は△${name}。${showFinish(board, pos, m, side, shape)}${own ? `<br>${own}` : ''}${hint}`, 'ng');
-        undoMate = () => { undoMate = null; locked = false; from = null; dropKind = null; ctx.clear(); buttons(); drawFoe(s.state); paint(); paintHand(); };
-        ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => undoMate?.() }]);
+        undoShown = () => { undoShown = null; locked = false; from = null; dropKind = null; ctx.clear(); buttons(); drawFoe(s.state); paint(); paintHand(); };
+        ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => undoShown?.() }]);
       };
       setTimeout(step, 900);
       return true;
     };
 
+    /** チェス（s.show）：まちがいの手のあと、黒がどう指すかを盤の上で見せて、「もう一度」か盤のタップで、もとの局面に戻す。見せる手がなければ false（文章だけで説明する） */
+    const showReply = (after, move, own, hint) => {
+      const r = chessReply(s, move, before, after, side, cctx);
+      if (!r) return false;
+      const who = C.PIECE_JA[C.kindOf(after[r.from])], next = C.applyMove(after, r.from, r.to, cctx);
+      const auto = r.kind === 'mate' ? `黒の${who}が ${r.to} へ来て、キングの逃げ場がなくなりました。`
+        : r.kind === 'fork' ? `黒の${who}が、${r.aims.map((q) => chessAt(next, q)).join('と ')}を、同時にねらっています。`
+          : r.kind !== 'take' ? ''
+            : r.got ? `${C.PIECE_JA[C.kindOf(r.got)]}は取れましたが、${r.name}を取り返されました。差し引き${r.loss}点の損です。`
+              : `${r.to} の${r.name}を、${r.from} の${who}に取られました。${r.loss < chessPt(after[r.to]) ? `取り返しても、差し引き${r.loss}点の損です。` : ''}`;
+      const head = { mate: 'チェックメイトされました', told: '黒は、こう応じます', fork: '両取りをかけられました', take: '黒に取られました' }[r.kind];
+      locked = true;
+      ctx.actions([]);
+      ctx.say('<b>その手のあと、黒の番です</b>盤を見ていてください。');
+      setTimeout(() => {
+        if (!ctx.alive() || ctx.isSolved()) return;
+        after[r.to] ? sfx.capture('chess') : sfx.place('chess');
+        board.setPosition(next, { [r.from]: 'last', [r.to]: 'last' });
+        if (r.aims) board.flash(r.aims.map((to) => ({ from: r.to, to, c: 'ng' })));
+        ctx.say(`<b>${head}</b>${own ? `${own}${r.kind === 'fork' ? `<br>${auto}` : ''}` : auto}${hint}`, 'ng');
+        undoShown = () => { undoShown = null; locked = false; from = null; ctx.clear(); buttons(); paint(); };
+        ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => undoShown?.() }]);
+        // 説明は盤の下に出る。スマホで画面の下にかくれるときは、見えるところまで少しだけ動かす
+        setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector('.actions')
+          ?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+      }, 900);
+      return true;
+    };
+    /** 両取りの問題で、両取りにならなかった理由。相手の駒に届いていなければ '' */
+    const forkNote = (after, to) => {
+      const aims = aimsAt(after, to, cctx), pt = chessPt(after[to]);
+      if (!aims.length) return '';
+      if (aims.length === 1) return after[aims[0]].toUpperCase() === 'K' ? 'チェックですが、ほかにねらえる駒がありません。' : `ねらえるのは、${chessAt(after, aims[0])}1枚だけです。1枚だけなら、逃げられてしまいます。`;
+      const dull = aims.filter((q) => chessPt(after[q]) <= pt && guardsOf(after, q, cctx, to).length);
+      return aims.length - dull.length < 2 ? `2枚に届きますが、${dull.map((q) => chessAt(after, q)).join('と ')}には守りがあるので、取っても得になりません。`
+        : 'それも両取りです。でも、もっと得をする手があります。';
+    };
+
     board.onPick = (sq) => {
-      if (undoMate) return undoMate();
+      if (ctx.isSolved()) return;   // 「わからないので次へ」でとばしたあと。盤をさわっても、終わりのボタンが消えないように
+      if (undoShown) return undoShown();
       if (locked) return;
       if (game === 'shogi' && dropKind) {
         if (!S.legalDrops(s.state, dropKind, shape).includes(sq)) return;
@@ -19876,5 +20143,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, chessReply, scanSpots, pickAnswer, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
 })();
