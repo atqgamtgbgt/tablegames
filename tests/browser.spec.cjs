@@ -253,6 +253,104 @@ test('Chess forks: the knight is tried square by square, and a wrong move is ans
   await expect(said).toContainText('とばしました');
 });
 
+test('Shogi mate in one: a check that is not mate is answered on the board, and the last game starts near the end', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), hand = (k) => page.locator(`.stage .hand__p[data-k="${k}"]`).last().click();
+  const pick = (t) => page.locator('.stage .choice', { hasText: t }).click(), next = () => page.getByRole('button', { name: '次へ', exact: true }).click();
+  /** レッスン id の n 番目の問題だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DSHOGI_TSUMI.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.shogi', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n]}`] });
+    }, [id, n]);
+    await open(page, 'shogi/_daily');
+  };
+
+  // 「詰んでいますか？」：まちがえると理由が出て、正解すると、防ぎ方と4つの条件が出る
+  await open(page, 'shogi/shogi.tsumi-jouken');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .prompt .nb')).toHaveText('2二');   // マスの名前は、行の終わりで分かれない
+  await pick('玉が逃げられる');
+  await expect(said).toContainText('玉が動けるマスは、ありません');
+  await pick('詰んでいる');
+  await expect(said).toContainText('その通り');
+  await next();
+  await pick('詰んでいる');
+  await expect(said).toContainText('のどれかで防げます');
+  await pick('玉が逃げられる');
+  await expect(said.locator('.cond4 [data-s="ng"]')).toHaveText('× 逃げられない');
+  await next();
+  await pick('王手の駒を取れる'); await next();
+  await pick('間に駒を入れられる'); await next();
+
+  // 詰まない王手：玉がどこへ逃げるかを盤で見せて、「もう一度」か盤のタップで戻る
+  await hand('G'); await at('62');
+  await expect(said).toContainText('まだ詰みではありません');
+  await expect(said).toContainText('玉に逃げられました', { timeout: 15000 });
+  await expect(piece('51')).toHaveCount(0);
+  await expect(piece('42')).toHaveCount(1);
+  await page.waitForTimeout(600);
+  await at('42');
+  await expect(piece('51')).toHaveCount(1);
+  await expect(said).toBeHidden();
+  await hand('G'); await at('42');
+  await expect(said).toContainText('支えている駒がない', { timeout: 15000 });
+  await again.click();
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(said).toContainText('青い点線は、いま玉が逃げられるマスです');
+  await expect(page.locator('.stage .board rect[stroke-dasharray]')).toHaveCount(3);   // 4一・4二・6一。5二と6二は、6三の銀がふさいでいる
+  await page.getByRole('button', { name: '答えを見る' }).click();   // 2回まちがえると、答えも見られる
+  await expect(said).toContainText('5二に金を打つ');
+  await hand('G'); await at('52');
+  await expect(said).toContainText('詰みです');
+
+  // 相手の玉が動けるマスを、全部タップする
+  await open(page, 'shogi/shogi.tsumi-nigemichi');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('32');
+  await expect(said).toContainText('4三の竜の利きがあります');
+  for (const q of ['11', '12', '22', '31']) await at(q);
+  await expect(said).toContainText('全部見つかりました');
+
+  // 成ると王手が消える問題：成るか成らないかを自分で選ぶ
+  await only('shogi.tsumi-naru', 2);
+  await at('22'); await at('21');
+  await page.getByRole('button', { name: '成る', exact: true }).click();
+  await expect(said).toContainText('王手になっていません');
+  await again.click();
+  await at('22'); await at('21');
+  await page.getByRole('button', { name: '成らない', exact: true }).click();
+  await expect(said).toContainText('詰みです');
+
+  // 打ち歩詰めは反則：指せない理由が出て、ミスにはならない。とばしたあとに盤をさわっても、終わりのボタンが残る
+  await only('shogi.tsumi-kyofu', 5);
+  await hand('P'); await at('93');
+  await expect(said).toContainText('打ち歩詰め');
+  await expect(again).toHaveCount(0);
+  await hand('P');   // もう一度押すと、歩を選ぶのをやめる
+  await at('94'); await at('83');
+  await expect(said).toContainText('まだ詰みではありません');
+  await page.getByRole('button', { name: 'わからないので次へ' }).click();   // 相手の手を待っている間に、とばす
+  await page.waitForTimeout(1500);
+  await at('92');
+  await expect(said).toContainText('とばしました');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+
+  // 終盤から始まる対局：逃げ道が減ると、コーチが数を伝える。途中でやめても、続きから指せる
+  await open(page, 'shogi/shogi.tsumi-play');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage')).toContainText('美濃囲い（みのがこい）がくずれた形');
+  await expect(page.locator('.ailevel')).toContainText('いまは「やさしい」');
+  await at('31'); await at('61');
+  await expect(page.locator('.stage')).toContainText('逃げ道が、3つから1つに減りました', { timeout: 30000 });
+  await open(page, 'shogi/shogi.tsumi-play');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(said).toContainText('前回の続きから指せます');
+  await page.getByRole('button', { name: '新しく始める' }).click();
+  await expect(piece('31')).toHaveCount(1);
+});
+
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
   await page.goto('http://127.0.0.1:8765/#/chess', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.training__title')).toBeVisible({ timeout: 90000 });
