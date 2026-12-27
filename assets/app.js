@@ -1257,10 +1257,10 @@ const NS_APP = (async () => {
     const prog = el('p', 'note', '準備中…');
     const list = el('div', 'llist');
     root.append(head, prog, list);
-    const fails = [];
-    let done = 0, total = 0;
+    let allFail = 0;   // 要確認の数。どの項目も、section で足す（足し忘れると、上に「すべて合格しました」と出てしまう）
     const breathe = () => new Promise((r) => setTimeout(r, 0));
     const section = (title, ok, n, notes = []) => {
+      allFail += notes.length;
       const row = el('div', 'selft');
       row.innerHTML = `<span class="selft__b" data-ok="${ok}">${ok ? '合格' : '要確認'}</span>`
         + `<span><span class="lrow__t">${title}</span><br><span class="lrow__d">${n}件を確認${notes.length ? `／${notes.length}件が要確認` : ''}</span></span>`;
@@ -1364,6 +1364,32 @@ const NS_APP = (async () => {
       }
     }
     section('チェスの両取り・ピンの問題が、盤と合っている', !wzFails.length, wzs, wzFails);
+
+    // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
+    prog.textContent = '1手詰めの検算中…';
+    await breathe();
+    const tmFails = [];
+    let tms = 0;
+    for (const l of flat(GAMES.shogi)) {
+      for (const [i, st] of l.steps.entries()) {
+        const at = `${l.id} #${i}`, { checkWays, mateAnswer, tsumeReply, moveKey } = NS_LESSON;
+        if (st.type === 'matecheck') {
+          tms++;
+          const d = checkWays(st.state, st.shape), n = ['run', 'take', 'block'].filter((k) => d[k].length).length;
+          if (n > 1 || !d.by.includes(st.last) || (mateAnswer(d) === 'mate') !== S.isMate(st.state, st.shape)) tmFails.push(`${at}：詰みの判定がおかしい`);
+        }
+        if (st.type !== 'bestmove' || !st.tsume) continue;
+        tms++;
+        const won = S.findMateIn1(st.state, st.shape).map(moveKey);
+        if (won.join() !== st.answers.map(moveKey).join()) tmFails.push(`${at}：詰む手が ${won.join('・') || 'ない'}`);
+        for (const m of S.allLegalMoves(st.state, st.shape)) {
+          const next = S.applyMove(st.state, m, st.shape);
+          if (S.inCheck(next.board, next.turn, st.shape) && !S.isMate(next, st.shape) && !tsumeReply(st, m, next, st.shape)) tmFails.push(`${at}：${moveKey(m)} のあとに見せる手がない`);
+        }
+        if (tms % 8 === 0) await breathe();
+      }
+    }
+    section('将棋の1手詰めの、詰む手が1つだけ', !tmFails.length, tms, tmFails);
 
     // 3. 麻雀：待ち・受け入れ・牌の枚数
     prog.textContent = '麻雀の問題を検算中…';
@@ -1893,7 +1919,6 @@ const NS_APP = (async () => {
     store.state = real;
     section('今日の1問と上達メニューが、習ったところに合っている', !mnFails.length, mns, mnFails);
 
-    const allFail = stepFails.length + idFails.length + talkFails.length + mateFails.length + mjFails.length + goFails.length + scoreFails.length + drillFails.length + saveFails.length + nkFails.length + mnFails.length;
     prog.innerHTML = allFail
       ? `<strong>${allFail}件の要確認がありました。</strong>下の一覧を見てください。`
       : '<strong>すべて合格しました。</strong>問題の表示・詰みの検算・麻雀の計算と講評・囲碁の判定・保存まわり・今日の1問とメニューに異常はありません。';

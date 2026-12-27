@@ -190,6 +190,14 @@ button { font: inherit; color: inherit; }
 .feedback[data-s="ok"] { border-left-color: var(--ok); }
 .feedback[data-s="ng"] { border-left-color: var(--ng); }
 .feedback b { font-family: var(--mincho); display: block; margin-bottom: .2rem; }
+/* 詰みの4つの条件：そろったもの（○）と、足りないもの（×） */
+.cond4 { display: flex; flex-wrap: wrap; gap: .3rem .4rem; margin: .5rem 0 .2rem; font-size: .84rem; line-height: 1.5; }
+.cond4 span { padding: .05rem .5rem; border-radius: 1rem; white-space: nowrap; }
+.cond4 [data-s="ok"] { background: color-mix(in srgb, var(--ok) 18%, #fff); }
+.cond4 [data-s="ng"] { background: color-mix(in srgb, var(--ng) 16%, #fff); font-weight: 700; }
+/* 「詰んでいますか？」の選択肢：スマホでも、盤といっしょに見えるように2列にする */
+.choices--mate { grid-template-columns: 1fr 1fr; }
+.choices--mate .choice { padding: .6rem .5rem; text-align: center; word-break: auto-phrase; }
 
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.3rem; align-items: center; }
 .btn {
