@@ -12665,8 +12665,9 @@ const NS_PLAY = (() => {
       if (busy || finished || state.turn !== 'b') return;
       if (quiz.active) { quiz.pick(sq); return; }
       if (dropKind) {
-        if (!S.legalDrops(state, dropKind, shape).includes(sq)) return;
-        return commit({ drop: dropKind, to: sq }, { [sq]: 'last' });
+        if (S.legalDrops(state, dropKind, shape).includes(sq)) return commit({ drop: dropKind, to: sq }, { [sq]: 'last' });
+        if (!state.board[sq] || S.colorOf(state.board[sq]) !== 'b') return;
+        dropKind = null; paintHands();   // 盤の自分の駒を押したら、持ち駒をやめて、その駒を選び直す
       }
       if (from === null) {
         if (!state.board[sq] || S.colorOf(state.board[sq]) !== 'b') return;
@@ -16605,6 +16606,7 @@ const NS_LESSON = (() => {
         skip.addEventListener('click', () => {
           if (this.solvedThisStep) return this._advance();
           this.ctx().miss();
+          this.skipped = true;
           this._solved('<b>とばしました</b>この問題は正解に数えません。');
         });
         stage.appendChild(skip);
@@ -16621,6 +16623,7 @@ const NS_LESSON = (() => {
       this.gen = (this.gen || 0) + 1;
       this.missedThisStep = false;
       this.solvedThisStep = false;
+      this.skipped = false;
       this._runStep();
     }
 
@@ -16671,7 +16674,12 @@ const NS_LESSON = (() => {
         },
         solved(msg, extra = []) { if (alive()) self._solved(msg, extra); },
         advance() { if (alive()) self._advance(); },
-        actions(list) { if (alive()) self._actions(list); },
+        actions(list) {
+          if (!alive()) return;
+          // 解いた・とばしたあとに、盤の操作でボタンが出し直されても、先へ進むボタンは残す。対局は、勝ったあとも続けて指せるので、とばしたときだけ
+          const keep = self.solvedThisStep && (self.skipped || !['play', 'play4', 'gfree'].includes(self.step.type)) && !list.some((a) => /次へ|終える/.test(a.label || ''));
+          self._actions(keep ? [self._next(), ...list] : list);
+        },
         boardHost() { const d = el('div'); self.mount.appendChild(d); return d; },
         node: el,
       };
@@ -16714,12 +16722,13 @@ const NS_LESSON = (() => {
       // 今日の1問・実力テストでは、どのレッスンの問題だったかを最後に見せる
       if (this.step.fromLesson) msg = `${msg || '<b>正解</b>'}<br><span class="note">出題元：${this.step.fromLesson}</span>`;
       if (msg) this.ctx().say(msg, 'ok');
+      this._actions([this._next(), ...extra]);
+    }
+
+    /** 先へ進むボタン */
+    _next() {
       const last = this.pos === this.order.length - 1;
-      this._actions([{
-        label: last ? (this.review ? '復習を終える' : 'レッスンを終える') : '次へ',
-        variant: 'tone',
-        onClick: () => this._advance(),
-      }, ...extra]);
+      return { label: last ? (this.review ? '復習を終える' : 'レッスンを終える') : '次へ', variant: 'tone', onClick: () => this._advance() };
     }
 
     _finish() {
@@ -16921,15 +16930,17 @@ const NS_LESSON = (() => {
       if (locked) return;
       const pos = position();
       if (dropKind) {
-        if (!S.legalDrops(s.state, dropKind, shape).includes(sq)) return;
-        const mv = { drop: dropKind, to: sq };
-        const next = S.applyMove(s.state, mv, shape);
-        board.setPosition(next.board, { [sq]: 'last' });
-        sfx.place('shogi');
-        const k = dropKind; dropKind = null;
+        const mv = { drop: dropKind, to: sq }, can = S.legalDrops(s.state, dropKind, shape).includes(sq);
+        if (!can && !(pos[sq] && S.colorOf(pos[sq]) === s.state.turn)) return;
+        dropKind = null;   // 盤の自分の駒を押したら、持ち駒をやめて、その駒を選び直す
         paintHand();
-        judge({ ...mv, drop: k, next, board: next.board });
-        return;
+        if (can) {
+          const next = S.applyMove(s.state, mv, shape);
+          board.setPosition(next.board, { [sq]: 'last' });
+          sfx.place('shogi');
+          judge({ ...mv, next, board: next.board });
+          return;
+        }
       }
       if (from === null) {
         if (!pos[sq]) return;
@@ -17866,6 +17877,7 @@ const NS_LESSON = (() => {
     };
 
     const commit = (move, after, nextState) => {
+      if (ctx.isSolved()) return;   // 「成りますか？」を出したままとばして、あとから「成る」を押したとき
       if (s.tsume) return tryMate(move, after, nextState);
       const mate = game === 'chess'
         ? C.gameStatus(after, foe, cctx) === 'checkmate'
@@ -18117,15 +18129,18 @@ const NS_LESSON = (() => {
       if (undoShown) return undoShown(true);
       if (locked) return;
       if (game === 'shogi' && dropKind) {
-        if (!S.legalDrops(s.state, dropKind, shape).includes(sq)) {
+        const mv = { drop: dropKind, to: sq };
+        if (S.legalDrops(s.state, dropKind, shape).includes(sq)) {
+          const next = S.applyMove(s.state, mv, shape);
+          dropKind = null;
+          return commit(mv, next.board, next);
+        }
+        if (!before[sq] || S.colorOf(before[sq]) !== side) {
           const foul = s.tsume && foulDrop(s.state, dropKind, sq, shape);   // 二歩・打ち歩詰めなど。指せない理由を伝える（ミスには数えない）
           if (foul) { ctx.say(foul); showBelow(ctx); }
           return;
         }
-        const mv = { drop: dropKind, to: sq };
-        const next = S.applyMove(s.state, mv, shape);
-        dropKind = null;
-        return commit(mv, next.board, next);
+        dropKind = null; paintHand();   // 盤の自分の駒を押したら、持ち駒をやめて、その駒を選び直す
       }
       const mine = (x) => before[x] &&
         (game === 'chess' ? C.colorOf(before[x]) === side : S.colorOf(before[x]) === side);
@@ -18528,11 +18543,16 @@ const NS_LESSON = (() => {
       if (busy) return;
       const p = pos();
       if (game === 'shogi' && dropKind) {
-        if (!S.legalDrops(state, dropKind, shape).includes(sq)) return;
-        if (ply === 0) firstMove = { drop: dropKind, to: sq };
-        state = S.applyMove(state, { drop: dropKind, to: sq }, shape);
-        dropKind = null; paint({ [sq]: 'last' }); paintHand(); sfx.place('shogi');
-        return afterMyMove();
+        const mv = { drop: dropKind, to: sq }, can = S.legalDrops(state, dropKind, shape).includes(sq);
+        if (!can && !(p[sq] && S.colorOf(p[sq]) === 'b')) return;
+        dropKind = null;   // 盤の自分の駒を押したら、持ち駒をやめて、その駒を選び直す
+        if (can) {
+          if (ply === 0) firstMove = mv;
+          state = S.applyMove(state, mv, shape);
+          paint({ [sq]: 'last' }); paintHand(); sfx.place('shogi');
+          return afterMyMove();
+        }
+        paintHand();
       }
       const mine = (x) => p[x] && (game === 'chess'
         ? C.colorOf(p[x]) === side : S.colorOf(p[x]) === 'b');

@@ -328,8 +328,7 @@ test('Shogi mate in one: a check that is not mate is answered on the board, and 
   await hand('P'); await at('93');
   await expect(said).toContainText('打ち歩詰め');
   await expect(again).toHaveCount(0);
-  await hand('P');   // もう一度押すと、歩を選ぶのをやめる
-  await at('94'); await at('83');
+  await at('94'); await at('83');   // 歩を選んだままでも、盤の「と」を押せば、選び直せる
   await expect(said).toContainText('まだ詰みではありません');
   await page.getByRole('button', { name: 'わからないので次へ' }).click();   // 相手の手を待っている間に、とばす
   await page.waitForTimeout(1500);
@@ -342,13 +341,44 @@ test('Shogi mate in one: a check that is not mate is answered on the board, and 
   await page.getByRole('button', { name: 'わかった' }).click();
   await expect(page.locator('.stage')).toContainText('美濃囲い（みのがこい）がくずれた形');
   await expect(page.locator('.ailevel')).toContainText('いまは「やさしい」');
-  await at('31'); await at('61');
+  await hand('R'); await at('31'); await at('61');   // 飛車を打つのをやめて、盤の竜を動かす
   await expect(page.locator('.stage')).toContainText('逃げ道が、3つから1つに減りました', { timeout: 30000 });
   await open(page, 'shogi/shogi.tsumi-play');
   await page.getByRole('button', { name: 'わかった' }).click();
   await expect(said).toContainText('前回の続きから指せます');
   await page.getByRole('button', { name: '新しく始める' }).click();
   await expect(piece('31')).toHaveCount(1);
+});
+
+test('A skipped problem keeps its finish button, and a board piece can replace the one picked in hand', async ({ page }) => {
+  // チェス「キングとポーンで勝ちきる」が「今日の1問」に出たとき：とばしたあとに駒を動かしても、終わりのボタンが残る
+  await open(page, 'chess');
+  await page.evaluate(() => NS_STORE.store.update((s) => { s.lessons = { 'chess.kpk-play': { done: true, correct: 1, total: 1, at: Date.now() } }; }));
+  await open(page, 'chess/_daily');
+  const end = page.getByRole('button', { name: 'レッスンを終える' }), said = page.locator('.stage .feedback');
+  const at = (q) => page.locator(`.stage [data-sq="${q}"]`).last().click(), hand = page.locator('.stage .hand__p');
+  await page.getByRole('button', { name: 'わからないので次へ' }).click();
+  await expect(said).toContainText('とばしました');
+  const [king, to] = await page.evaluate(() => {
+    const text = document.querySelector('.stage .prompt').textContent;
+    const { board } = NS_DCHESS.chess.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'chess.kpk-play').steps.find((s) => s.type === 'kpkplay' && text.endsWith(s.prompt.slice(-12)));
+    const k = Object.keys(board).find((q) => board[q] === 'K');
+    return [k, NS_CHESS.legalMoves(board, k, { w: 8, h: 8 })[0]];
+  });
+  await at(king); await at(to);
+  await expect(page.getByRole('button', { name: '1手もどす' })).toBeEnabled();
+  await expect(end).toBeVisible();
+  await end.click();
+  await expect(page.locator('.stage')).toContainText('「復習」から解き直せます');
+
+  // 将棋：持ち駒を選んだあとに盤の自分の駒を押すと、その駒に選び直せる（駒を動かす問題と、何手かかけて詰ます問題）
+  for (const [id, moves, want] of [['shogi.mamori-dochira', ['38', '29'], 'その手です'], ['shogi.pat-3te', ['45', '34'], '王手が続いていません']]) {
+    await open(page, `shogi/${id}`);
+    await page.getByRole('button', { name: 'わかった' }).click();
+    await hand.last().click();
+    for (const q of moves) await at(q);
+    await expect(said).toContainText(want);
+  }
 });
 
 test('Cached app loads without a network connection after first visit', async ({ page, context }) => {
