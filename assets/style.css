@@ -789,6 +789,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
 
 /* ── 石の生き死に ─────────────────────────────────────── */
 .gl__info { min-height: 1.6em; max-width: none; margin: .5rem 0 0; text-align: center; }
+.ge__sum { white-space: nowrap; }
 .gl__opts { margin-top: .4rem; }
 .gl__opts .choice { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; padding: .5rem .9rem; line-height: 1.5; }
 .gl__opts .nk__l { font-weight: 700; }

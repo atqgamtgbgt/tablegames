@@ -245,6 +245,94 @@ test('A wrong move in a Go life-and-death problem is played out on the board, th
   await expect(eyes).toHaveCount(2);
 });
 
+test('Go endgame problems count the loss on the board, captured stones are filled in, and a nearly finished game can be played out', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), stones = page.locator('.goban circle[r="46.5"]'), lands = page.locator('.goban rect[width="34"]');
+  const button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const at = (m, n = 7) => page.locator(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * n + m.charCodeAt(0) - 97}"]`);
+
+  // 地を、かたまりごとに選ぶ
+  await open(page, 'go/go.owari-ji');
+  await button('わかった').click();
+  await at('dd').click();
+  await expect(said).toContainText('白の地です');
+  await at('gc').click();
+  await expect(said).toContainText('ほかにもあります');
+  await at('ae').click();
+  await expect(said).toContainText('全部見つかりました');
+  await expect(lands).toHaveCount(11);
+
+  // すき間をあけたままにすると、白が入ってくる手順と、何目の損かが出る。もとの盤に戻って、やり直せる
+  await open(page, 'go/go.owari-kyoukai');
+  await button('わかった').click();
+  await expect(stones).toHaveCount(31);
+  await at('aa').click();
+  await expect(said).toContainText('9目の損です', { timeout: 20000 });
+  await expect(info).toContainText('取った石 2個');
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(31);
+  await at('cf').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('黒：地 10目 ／ 白：地 7目');
+
+  // もう終わり？：終わっている盤と、まだ打つ所のある盤
+  await open(page, 'go/go.owari-mada');
+  await button('わかった').click();
+  await choice('まだ打つ所がある').click();
+  await expect(said).toContainText('もう、打つ所はありません');
+  await choice('もう終わり').click();
+  await expect(said).toContainText('その通り');
+  await button('次へ').click();
+  await choice('もう終わり').click();
+  await button('早送り').click();
+  await expect(said).toContainText('8目の損です');
+  await button('もう一度').click();
+  await choice('まだ打つ所がある').click();
+  await expect(page.locator('.stage')).toContainText('では、黒は、どこに打ちますか');
+  await at('bc').click();
+  await expect(said).toContainText('その通り');
+
+  // 取った石を、相手の地にうめる
+  await open(page, 'go/go.owari-agehama');
+  await button('わかった').click();
+  const before = await stones.count();
+  await choice(/^9目$/).click();
+  await expect(said).toContainText('12−3＝9目');
+  await expect(stones).toHaveCount(before + 3, { timeout: 10000 });
+
+  // もうすぐ終わりの碁：「もう終わり？」で残りを聞き、大きい所から打って、数えるところまで
+  await open(page, 'go/go.owari-shiage');
+  await button('わかった').click();
+  await button('もう終わり？').click();
+  await expect(said).toContainText('まだ、打つ所があります', { timeout: 30000 });
+  await expect(said).toContainText('3か所');
+  const put = async (i) => { const g = page.locator(`.goban .gp[data-sq="${i}"]`); await g.click(); if (await page.evaluate(() => NS_GOBOARD.confirmOn())) await g.click(); };
+  await put(53);
+  await expect(page.locator('.stage')).toContainText('いちばん大きい所です', { timeout: 30000 });   // コーチが、目数で見てほめる
+  /** 保存された手順から、いまの局面と、いちばん良い手を求める */
+  const next = () => page.evaluate(() => {
+    const G = NS_GO, cfg = NS_PLAY.GO_SETUPS.owari9, sv = JSON.parse(localStorage.getItem('bangi.go.save.owari9') || 'null');
+    let st = { n: 9, s: G.parse(cfg.setup.split('/')).s, turn: 'X', ko: -1, caps: { ...cfg.caps }, passes: 0, moves: 0, last: -1 };
+    for (const m of sv?.moves || []) st = G.apply(st, m.i);
+    return { turn: st.turn, moves: st.moves, move: st.turn === 'X' ? G.endgameMove(st, G.endgame(st, G.ownership({ n: 9, s: st.s, turn: 'X', playouts: 300, timeMs: 2000 }))) : null };
+  });
+  const over = page.locator('.stage .feedback', { hasText: 'どちらの勝ちでしょう' });
+  for (let k = 0, seen = 0; k < 30 && !(await over.count()); k++) {
+    await expect.poll(async () => (await over.count()) > 0 || (await next()).turn === 'X' && (await next()).moves > seen, { timeout: 30000 }).toBe(true);
+    if (await over.count()) break;
+    const { move, moves } = await next();
+    seen = moves;
+    if (move < 0) await button('パス').click(); else await put(move);
+    await page.waitForTimeout(400);
+  }
+  await expect(over).toHaveCount(1, { timeout: 30000 });
+  await expect(lands).toHaveCount(0);              // 予想の前は、地の印を出さない
+  await button('黒の勝ち').click();
+  await expect(said).toContainText('予想どおりです');
+  await expect(said).toContainText('黒の2目半勝ち');
+  await button('この結果で終える').click();
+  await expect(said).toContainText('勝ちました');
+});
+
 test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
   const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
   const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click();

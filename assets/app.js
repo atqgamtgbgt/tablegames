@@ -1488,6 +1488,12 @@ const NS_APP = (async () => {
           if (gos % 20 === 0) await breathe();
           continue;
         }
+        if (st.type === 'gend') {
+          // 終わりの局面：手順がぜんぶ打てて、正解の手が、ほかのどの手よりも得か
+          gos++;
+          for (const e of NS_LESSON.endErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          continue;
+        }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
         gos++;
         try {
