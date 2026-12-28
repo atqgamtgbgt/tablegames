@@ -5270,6 +5270,7 @@ const NS_SETTINGS = (() => {
     askThreat: true,    // 相手の狙いを、答えを言う前に質問する
     predict: true,      // 相手の応手を予想する練習
     shapes: true,       // 印に色だけでなく形（○×）も使う
+    words: true,        // 文の中の言葉に点線をつけて、押すと短い説明を出す
     textSize: 'normal', // small | normal | large
     aiLevel: 'auto',    // やさしい・ふつう・つよい・とてもつよい・さいきょう・じどう
     trainingMinutes: 15, // 日々の上達メニュー（5・15・30分）
@@ -5318,6 +5319,7 @@ const NS_SETTINGS = (() => {
     // px で決めると、ブラウザ側で文字を大きくしている人の設定が効かなくなる。標準（16px）を基準にした % にする
     document.documentElement.style.fontSize = `${(t.px / 16) * 100}%`;
     document.documentElement.dataset.shapes = settings.get('shapes') === false ? 'off' : 'on';
+    document.documentElement.dataset.words = settings.get('words') === false ? 'off' : 'on';
   }
   applyDisplay();
   settings.subscribe(applyDisplay);
@@ -11399,6 +11401,17 @@ const NS_PLAY = (() => {
     + `<g fill="none" stroke="#232a2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${FACE[mood] || FACE.think}</g></svg>`;
   const pickOne = (a) => a[(Math.random() * a.length) | 0];
 
+  /**
+   * 文の中の言葉に点線をつけて、押すと短い説明が出るようにする（words.js）。つけない言葉は、2つ：
+   * own ＝ レッスンの ID … そのレッスンが、いま太字で説明している言葉　　step ＝ 問題 … 説明を読むと、答えが分かってしまう言葉
+   */
+  const dress = (node, game, { own, step } = {}) => {
+    if (typeof NS_WORDS === 'undefined') return;
+    const bold = own ? [...node.querySelectorAll('strong')].map((x) => x.textContent).join('\n') : '';
+    const taught = bold ? NS_WORDS.all(game).filter((e) => e.l === own && [e.w, ...(e.a || [])].some((x) => bold.includes(x))).map((e) => e.w) : [];
+    NS_WORDS.dress(node, game, [...taught, ...(step ? NS_WORDS.answers(game, step) : [])]);
+  };
+
   function makeCoach(ctx, { label = 'コーチ', onUndo = null, onShowBetter = null, onReplay = null, goals = [] } = {}) {
     const wrap = el('div', 'coachwrap');
     const bar = el('div', 'coachbar');
@@ -11445,6 +11458,7 @@ const NS_PLAY = (() => {
       bub.dataset.mood = mood;
       face.innerHTML = faceSVG(mood);
       btext.textContent = t.text;
+      dress(btext, ctx.lesson.game);
       bub.classList.remove('is-new');
       if (animate) { void bub.offsetWidth; bub.classList.add('is-new'); }
     }
@@ -11471,6 +11485,7 @@ const NS_PLAY = (() => {
       }).join('');
 
       box.innerHTML = html;
+      dress(box, ctx.lesson.game);
 
       // 悪い手を指摘したときだけ、その場でやり直せるようにする
       const acts = el('div', 'coach__acts');
@@ -15998,7 +16013,7 @@ const NS_PLAY = (() => {
     }
   }
 
-  return { CHESS_SETUPS, GO_SETUPS, SHOGI_SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
+  return { dress, CHESS_SETUPS, GO_SETUPS, SHOGI_SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
     mjLog: { readMahjongLog, reviewMahjongGame, tenhouUrlInfo }, coachFace: faceSVG, recordText };
 })();
 
@@ -17079,7 +17094,7 @@ const NS_LESSON = (() => {
   const C = NS_CHESS;
   const S = NS_SHOGI;
   const M = NS_MAHJONG;
-  const { playChess, playShogi, playGo, soloMahjong } = NS_PLAY;
+  const { dress, playChess, playShogi, playGo, soloMahjong } = NS_PLAY;
   const { playFour } = NS_PLAY4;
   const { store } = NS_STORE;
   const { sfx } = NS_AUDIO;
@@ -17248,11 +17263,12 @@ const NS_LESSON = (() => {
         alive,
         isSolved: () => self.solvedThisStep,
         title(t) { if (!alive()) return; self.titleEl.textContent = t; self.titleEl.style.display = ''; },
-        prompt(html) { if (!alive()) return; self.promptEl.innerHTML = keepSq(self.lesson.game, html); self.promptEl.style.display = ''; },
+        prompt(html) { if (!alive()) return; self.promptEl.innerHTML = keepSq(self.lesson.game, html); self.promptEl.style.display = ''; dress(self.promptEl, self.lesson.game, { step: self.step }); },
         say(html, kind) {
           if (!alive()) return;
           self.feedbackEl.innerHTML =
             `<div class="feedback" ${kind ? `data-s="${kind}"` : ''}>${keepSq(self.lesson.game, html)}</div>`;
+          dress(self.feedbackEl, self.lesson.game);
           if (kind === 'ng') sfx.wrong();
         },
         clear() { if (!alive()) return; self.feedbackEl.innerHTML = ''; },
@@ -17357,15 +17373,10 @@ const NS_LESSON = (() => {
   STEPS.teach = (ctx) => {
     const s = ctx.step;
     if (s.title) ctx.title(s.title);
-    ctx.mount.appendChild(el('div', null, keepSq(ctx.lesson.game, s.body)));
-    if (s.board) mountStaticBoard(ctx, s.board);
-    if (s.go) mountGoStatic(ctx, s.go);
-    if (s.tiles) {
-      const d = el('div');
-      ctx.mount.appendChild(d);
-      renderTiles(d, s.tiles, { disabled: true, states: s.tileStates });
-    }
-    if (s.groups) ctx.mount.appendChild(el('div', 'yk__big', ykShape({ sets: s.groups, pair: null })));
+    const text = el('div', null, keepSq(ctx.lesson.game, s.body));
+    dress(text, ctx.lesson.game, { own: ctx.lesson.id });
+    ctx.mount.appendChild(text);
+    showFigure(ctx.mount, ctx.lesson.game, s);
     ctx.actions([{ label: s.next || 'わかった', variant: 'tone', onClick: () => ctx.advance() }]);
   };
 
@@ -21811,6 +21822,15 @@ const NS_LESSON = (() => {
     return { board, opts: null, shape };
   }
 
+  /** 説明カードの図（盤・碁盤・牌）を描く。用語集でも、同じ図を使う */
+  function showFigure(host, game, { board, go, tiles, tileStates, groups }) {
+    const add = (cls) => { const d = el('div', cls); host.appendChild(d); return d; }, ctx = { lesson: { game }, boardHost: add };
+    if (board) mountStaticBoard(ctx, board);
+    if (go) mountGoStatic(ctx, go);
+    if (tiles) renderTiles(add(), tiles, { disabled: true, states: tileStates });
+    if (groups) add('yk__big').innerHTML = ykShape({ sets: groups, pair: null });
+  }
+
   function mountStaticBoard(ctx, spec) {
     const host = ctx.boardHost();
     const game = ctx.lesson.game;
@@ -21823,5 +21843,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
 })();

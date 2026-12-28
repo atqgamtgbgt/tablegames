@@ -606,6 +606,97 @@ test('Shogi mate in one: a check that is not mate is answered on the board, and 
   await expect(piece('31')).toHaveCount(1);
 });
 
+test('Dotted words open a short meaning, the back button only closes it, and the glossary finds words in hiragana', async ({ page }) => {
+  const card = page.locator('.wordcard'), word = (t) => page.locator('.stage .word', { hasText: t }).first(), shut = () => card.getByRole('button', { name: '閉じる', exact: true }).click(), head = card.locator('h2');
+  // レッスンの中：押すと意味と図が出る。端末の「戻る」では、レッスンから出ずに、説明だけが閉じる
+  await open(page, 'chess/chess.waza-pin2');
+  await word('ピン').click();
+  await expect(head).toHaveText('ピン');
+  await expect(card).toContainText('動けなくなった形');
+  await expect(card).toContainText('レッスン「ピン：動けない駒を作る」で習います');
+  await expect(card.locator('svg.board')).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(1);   // レッスンの途中では、ほかのレッスンへ飛ばない
+  await page.goBack();
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-pin2$/);
+  // キーボードでも開けて、Escで閉じると、もとの言葉に戻る
+  await word('ピン').focus();
+  await page.keyboard.press('Enter');
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(word('ピン')).toBeFocused();
+  // まわりの暗い所を押しても閉じる。レッスンは、そのまま続けられる
+  await page.waitForTimeout(450);
+  await word('ピン').click();
+  await page.mouse.click(10, 10);
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .prompt')).toBeVisible();
+  // 問題文と、答えたあとの文でも押せる。ボタンやリンクの中には、つけない
+  await open(page, 'chess/chess.kachi-stale');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .prompt .word')).toHaveText('ステイルメイト');
+  await page.locator('.stage .board rect[data-sq="g4"]').last().click();
+  await expect(page.locator('.stage .feedback .word')).toHaveText('ステイルメイト');
+  expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button>ピン</button><a href="#">ピン</a><p>ピンと<b>ピン</b></p>'; NS_WORDS.dress(d, 'chess'); return [...d.querySelectorAll('.word')].map((x) => x.parentElement.tagName).join(); })).toBe('P');
+
+  // 説明の中の言葉も押せて、「もどる」で前の言葉へ
+  await open(page, 'mahjong/mahjong.mamori-kimeru');
+  await word('リーチ').click();
+  await card.locator('.word', { hasText: 'テンパイ' }).click();
+  await expect(head).toHaveText('テンパイ');
+  await expect(card.locator('.tile')).toHaveCount(13);
+  await card.getByRole('button', { name: '← もどる' }).click();
+  await expect(head).toHaveText('リーチ');
+  await shut();
+  await expect(card).toHaveCount(0);
+
+  // 対局のコーチのひとことでも押せる
+  await open(page, 'go/go.nine');
+  while (await page.getByRole('button', { name: 'わかった' }).count()) await page.getByRole('button', { name: 'わかった' }).click();
+  await page.locator('.cbub__text .word', { hasText: '呼吸点' }).click();
+  await expect(head).toHaveText('呼吸点こきゅうてん');
+  await shut();
+
+  // 設定でオフにすると、点線が消えて、押せなくなる
+  await page.locator('#settingsBtn').click();
+  await page.locator('.sheet label', { hasText: '言葉に点線をつける' }).locator('input').uncheck();
+  await page.locator('.sheet').getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(page.locator('.stage .word').first()).toHaveCSS('pointer-events', 'none');
+  await open(page, 'chess/chess.waza-pin2');
+  await expect(page.locator('.stage .word')).toHaveCount(0);
+  await page.evaluate(() => NS_SETTINGS.settings.set('words', true));
+
+  // 用語集：ひらがなで引いて、習うレッスンへ進み、「戻る」で用語集に帰る
+  await open(page, 'chess');
+  await page.locator('.wordslink').click();
+  await expect(page.locator('h1')).toHaveText('チェスの用語集');
+  await expect(page.locator('.wrow:visible')).toHaveCount(await page.evaluate(() => NS_WORDS.LIST.chess[0].words.length));   // はじめは、1つ目のまとまりだけ開いている
+  await page.getByLabel('言葉をさがす').fill('ぴん');
+  await expect(page.locator('.wrow:visible')).toHaveCount(1);
+  await page.locator('.wrow:visible').click();
+  await expect(head).toHaveText('ピン');
+  await card.getByRole('button', { name: /習うレッスン/ }).click();
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-pin$/);
+  await expect(page.locator('.stage')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/chess\/_words$/);
+  await page.getByLabel('言葉をさがす').fill('ぬるぽ');
+  await expect(page.locator('.wnote')).toContainText('見つかりませんでした');
+  // ほかの3つのゲームも、全部の言葉がならび、図が画面からはみ出さない
+  for (const [id, name] of [['shogi', '将棋'], ['go', '囲碁'], ['mahjong', '麻雀']]) {
+    await page.locator('.wothers a', { hasText: name }).click();
+    await expect(page.locator('h1')).toHaveText(`${name}の用語集`);
+    await expect(page.locator('.wrow')).toHaveCount(await page.evaluate((g) => NS_WORDS.all(g).length, id));
+    await page.locator('.wrow').first().click();
+    await expect(card).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await shut();
+    await expect(card).toHaveCount(0);
+  }
+});
+
 test('A skipped problem keeps its finish button, and a board piece can replace the one picked in hand', async ({ page }) => {
   // チェス「キングとポーンで勝ちきる」が「今日の1問」に出たとき：とばしたあとに駒を動かしても、終わりのボタンが残る
   await open(page, 'chess');

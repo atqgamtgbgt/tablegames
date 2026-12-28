@@ -885,3 +885,60 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .mr__opts .choice small { color: var(--sumi-soft); font-size: .76rem; text-align: right; }
 .mr__tab td:first-child, .mr__tab th:first-child { text-align: left; white-space: normal; }
 .mr__tab .mr__good { font-weight: 700; background: color-mix(in srgb, var(--tone) 14%, transparent); }
+/* ── 言葉の説明（用語集） ───────────────────────────────── */
+/* 文の中の、押せる言葉。行の途中で折り返せるように、ボタンではなく文字のまま点線をつける。上下に広げて、指で押しやすくする */
+.word {
+  text-decoration-line: underline; text-decoration-style: dotted; text-decoration-thickness: 2px; text-underline-offset: .26em;
+  text-decoration-color: color-mix(in srgb, var(--tone) 75%, var(--sumi)); cursor: pointer; border-radius: 2px;
+  padding: .3em 0; margin: -.3em 0; -webkit-tap-highlight-color: color-mix(in srgb, var(--tone) 28%, transparent);
+}
+@media (hover: hover) { .word:hover { background: color-mix(in srgb, var(--tone) 16%, transparent); } }
+html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-events: none; }
+/* 説明は、スマホでは画面の下から出す（親指で閉じやすく、上の盤も少し見える） */
+.sheet--word { padding: 0; place-items: end center; }
+.wordcard {
+  background: var(--paper); color: var(--sumi); border: 0; border-top: 4px solid var(--tone); border-radius: var(--r-md) var(--r-md) 0 0;
+  padding: 1.1rem 1.2rem calc(1.1rem + env(safe-area-inset-bottom)); animation: fadeUp .16s ease-out;
+}
+.wordcard:focus { outline: none; }
+.wordcard h2 { font-size: 1.35rem; }
+.wordcard h2 small { margin-left: .7rem; font: 400 .8rem var(--gothic); color: var(--sumi-soft); }
+.wordcard .wordcard__m { margin: .4rem 0 .8rem; color: var(--sumi); font-size: 1rem; line-height: 1.8; }
+.wordcard__fig { padding: .2rem 0; }
+.wordcard__fig .board { width: min(100%, 14.5rem, 33dvh) !important; display: block; margin: 0 auto; }
+.wordcard__fig .note { margin: .4rem 0 0; text-align: center; color: var(--sumi-soft); }
+.wordcard__fig .yk__shape { margin: .2rem 0; }
+.wordcard__row { display: grid; justify-items: center; gap: .15rem; margin: .35rem 0; }
+.wordcard__row > span { font-size: .8rem; color: var(--sumi-soft); }
+.wordcard__sets { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem .55rem; }
+.wordcard__fig .tile { width: 1.62rem; height: 2.18rem; }
+.wordcard .wordcard__c { margin: .5rem 0 0; font-size: .9rem; line-height: 1.7; color: var(--sumi); }
+.wordcard .wordcard__l { margin: .7rem 0 0; font-size: .82rem; color: var(--sumi-soft); }
+.sheet .wordcard .btn { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.sheet .wordcard .btn--ghost { background: transparent; color: var(--sumi); border-color: color-mix(in srgb, var(--sumi) 35%, transparent); }
+.wordcard__go { flex: 1 1 100%; text-align: left; line-height: 1.5; word-break: auto-phrase; }
+.wordcard__go small { display: block; font-size: .75rem; color: var(--sumi-soft); }
+@media (min-width: 40rem) { .sheet--word { padding: 1rem; place-items: center; } .wordcard { border-radius: var(--r-md); } }
+/* 用語集のページ */
+.wordslink { margin: .2rem 0 1rem; }
+.wsearch {
+  width: 100%; padding: .75rem .9rem; font: inherit; font-size: max(16px, 1rem);
+  color: var(--chalk); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+.wsearch::placeholder { color: var(--chalk-dim); }
+.wnote { margin: .6rem 0 0; color: var(--chalk-dim); font-size: .88rem; }
+.wnote:empty { display: none; }
+.wgroup { margin-top: .7rem; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+.wgroup summary { padding: .7rem 0; cursor: pointer; font-family: var(--mincho); font-weight: 700; font-size: 1.05rem; }
+.wgroup summary::marker { color: var(--tone); }
+.wgroup summary small { margin-left: .7rem; font: 400 .8rem var(--gothic); color: var(--chalk-dim); }
+.wrow {
+  width: 100%; padding: .7rem 1rem; text-align: left; cursor: pointer;
+  background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+@media (hover: hover) { .wrow:hover { background: var(--ink-3); } }
+.wrow b { font-family: var(--mincho); font-size: 1.05rem; }
+.wrow small { margin-left: .6rem; color: var(--chalk-dim); font-size: .78rem; }
+.wrow span { display: block; margin-top: .1rem; color: var(--chalk-dim); font-size: .88rem; line-height: 1.6; }
+.wothers { margin-top: 1.4rem; color: var(--chalk-dim); font-size: .9rem; }
+.wothers a { display: inline-block; padding: .5rem .9rem .5rem 0; color: var(--tone); }

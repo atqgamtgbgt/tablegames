@@ -92,7 +92,7 @@ const NS_APP = (async () => {
   }
 
   /** パネルをダイアログとして扱う：Escで閉じる・開いたらフォーカスを移す・閉じたら元へ戻す */
-  function wireSheet(sheet, card) {
+  function wireSheet(sheet, card, close = () => sheet.remove()) {
     const opener = document.activeElement;
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
@@ -101,7 +101,7 @@ const NS_APP = (async () => {
     card.tabIndex = -1;
     card.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') { sheet.remove(); return; }
+      if (e.key === 'Escape') { close(); return; }
       if (e.key !== 'Tab') return;
       // フォーカスをパネルの中にとどめる（背後の画面へ抜けないように）
       const items = [...card.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
@@ -116,6 +116,136 @@ const NS_APP = (async () => {
     new MutationObserver((_, obs) => {
       if (!sheet.isConnected) { document.removeEventListener('keydown', onKey); obs.disconnect(); opener?.focus?.(); }
     }).observe(document.body, { childList: true });
+  }
+
+  // ── 言葉の説明（words.js） ───────────────────────────────
+  /** 言葉の図を描く。'レッスンID#番号' なら、そのレッスンの説明カードと同じ図。図がなければ false */
+  function wordFigure(host, game, e) {
+    const [id, n] = typeof e.f === 'string' ? e.f.split('#') : [];
+    const f = id ? flat(GAMES[game]).find((l) => l.id === id)?.steps[n] : e.f;
+    if (!f) return false;
+    // 牌の列：「持っている牌」「待ち」のように、名前をつけて並べる
+    for (const [label, sets] of f.rows || []) {
+      const row = el('div', 'wordcard__row', label ? `<span>${label}</span>` : ''), line = el('div', 'wordcard__sets');
+      for (const tiles of sets) { const box = el('div'); line.appendChild(box); NS_TILES.renderTiles(box, tiles, { disabled: true, tight: true }); }
+      row.appendChild(line);
+      host.appendChild(row);
+    }
+    NS_LESSON.showFigure(host, game, f);
+    if (f.hand) host.appendChild(el('p', 'note', `持ち駒：${Object.keys(f.hand).map((k) => NS_SHOGI.PIECE_JA[k]).join('・')}`));
+    return true;
+  }
+  /**
+   * 言葉の短い説明を、下から出す。説明の中の言葉も押せて、「もどる」でもとの言葉へ戻れる。
+   * 端末の「戻る」では、レッスンから出ずに、説明だけを閉じる。link ＝ くわしく習うレッスンへのボタンを出す（レッスンの途中では出さない）
+   */
+  let wordOpen = false;
+  function openWord(game, w, { link = false } = {}) {
+    if (wordOpen || !NS_WORDS.get(game, w)) return;
+    wordOpen = true;
+    const sheet = el('div', 'sheet sheet--word'), card = el('div', 'sheet__card wordcard'), trail = [];
+    card.style.setProperty('--tone', `var(--${game})`);
+    const head = el('h2'), body = el('div'), row = el('div', 'sheet__row');
+    card.append(head, body, row);
+    sheet.appendChild(card);
+    const show = (e) => {
+      head.innerHTML = `${e.w}${e.r ? `<small>${e.r}</small>` : ''}`;
+      body.innerHTML = '';
+      const m = el('p', 'wordcard__m', e.m), fig = el('div', 'wordcard__fig');
+      NS_WORDS.dress(m, game, [e.w]);
+      body.appendChild(m);
+      fig.inert = true;   // 図は見るだけ
+      if (wordFigure(fig, game, e)) {
+        body.appendChild(fig);
+        if (e.c) { const c = el('p', 'wordcard__c', e.c); NS_WORDS.dress(c, game, [e.w]); body.appendChild(c); }
+      }
+      const l = e.l && flat(GAMES[game]).find((x) => x.id === e.l);
+      if (l && !link && location.hash.split('/')[2] !== l.id) body.appendChild(el('p', 'wordcard__l', `レッスン「${l.title}」で習います。`));
+      row.innerHTML = '';
+      const button = (label, cls, fn) => { const b = el('button', `btn${cls}`, label); b.addEventListener('click', fn); row.appendChild(b); return b; };
+      button('閉じる', '', () => close());
+      if (trail.length) button('← もどる', ' btn--ghost', () => { show(trail.pop()); card.focus(); });
+      // 用語集から開いたときは、レッスンへ進める（説明のぶんの「戻る」を、レッスンに置きかえる）
+      if (l && link) button(`<small>習うレッスン</small>${l.title}`, ' btn--ghost wordcard__go', () => { close(true); location.replace(`#/${game}/${l.id}`); });
+      card.scrollTop = 0;
+    };
+    const go = (t) => { const e = NS_WORDS.get(game, t.dataset.w); if (!e) return; trail.push(NS_WORDS.get(game, w)); w = e.w; show(e); card.focus(); };
+    card.addEventListener('click', (ev) => { const t = ev.target.closest('.word'); if (t) go(t); });
+    card.addEventListener('keydown', (ev) => { const t = ev.target.closest('.word'); if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); go(t); } });
+
+    let pushed = false;
+    const onBack = () => close(true);
+    function close(gone = false) {
+      if (!sheet.isConnected) return;
+      window.removeEventListener('popstate', onBack);
+      sheet.remove();
+      if (gone || !pushed || !history.state?.word) return void (wordOpen = false);
+      // 「戻る」のために足した記録を、取りのぞく。終わるまで、つぎの説明は開かない
+      const ready = () => { clearTimeout(timer); window.removeEventListener('popstate', ready); wordOpen = false; }, timer = setTimeout(ready, 400);
+      window.addEventListener('popstate', ready);
+      history.back();
+    }
+    try { history.pushState({ word: true }, ''); pushed = true; } catch { /* 「戻る」で閉じられないだけ */ }
+    window.addEventListener('popstate', onBack);
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+    show(NS_WORDS.get(game, w));
+    document.body.appendChild(sheet);
+    wireSheet(sheet, card, close);
+  }
+  // 点線のついた言葉を押したとき（レッスン・対局のコーチ・用語集のどこでも）
+  {
+    const tap = (t) => openWord(t.dataset.game, t.dataset.w, { link: !t.closest('.stage') });
+    const wordAt = (e) => { const t = e.target.closest?.('.word'); return t?.isConnected && !t.closest('.sheet--word') ? t : null; };
+    document.addEventListener('click', (e) => { const t = wordAt(e); if (t) tap(t); });
+    document.addEventListener('keydown', (e) => { const t = (e.key === 'Enter' || e.key === ' ') && wordAt(e); if (t) { e.preventDefault(); tap(t); } });
+  }
+
+  /** 用語集のページ：言葉を、まとまりごとに並べる。さがす欄で、ひらがなでも引ける */
+  function viewWords(gameId) {
+    const g = GAMES[gameId], root = el('div', 'shell'), total = NS_WORDS.all(g.id).length;
+    root.style.setProperty('--tone', `var(--${g.id})`);
+    root.appendChild(el('div', 'crumb', `<a href="#/${g.id}">${g.name}</a> ／ 用語集`));
+    root.appendChild(el('div', 'hero', `<h1>${g.name}の用語集</h1><p>${total}の言葉を、短い説明で引けます。レッスンの中でも、点線のついた言葉を押すと、同じ説明が出ます。</p>`));
+    const find = el('input', 'wsearch');
+    find.type = 'search';
+    find.placeholder = 'さがす（ひらがなでもOK）';
+    find.setAttribute('aria-label', '言葉をさがす');
+    find.autocomplete = 'off';
+    const note = el('p', 'note wnote');
+    note.setAttribute('role', 'status');
+    root.append(find, note);
+    const parts = NS_WORDS.LIST[g.id].map(({ title, words }, k) => {
+      const box = el('details', 'wgroup'), list = el('div', 'llist');
+      box.open = k === 0;
+      const count = el('small');
+      const head = el('summary', '', title);
+      head.appendChild(count);
+      box.append(head, list);
+      const rows = words.map((e) => {
+        const b = el('button', 'wrow', `<b>${e.w}</b>${e.r ? `<small>${e.r}</small>` : ''}<span>${e.m.split('。')[0]}。</span>`);
+        b.addEventListener('click', () => openWord(g.id, e.w, { link: true }));
+        list.appendChild(b);
+        return [e, b];
+      });
+      root.appendChild(box);
+      return { box, rows, count, first: k === 0 };
+    });
+    const narrow = () => {
+      const q = find.value.trim(), hit = new Set(NS_WORDS.search(g.id, q));
+      for (const { box, rows, count, first } of parts) {
+        for (const [e, b] of rows) b.hidden = !hit.has(e);
+        const n = rows.filter(([e]) => hit.has(e)).length;
+        count.textContent = `${n}語`;
+        box.hidden = !n;
+        box.open = q ? n > 0 : first;
+      }
+      note.textContent = !q ? '' : hit.size ? `${hit.size}語 見つかりました。` : '見つかりませんでした。ほかの言い方でも、さがしてみてください。';
+    };
+    find.addEventListener('input', narrow);
+    narrow();
+    const others = Object.values(GAMES).filter((x) => x !== g).map((x) => `<a href="#/${x.id}/_words" style="--tone:var(--${x.id})">${x.name}</a>`).join('');
+    root.appendChild(el('p', 'wothers', `ほかの用語集：${others}`));
+    return root;
   }
 
   // ── 盤の模様（カードの背景） ───────────────────────────────
@@ -757,6 +887,12 @@ const NS_APP = (async () => {
       go.addEventListener('click', () => (location.hash = `#/${g.id}/${nextLesson.id}`));
       root.appendChild(go);
     }
+    // 用語集：わからない言葉を、いつでも引けるように、上のほうに置く
+    const words = el('button', 'lrow wordslink', `<span class="lrow__no">あ</span>
+      <span><span class="lrow__t">用語集</span><br><span class="lrow__d">わからない言葉を調べる</span></span>
+      <span class="lrow__s">${NS_WORDS.all(g.id).length}語</span>`);
+    words.addEventListener('click', () => (location.hash = `#/${g.id}/_words`));
+    root.appendChild(words);
     root.appendChild(trainingPanel(g));
     // 始めたばかりの人（修了したレッスンが3つ未満）には、練習メニューより先にレッスンの一覧を見せる
     const beginner = lessons.filter((l) => store.isDone(l.id)).length < 3;
@@ -975,6 +1111,7 @@ const NS_APP = (async () => {
 
   function viewLesson(gameId, lessonId, mode = '') {
     if (lessonId === '_import' && GAMES[gameId]) return viewImport(gameId);
+    if (lessonId === '_words' && GAMES[gameId]) return viewWords(gameId);
     const g = GAMES[gameId];
     const lessons = flat(g);
     const synthetic = ['_daily', '_test', '_tactics', '_exam', '_mine', '_endgame', '_score', '_tsumego', '_review'].includes(lessonId);
@@ -1189,6 +1326,8 @@ const NS_APP = (async () => {
     group('見やすさ');
     row('印に形もつける', '良いマスに〇、危ないマスに×を重ねます。色だけに頼らない表示です',
       settings.get('shapes') !== false, (v) => settings.set('shapes', v));
+    row('言葉に点線をつける', '点線のついた言葉を押すと、短い説明が出ます。オンにすると、つぎの問題からつきます',
+      settings.get('words') !== false, (v) => settings.set('words', v));
     const ts = el('label', 'toggle toggle--row');
     ts.innerHTML = `<span><b>文字の大きさ</b><small>画面全体の大きさが変わります</small></span>`;
     const tsel = el('select', 'detail');
@@ -1312,6 +1451,24 @@ const NS_APP = (async () => {
       });
     }
     section('すべてのレッスンが一覧から開ける（IDが重ならない）', !idFails.length, ids, idFails);
+
+    // 言葉の説明（用語集）：図が描けて、習うレッスンがあるか。レッスンの文の中で、言葉が見つかるか
+    const wdFails = [];
+    let wds = 0;
+    for (const g of Object.values(GAMES)) {
+      const lessons = flat(g), prompts = lessons.flatMap((l) => l.steps).map((x) => x.prompt).filter((x) => typeof x === 'string').join('\n');
+      for (const e of NS_WORDS.all(g.id)) {
+        wds++;
+        try {
+          const host = el('div');
+          if (e.f && !(wordFigure(host, g.id, e) && host.querySelector('svg, .tile'))) wdFails.push(`${g.name}「${e.w}」の図が出ない`);
+        } catch (err) { wdFails.push(`${g.name}「${e.w}」の図：${err.message || err}`); }
+        if (e.l && !lessons.some((l) => l.id === e.l)) wdFails.push(`${g.name}「${e.w}」を習うレッスンがない`);
+        if (wds % 40 === 0) await breathe();
+      }
+      if (NS_WORDS.find(g.id, prompts).length < 10) wdFails.push(`${g.name}の問題文の中で、言葉が見つからない`);
+    }
+    section('言葉の説明と図が、全部そろっている', !wdFails.length, wds, wdFails);
 
     // 2. 詰みの検算（チェス・将棋）
     prog.textContent = '詰みの検算中…';
