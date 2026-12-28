@@ -7613,6 +7613,7 @@ const NS_BOARD = (() => {
       this.position = {};
       this.marks = {};
       this.host.classList.add('boardwrap');
+      this.host._board = this;   // 「おかしいかも」の文に、いまの盤を書くため
       this.svg = null;
       // キーボード操作：矢印キーでマスを動かし、Enter／スペースで決定する。読み上げ用の欄も持つ
       this.cursor = null;
@@ -7715,6 +7716,11 @@ const NS_BOARD = (() => {
       this.draw();
     }
     setMarks(marks) { this.marks = marks || {}; this.draw(); }
+    /** 盤を短い文字にする（FEN・SFEN の、駒の並びのところ。上の段から、数字は空きマスの数） */
+    text(pos = this.position) {
+      return Array.from({ length: this.h }, (_, r) => Array.from({ length: this.w }, (_, c) => pos[this.L.key(c, r)] || '1').join('')
+        .replace(/1+/g, (x) => x.length)).join('/');
+    }
     /** コーチの矢印を出す。arrows = [{ from, to, c: 'ng' | 'ok' | 'tone' }]（from がない＝打つ手は、行き先に波紋だけ） */
     flash(arrows) {
       this.arrows = (arrows || []).filter((a) => a && a.to && this.L.colRow(a.to)[0] >= 0 && (!a.from || this.L.colRow(a.from)[0] >= 0));
@@ -8009,6 +8015,7 @@ const NS_GOBOARD = (() => {
       this.cursor = null;
       this.focused = false;
       this.host.classList.add('boardwrap');
+      this.host._board = this;
       this.live = document.createElement('div');
       this.live.className = 'sr';
       this.live.setAttribute('aria-live', 'polite');
@@ -8104,6 +8111,8 @@ const NS_GOBOARD = (() => {
     }
     setMarks(marks) { this.marks = marks || {}; this.draw(); }
     setLabels(labels) { this.labels = labels || {}; this.draw(); }
+    /** 盤を短い文字にする（X＝黒・O＝白。上の段から、数字は空き点の数） */
+    text(s = this.s) { return Array.from({ length: this.n }, (_, y) => s.slice(y * this.n, (y + 1) * this.n).replace(/\.+/g, (x) => x.length)).join('/'); }
     /** コーチの目印：点に波紋を出す。points = [{ i, c: 'ng' | 'ok' | 'tone' }] */
     flash(points) { this.pings = (points || []).filter((q) => q && q.i >= 0 && q.i < this.n * this.n); this.draw(); }
     xy(i) {
@@ -8385,7 +8394,10 @@ const NS_TILES = (() => {
       : '<span class="note">ここに組を作ります</span>';
   }
 
-  return { tileFace, tileLabel, renderTiles, renderMelds };
+  /** 牌の並びを短い文字にする：m1 m2 m3 p5 → 「123m5p」（0 は赤の5） */
+  const tilesText = (tiles) => tiles.map((t, i) => t[1] + (tiles[i + 1]?.[0] === t[0] ? '' : t[0])).join('');
+
+  return { tileFace, tileLabel, tilesText, renderTiles, renderMelds };
 })();
 
 // ── js/core/firebase-config.js ──────────────────────────────
@@ -11895,6 +11907,8 @@ const NS_PLAY = (() => {
    * 相手の強さ。やさしい＝浅く読み、ときどき気まぐれな手／ふつう／つよい＝1手深く読む／とてもつよい＝取り合いを最後まで読み、駒の働きや玉の安全も見る／さいきょう＝それを時間いっぱい深く読む。
    * 選んだ強さは設定に保存して、次の対局でも使う。
    */
+  /** 「この対局、おかしいかも」の文に書く手順。start ＝ ふつうの始まりではないときの、はじめの盤 */
+  const traceText = (start, moves) => (moves.length ? `${start ? `${start} から ` : ''}${moves.join(' ')}` : '');
   /** 対局の途中保存。key ごとに1局。中身は開始局面と手順だけ（局面は手順を並べ直して戻す） */
   function gameSaver(key) {
     return {
@@ -12099,6 +12113,7 @@ const NS_PLAY = (() => {
       seen = new Map(); remember();
       history = []; recap = [];
       kifu = [{ pos: { ...position }, label: '開始', mark: {}, turn: 'w', castle: opts.castle || null, ep: null }];
+      ctx.trace?.(() => traceText(cfg.special ? '' : board.text(kifu[0].pos), kifu.slice(1).map((f) => f.mv.from + f.mv.to + (f.mv.promo || ''))));
       recapBox.innerHTML = ''; kifuBox.innerHTML = '';
       tally?.flush();   // 途中でやめた局も記録する
       tally = makeTally('chess');
@@ -12857,6 +12872,7 @@ const NS_PLAY = (() => {
       seen = new Map(); trail = []; remember();
       history = []; recap = [];
       kifu = [{ board: { ...state.board }, hands: S.cloneHands(state.hands), label: gameHc && gameHc !== '平手' ? `開始（${gameHc}）` : '開始', mark: {}, turn: state.turn }];
+      ctx.trace?.(() => traceText(board.text(kifu[0].board).replace(/^lnsgkgsnl\/1r5b1\/p{9}\/9\/9\/9\/P{9}\/1B5R1\/LNSGKGSNL$/, ''), kifu.slice(1).map((f) => (f.mv.drop ? `${f.mv.drop}*` : f.mv.from) + f.mv.to + (f.mv.promote ? '+' : ''))));
       recapBox.innerHTML = ''; kifuBox.innerHTML = '';
       tally?.flush();
       tally = makeTally('shogi');
@@ -13627,6 +13643,7 @@ const NS_PLAY = (() => {
       st = start();
       history = []; recap = []; moves = [];
       kifu = [{ pos: st.s, st: { ...st }, label: handicap ? `開始（置き石${handicap}子）` : '開始', mark: {}, turn: st.turn }];
+      ctx.trace?.(() => traceText(/[XO]/.test(kifu[0].pos) ? board.text(kifu[0].pos) : '', moves.map((m) => `${m.color === 'X' ? '黒' : '白'}${P(m.i)}`)));
       busy = false; finished = false; scoring = false; dead = new Set(); owner = null; resultSaved = false; lastMarks = {}; passOk = false;
       level.newGame();
       recapBox.innerHTML = ''; kifuBox.innerHTML = '';
@@ -16198,6 +16215,12 @@ const NS_PLAY4 = (() => {
     const navi = s.yakuNavi ? el('div', 'yknavi') : null;
     let aim = null;
     ctx.mount.append(table, handWrap, status, ...(navi ? [navi] : []), bar, coachBox, recapBox);
+    // 「この対局、おかしいかも」の文に入れる、いまの場（自分から見えるものだけ）
+    ctx.trace?.(() => {
+      const T = NS_TILES.tilesText, of = (a) => a.map((x) => (typeof x === 'string' ? x : x.t || x.tile)).filter(Boolean);
+      return [`${game.kyokuLabel()}`, `点数 ${game.scores.join('・')}`, `ドラ表示 ${T(game.doraInds || [])}`, `あなたの手 ${T(game.hands?.[ME] || [])}${game.turn === ME && game.drawn ? `＋${T([game.drawn])}` : ''}`,
+        ...SEATS.map(({ p }) => `${p === ME ? 'あなた' : game.seatJa(p)}${game.riichi?.[p] ? '（リーチ）' : ''} 捨て${T(of(game.discards?.[p] || []))}${(game.melds?.[p] || []).map((m) => ` 鳴き${T(m.tiles)}`).join('')}`)].join('／');
+    });
     const naviPlan = (k, tiles) => M.yakuPlan(tiles.map(M.norm), k, { melds: game.meldsFor(ME), seatWind: game.seatWind(ME), roundWind: game.roundWind() });
     /** 役を決めずに、いちばん近いあがりの形（3枚の組4つと頭か、2枚の組7つ）。リーチだけであがるときの近さ */
     const anyPlan = (tiles) => { const a = naviPlan('any', tiles), b = naviPlan('chiitoi', tiles); return b && b.need < a.need ? b : a; };
@@ -17173,20 +17196,38 @@ const NS_LESSON = (() => {
     return n >= 0 ? n : legacyStepKeys(lesson).indexOf(key);
   }
 
+  /** 「この◯◯、おかしいかも」の、◯◯ */
+  const KIND_OF = (st) => (st.type === 'teach' ? '説明' : ['play', 'play4', 'kpkplay', 'kachiplay'].includes(st.type) ? '対局' : '問題');
+  /** 押したものの名前（マス・牌・持ち駒・ボタン）。何も押していなければ '' */
+  function tapName(e, game) {
+    const t = e.target.closest?.('[data-sq], [data-t], button, a, select, summary');
+    if (!t || t.closest('.report, .word')) return '';
+    const sq = t.dataset.sq;
+    if (sq != null) { const n = t.closest('.boardwrap')?._board?.n; return n ? NS_GO.ptName(n, Number(sq)) : game === 'shogi' ? jpSq(sq) : sq; }
+    if (t.dataset.t) return NS_TILES.tileLabel(t.dataset.t);
+    if (t.matches('.hand__p')) return `持ち駒の${t.textContent.replace(/\d+$/, '')}`;
+    const s = (t.getAttribute('aria-label') || t.textContent || '').replace(/\s+/g, ' ').trim();
+    return s && `「${s.length > 18 ? `${s.slice(0, 17)}…` : s}」`;
+  }
+
   class LessonRunner {
     /**
      * opts.only に問題番号の配列を渡すと、その問題だけを解き直す「復習」になる。
      * 復習では修了の記録は付けず、一発で解けた問題の復習だけを消す。
+     * opts.look ＝ リンクから、その1問だけを開いて見る。レッスンの記録は何も付けない。
+     * opts.onReport(runner) ＝「この問題、おかしいかも」を押したとき。
      */
-    constructor(lesson, host, { onFinish, onExit, only = null, transient = false } = {}) {
+    constructor(lesson, host, { onFinish, onExit, only = null, transient = false, look = false, onReport = null } = {}) {
       this.lesson = lesson;
-      this.transient = transient;   // 実力テストなど：ミスも修了も記録しない
+      this.look = look;
+      this.onReport = onReport;
+      this.transient = transient || look;   // 実力テストなど：ミスも修了も記録しない
       this.host = host;
       this.onFinish = onFinish;
       this.onExit = onExit;
       this.order = only && only.length ? only.filter((n) => lesson.steps[n]) : lesson.steps.map((_, n) => n);
       if (!this.order.length) this.order = lesson.steps.map((_, n) => n);
-      this.review = !!(only && only.length);
+      this.review = !look && !!(only && only.length);
       this.pos = 0;
       this.correct = 0;
       this.missedThisStep = false;
@@ -17210,6 +17251,7 @@ const NS_LESSON = (() => {
       });
       stage.appendChild(bar);
       if (this.review) stage.appendChild(el('p', 'note', '復習：前に間違えた問題をもう一度解きます。'));
+      if (this.look) stage.appendChild(el('p', 'note look', `この1${{ 対局: '局', 説明: '枚' }[KIND_OF(this.step)] || '問'}だけを開いています。レッスンの記録はつきません。`));
 
       this.titleEl = el('h2');
       this.promptEl = el('p', 'prompt');
@@ -17228,6 +17270,16 @@ const NS_LESSON = (() => {
           this._solved('<b>とばしました</b>この問題は正解に数えません。');
         });
         stage.appendChild(skip);
+      }
+      this.log = [];   // 押した順（「おかしいかも」の文に入れる）
+      this.trace = null;
+      if (this.onReport) {
+        const watch = (e) => { const t = tapName(e, this.lesson.game); if (t) { this.log.push(t); if (this.log.length > 14) this.log.shift(); } };
+        stage.addEventListener('click', watch, true);
+        const flag = el('button', 'report', `この${KIND_OF(this.step)}、おかしいかも`);
+        flag.type = 'button';
+        flag.addEventListener('click', () => this.onReport(this));
+        stage.appendChild(flag);
       }
       this.host.appendChild(stage);
 
@@ -17277,7 +17329,7 @@ const NS_LESSON = (() => {
           // 解き終わったあとの操作はミスに数えない
           if (!self.missedThisStep && !self.solvedThisStep) {
             self.missedThisStep = true;
-            if (!['teach', 'play', 'play4', 'gfree'].includes(self.step.type)) store.recordAttempt(self.lesson.game, false);
+            if (!self.look && !['teach', 'play', 'play4', 'gfree'].includes(self.step.type)) store.recordAttempt(self.lesson.game, false);
             // 自分の悪手から作った問題：間違えたら翌日にもう一度出す
             if (self.step.mistakeId) store.markMistake(self.step.mistakeId, false);
             if (self.step.retryAsMistake && !self.step.mistakeId) {
@@ -17300,6 +17352,8 @@ const NS_LESSON = (() => {
           self._actions(keep ? [self._next(), ...list] : list);
         },
         boardHost() { const d = el('div'); self.mount.appendChild(d); return d; },
+        /** ここまでの手順を文字にする関数を渡しておく（「この対局、おかしいかも」の文に入れる） */
+        trace(fn) { if (alive()) self.trace = fn; },
         node: el,
       };
     }
@@ -17327,7 +17381,7 @@ const NS_LESSON = (() => {
       if (first && this.step.type !== 'teach') {
         if (!this.missedThisStep) {
           this.correct++;
-          if (!['play', 'play4', 'gfree'].includes(this.step.type)) store.recordAttempt(this.lesson.game, true);
+          if (!this.look && !['play', 'play4', 'gfree'].includes(this.step.type)) store.recordAttempt(this.lesson.game, true);
           if (this.step.mistakeId) store.markMistake(this.step.mistakeId, true);   // 一発で解けたら卒業
           // 一発で解けたら復習リストから外す。間違えたら残して、あとで解き直せるようにする
           if (!this.transient) {
@@ -17347,7 +17401,7 @@ const NS_LESSON = (() => {
     /** 先へ進むボタン */
     _next() {
       const last = this.pos === this.order.length - 1;
-      return { label: last ? (this.review ? '復習を終える' : 'レッスンを終える') : '次へ', variant: 'tone', onClick: () => this._advance() };
+      return { label: last ? (this.look ? '終える' : this.review ? '復習を終える' : 'レッスンを終える') : '次へ', variant: 'tone', onClick: () => this._advance() };
     }
 
     _finish() {

@@ -967,3 +967,15 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 .chapgoal svg { width: 1.5rem; height: 1.7em; color: var(--tone); }
 .chapgoal small { display: block; color: var(--chalk-dim); font-size: .84rem; }
 .chapgoal[data-s="done"] { color: var(--chalk-dim); }
+/* ── この問題、おかしいかも ───────────────────────── */
+.report { display: block; margin: 1.4rem 0 -.6rem auto; padding: .5rem .2rem; background: none; border: 0; color: var(--sumi-soft); font: inherit; font-size: .84rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.reportcard .wordcard__m { word-break: auto-phrase; }
+.report__why { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .8rem; }
+.report__b { padding: .45rem .8rem; background: none; border: 1px solid color-mix(in srgb, var(--sumi) 35%, transparent); border-radius: 999px; color: var(--sumi); font: inherit; font-size: .9rem; cursor: pointer; }
+.report__b[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+.report__memo, .report__text { display: block; box-sizing: border-box; width: 100%; padding: .55rem .7rem; background: #fffdf8; color: var(--sumi); border: 1px solid color-mix(in srgb, var(--sumi) 30%, transparent); border-radius: var(--r-sm); font: inherit; font-size: max(16px, 1rem); line-height: 1.6; resize: vertical; }
+.report__text { margin-top: .4rem; font-size: .84rem; word-break: break-all; }
+.report__more { margin-top: .3rem; }
+.report__more summary { padding: .45rem 0; color: var(--sumi-soft); font-size: .88rem; cursor: pointer; }
+.wordcard .report__note { min-height: 1.6em; margin: .6rem 0 0; color: var(--sumi); font-size: .92rem; }
+.wordcard .report__safe { margin: .4rem 0 0; color: var(--sumi-soft); font-size: .84rem; }

@@ -118,6 +118,35 @@ const NS_APP = (async () => {
     }).observe(document.body, { childList: true });
   }
 
+  /**
+   * 下から紙を出す（言葉の説明・「おかしいかも」）。端末の「戻る」では、画面を移らずに、紙だけを閉じる。
+   * 戻り値は、閉じる関数。close(true) は、このあとすぐ別の画面へ移るとき（「戻る」のための記録を、そのまま使う）
+   */
+  let paperOpen = false;
+  function openPaper(sheet, card) {
+    paperOpen = true;
+    let pushed = false;
+    const onBack = () => close(true);
+    function close(gone = false) {
+      if (!sheet.isConnected) return;
+      window.removeEventListener('popstate', onBack);
+      sheet.remove();
+      if (gone || !pushed || !history.state?.paper) return void (paperOpen = false);
+      // 「戻る」のために足した記録を、取りのぞく。終わるまで、つぎの紙は開かない
+      const ready = () => { clearTimeout(timer); window.removeEventListener('popstate', ready); paperOpen = false; }, timer = setTimeout(ready, 400);
+      window.addEventListener('popstate', ready);
+      history.back();
+    }
+    try { history.pushState({ paper: true }, ''); pushed = true; } catch { /* 「戻る」で閉じられないだけ */ }
+    window.addEventListener('popstate', onBack);
+    // まわりの暗い所を押すと閉じる。出した直後は、2回つづけて押した2回目なので、閉じない
+    const born = performance.now();
+    sheet.addEventListener('click', (e) => { if (e.target === sheet && performance.now() - born > 350) close(); });
+    document.body.appendChild(sheet);
+    wireSheet(sheet, card, close);
+    return close;
+  }
+
   // ── 言葉の説明（words.js） ───────────────────────────────
   /** 言葉の図を描く。'レッスンID#番号' なら、そのレッスンの説明カードと同じ図。図がなければ false */
   function wordFigure(host, game, e) {
@@ -137,12 +166,10 @@ const NS_APP = (async () => {
   }
   /**
    * 言葉の短い説明を、下から出す。説明の中の言葉も押せて、「もどる」でもとの言葉へ戻れる。
-   * 端末の「戻る」では、レッスンから出ずに、説明だけを閉じる。link ＝ くわしく習うレッスンへのボタンを出す（レッスンの途中では出さない）
+   * link ＝ くわしく習うレッスンへのボタンを出す（レッスンの途中では出さない）
    */
-  let wordOpen = false;
   function openWord(game, w, { link = false } = {}) {
-    if (wordOpen || !NS_WORDS.get(game, w)) return;
-    wordOpen = true;
+    if (paperOpen || !NS_WORDS.get(game, w)) return;
     const sheet = el('div', 'sheet sheet--word'), card = el('div', 'sheet__card wordcard'), trail = [];
     card.style.setProperty('--tone', `var(--${game})`);
     const head = el('h2'), body = el('div'), row = el('div', 'sheet__row');
@@ -173,24 +200,8 @@ const NS_APP = (async () => {
     card.addEventListener('click', (ev) => { const t = ev.target.closest('.word'); if (t) go(t); });
     card.addEventListener('keydown', (ev) => { const t = ev.target.closest('.word'); if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); go(t); } });
 
-    let pushed = false;
-    const onBack = () => close(true);
-    function close(gone = false) {
-      if (!sheet.isConnected) return;
-      window.removeEventListener('popstate', onBack);
-      sheet.remove();
-      if (gone || !pushed || !history.state?.word) return void (wordOpen = false);
-      // 「戻る」のために足した記録を、取りのぞく。終わるまで、つぎの説明は開かない
-      const ready = () => { clearTimeout(timer); window.removeEventListener('popstate', ready); wordOpen = false; }, timer = setTimeout(ready, 400);
-      window.addEventListener('popstate', ready);
-      history.back();
-    }
-    try { history.pushState({ word: true }, ''); pushed = true; } catch { /* 「戻る」で閉じられないだけ */ }
-    window.addEventListener('popstate', onBack);
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
     show(NS_WORDS.get(game, w));
-    document.body.appendChild(sheet);
-    wireSheet(sheet, card, close);
+    const close = openPaper(sheet, card);
   }
   // 点線のついた言葉を押したとき（レッスン・対局のコーチ・用語集のどこでも）
   {
@@ -198,6 +209,128 @@ const NS_APP = (async () => {
     const wordAt = (e) => { const t = e.target.closest?.('.word'); return t?.isConnected && !t.closest('.sheet--word') ? t : null; };
     document.addEventListener('click', (e) => { const t = wordAt(e); if (t) tap(t); });
     document.addEventListener('keydown', (e) => { const t = (e.key === 'Enter' || e.key === ' ') && wordAt(e); if (t) { e.preventDefault(); tap(t); } });
+  }
+
+  // ── この問題、おかしいかも ───────────────────────────────
+  //    どの問題かが分かる文を作って、コピーする。自動では、どこにも送らない
+  const REPO = 'https://github.com/atqgamtgbgt/tablegames';
+  const REPORT_WHY = { 問題: ['答えがちがう', '説明がわからない'], 説明: ['まちがっている', 'わからない'], 対局: ['コーチがおかしい', '相手がおかしい'] };
+  /**
+   * 画面に出ている問題の、もとのレッスンと番号。今日の1問・復習テスト・自分の悪手からなど、よそから出した問題は、中身をくらべて探す。
+   * その場で作った問題（詰碁ドリルなど）は、もとがないので null
+   */
+  function sourceOf(g, lesson, step) {
+    const home = flat(g).find((l) => l.id === lesson.id);
+    if (home) return { lesson: home, i: home.steps.indexOf(step) };
+    if (step.fromId) { const l = flat(g).find((x) => x.id === step.fromId), i = l ? stepIndexOf(l, step.fromKey) : -1; if (i >= 0) return { lesson: l, i }; }
+    const OUT = new Set(['prompt', 'fromLesson', 'fromId', 'fromKey', 'mistakeId', 'retryAsMistake']);
+    const body = (st) => JSON.stringify(st, (k, v) => (OUT.has(k) ? undefined : v)), want = body(step);
+    const same = problemPool(g).filter((p) => p.step.type === step.type && body(p.step) === want);
+    // 中身が同じ問題が2つあるときは、問題の文も同じほうを選ぶ
+    const hit = same.find((p) => standalone(p.step, '').prompt === step.prompt) || same[0];
+    return hit ? { lesson: hit.lesson, i: hit.i } : null;
+  }
+  const appVersion = () => /[?&]v=(\d+)/.exec(document.querySelector('script[src*="app.js"]')?.src || '')?.[1] || '？';
+  const deviceName = () => {
+    const ua = navigator.userAgent, pick = (list) => (list.find(([re]) => re.test(ua)) || [])[1];
+    const os = pick([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Mac OS X/, navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac'], [/Windows/, 'Windows'], [/Linux|CrOS/, 'パソコン']]) || '端末は不明';
+    const by = pick([[/Line\//, 'LINE'], [/EdgA?\/|EdgiOS/, 'Edge'], [/FxiOS|Firefox/, 'Firefox'], [/SamsungBrowser/, 'Samsung'], [/CriOS|Chrome/, 'Chrome'], [/Safari/, 'Safari']]) || '';
+    const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    return `${os}${by ? `の${by}` : ''}${home ? '（ホーム画面から）' : ''}`;
+  };
+  /** 問題・説明・対局のどれか（ボタンの「この◯◯、おかしいかも」から読む） */
+  const reportKind = (run) => /この(.+?)、/.exec(run.host.querySelector('.report')?.textContent || '')?.[1] || '問題';
+  /** 伝えるための文。run ＝ 動いているレッスン（LessonRunner） */
+  function reportText(run, { why = '', memo = '' } = {}) {
+    const { lesson, step } = run, g = GAMES[lesson.game], src = sourceOf(g, lesson, step), stage = run.host.querySelector('.stage');
+    const cut = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+    const seen = (q) => [...(stage?.querySelectorAll(q) || [])].filter((n) => n.offsetParent !== null), says = (q) => seen(q).map((n) => n.innerText).join(' ');
+    const home = src && src.lesson.id === lesson.id, out = [`【盤戯】この${reportKind(run)}、おかしいかも`], add = (k, v) => { if (v) out.push(`・${k}：${v}`); };
+    add('気になること', why);
+    add('ひとこと', memo.trim().replace(/\s*\n\s*/g, ' '));
+    if (src) {
+      add('場所', `${g.name}「${src.lesson.title}」の${src.i + 1}番目（全${src.lesson.steps.length}画面）${home ? '' : `・「${lesson.title}」で出た問題`}`);
+      add('番号', `${src.lesson.id} の ${src.i + 1}（${step.type}・${stepKeys(src.lesson)[src.i]}）`);
+    } else {
+      add('場所', `${g.name}「${lesson.title}」の${run.pos + 1}番目（${step.type}）`);
+      add('中身', cut(JSON.stringify(step, (k, v) => (['fromLesson', 'retryAsMistake', 'why', 'prompt'].includes(k) ? undefined : v)), 900));
+    }
+    add('問題の文', cut(`${run.titleEl.textContent} ${run.promptEl.textContent}`, 160));
+    const play = reportKind(run) === '対局';
+    add('画面の文', cut(says('.note:not(.look)'), 140));
+    add('アプリのことば', cut(says('.feedback, .cbub__text, .coach__line'), 260));
+    add('押した順', run.log.slice(-10).join(' → '));
+    for (const h of seen('.boardwrap')) if (h._board) add('盤', h._board.text());
+    for (const h of seen('.hand')) add(h.querySelector('.hand__label')?.textContent || '持ち駒', [...h.querySelectorAll('.hand__p')].map((b) => b.textContent.trim()).join('・') || 'なし');
+    const trace = run.trace?.();
+    if (play) add('相手など', seen('.ailevel').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
+    if (trace) add(g.id === 'mahjong' ? '場' : '手順', trace);
+    else for (const h of seen('.tiles').slice(0, 4)) add('牌', NS_TILES.tilesText([...h.querySelectorAll('[data-t]')].map((t) => t.dataset.t)));
+    add('アプリ', `版${appVersion()}・画面${innerWidth}×${innerHeight}・${deviceName()}`);
+    if (src) out.push(`開く：${location.origin}${location.pathname}#/${g.id}/${src.lesson.id}/${src.i + 1}`);
+    out.push(`コード：${REPO}`);
+    return out.join('\n');
+  }
+  /** 気になることを選んで、文をコピーする紙。対局や問題は、そのまま続けられる */
+  function openReport(run) {
+    if (paperOpen) return;
+    const sheet = el('div', 'sheet sheet--word'), card = el('div', 'sheet__card wordcard reportcard');
+    card.style.setProperty('--tone', `var(--${run.lesson.game})`);
+    const kind = reportKind(run);
+    card.append(el('h2', null, `この${kind}、おかしいかも`),
+      el('p', 'wordcard__m', `どの${kind}のことかが分かる文を、コピーできます。Claudeなど、伝えたい相手に、そのままはりつけてください。`));
+    let why = '';
+    const chips = el('div', 'report__why');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', '気になること');
+    const memo = el('textarea', 'report__memo');
+    memo.rows = 2;
+    memo.placeholder = 'くわしく書く（なくても大丈夫です）';
+    memo.setAttribute('aria-label', 'くわしく書く');
+    const more = el('details', 'report__more', '<summary>コピーされる文を見る</summary>'), view = el('textarea', 'report__text');
+    view.readOnly = true;
+    view.rows = 8;
+    view.setAttribute('aria-label', 'コピーされる文');
+    more.appendChild(view);
+    const text = () => reportText(run, { why, memo: memo.value }), fresh = () => { view.value = text(); note.textContent = ''; copy.textContent = 'コピー'; };
+    for (const w of [...REPORT_WHY[kind], '絵がおかしい', 'ボタンが動かない']) {
+      const b = el('button', 'report__b', w);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => { why = why === w ? '' : w; for (const x of chips.children) x.setAttribute('aria-pressed', String(x.textContent === why)); fresh(); });
+      chips.appendChild(b);
+    }
+    memo.addEventListener('input', fresh);
+    const row = el('div', 'sheet__row'), copy = el('button', 'btn', 'コピー'), note = el('p', 'report__note');
+    note.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      view.value = text();
+      try {
+        await navigator.clipboard.writeText(view.value);
+        copy.textContent = 'コピーしました ✓';
+        note.textContent = '伝えたい相手に、はりつけてください。';
+      } catch {
+        // コピーできない画面では、文を出して、選んでおく
+        more.open = true;
+        view.focus();
+        view.select();
+        note.textContent = '下の文を長押しして、コピーしてください。';
+      }
+    });
+    row.appendChild(copy);
+    if (navigator.share) {
+      const send = el('button', 'btn btn--ghost', '共有');
+      send.setAttribute('aria-label', '共有（ほかのアプリへ送る）');
+      send.addEventListener('click', async () => { try { await navigator.share({ text: text() }); } catch { /* 送るのをやめただけ */ } });
+      row.appendChild(send);
+    }
+    const shut = el('button', 'btn btn--ghost', '閉じる');
+    shut.addEventListener('click', () => close());
+    row.appendChild(shut);
+    card.append(chips, memo, row, note, more, el('p', 'report__safe', '自動では、どこにも送られません。'));
+    fresh();
+    sheet.appendChild(card);
+    const close = openPaper(sheet, card);
   }
 
   /** 用語集のページ：言葉を、まとまりごとに並べる。さがす欄で、ひらがなでも引ける */
@@ -1171,15 +1304,31 @@ const NS_APP = (async () => {
     const host = el('div');
     root.appendChild(host);
 
-    const only = mode === 'review'
+    // 「#/chess/レッスンのID/3」のように番号をつけると、3番目の画面だけを開く（「おかしいかも」の文に書くリンク）
+    const nth = !synthetic && /^\d+$/.test(mode) ? Number(mode) : 0, look = nth >= 1 && nth <= lesson.steps.length;
+    const only = look ? [nth - 1] : mode === 'review'
       ? [...new Set(store.pendingReviews(`${lesson.id}#`).map((r) => stepIndexOf(lesson, r.stepKey)))]
         .filter((n) => n >= 0 && lesson.steps[n].type !== 'teach').sort((a, b) => a - b)
       : null;
     new LessonRunner(lesson, host, {
       only,
+      look,
+      onReport: openReport,
       // 実力テストは記録しない（毎回ちがう問題なので）。今日の1問は連続日数に数える
       transient: ['_test', '_tactics', '_exam', '_mine', '_endgame', '_score', '_tsumego', '_review'].includes(lessonId),
       onFinish: ({ correct, total, review }) => {
+        if (look) {
+          const stage = el('div', 'stage', `<h2>${lesson.title}</h2><p>${lesson.steps.length}画面のうち、${nth}番目だけを開いていました。レッスンの記録はつけていません。</p>`), acts = el('div', 'actions');
+          stage.style.setProperty('--tone', `var(--${g.id})`);
+          for (const [label, cls, fn] of [['レッスンをはじめから', 'tone', () => (location.hash = `#/${g.id}/${lesson.id}`)], ['もう一度', 'ghost', render], ['一覧にもどる', 'ghost', () => (location.hash = `#/${g.id}`)]]) {
+            const b = el('button', `btn btn--${cls}`, label);
+            b.addEventListener('click', () => fn());
+            acts.appendChild(b);
+          }
+          stage.appendChild(acts);
+          host.replaceChildren(stage);
+          return;
+        }
         askPersist();   // 1つ終えたところで、進捗を消されにくくするようブラウザに頼む
         if (lessonId === '_exam') {
           store.recordLesson(`${g.id}._exam`, { correct, total });
@@ -1456,10 +1605,17 @@ const NS_APP = (async () => {
     const host = el('div');
     host.style.cssText = 'position:absolute;left:-9999px;top:0;width:360px';
     document.body.appendChild(host);
-    let steps = 0;
-    const stepFails = [];
+    let steps = 0, rps = 0;
+    const stepFails = [], rpFails = [];
     for (const g of Object.values(GAMES)) {
       for (const l of flat(g)) {
+        // よそ（実力テストなど）で出したときも、もとのレッスンが分かるか。はじめと終わりの問題で見る
+        const own = problemPool({ chapters: [{ lessons: [l] }] });
+        for (const p of new Set([own[0], own[own.length - 1]].filter(Boolean))) {
+          rps++;
+          const src = sourceOf(g, { id: `${g.id}._test` }, standalone(p.step, l.title)), alone = (st) => JSON.stringify(standalone(st, ''));   // 番号だけがちがう同じ問題は、どちらでもよい
+          if (!src || alone(src.lesson.steps[src.i]) !== alone(p.step)) rpFails.push(`${l.id} #${p.i}：ほかの所で出すと、もとのレッスンが${src ? `${src.lesson.id} #${src.i}になる` : '見つからない'}`);
+        }
         for (let i = 0; i < l.steps.length; i++) {
           const t = l.steps[i].type;
           if (t === 'play' || t === 'play4') continue;
@@ -1467,9 +1623,15 @@ const NS_APP = (async () => {
           const box = el('div');
           host.appendChild(box);
           try {
-            new LessonRunner(l, box, { only: [i], transient: true });
+            const run = new LessonRunner(l, box, { only: [i], transient: true, onReport: () => {} });
             if (!box.querySelector('.stage')) stepFails.push(`${l.id} #${i}（${t}）が表示されない`);
             else if (/undefined|NaN|\[object/.test(box.textContent)) stepFails.push(`${l.id} #${i}（${t}）の文章に undefined/NaN`);
+            // 「おかしいかも」の文に、レッスンの番号と、いまの盤が入るか
+            rps++;
+            const text = reportText(run);
+            if (!text.includes(`の${i + 1}番目`) || !text.includes(`・番号：${l.id} の ${i + 1}（`) || !text.includes(`#/${g.id}/${l.id}/${i + 1}\n`)) rpFails.push(`${l.id} #${i}：番号がちがう`);
+            else if (/undefined|NaN|\[object/.test(text)) rpFails.push(`${l.id} #${i}：文に undefined/NaN`);
+            else if (box.querySelector('[data-sq]') && !/・盤：[^\n]*[A-Za-z1-9]\//.test(text)) rpFails.push(`${l.id} #${i}：盤が入っていない`);
           } catch (e) { stepFails.push(`${l.id} #${i}（${t}）で例外：${e}`); }
           box.remove();
           if (steps % 40 === 0) { prog.textContent = `問題の表示を確認中… ${steps}問`; await breathe(); }
@@ -1478,6 +1640,7 @@ const NS_APP = (async () => {
     }
     host.remove();
     section('すべての問題が表示できる', !stepFails.length, steps, stepFails);
+    section('「おかしいかも」の文で、どの問題かが分かる', !rpFails.length, rps, rpFails);
 
     // 1-2. レッスンのIDが重なっていないか（重なると、一覧で押したのと別のレッスンが開く）
     const idFails = [];

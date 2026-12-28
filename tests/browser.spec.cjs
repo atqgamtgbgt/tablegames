@@ -628,7 +628,8 @@ test('Dotted words open a short meaning, the back button only closes it, and the
   await expect(word('ピン')).toBeFocused();
   // まわりの暗い所を押しても閉じる。レッスンは、そのまま続けられる
   await page.waitForTimeout(450);
-  await word('ピン').click();
+  await word('ピン').dblclick();   // 2回つづけて押しても、すぐに閉じたりしない
+  await page.waitForTimeout(400);
   await page.mouse.click(10, 10);
   await expect(card).toHaveCount(0);
   await page.getByRole('button', { name: 'わかった' }).click();
@@ -765,6 +766,108 @@ test('The lesson list opens only the current chapter, keeps what the reader open
   await expect(page.locator('.nextgoal')).toHaveCount(0);
   await at(six - five, five);
   await expect(openOnes.locator('h2')).toContainText('勝ちきる');
+});
+
+test('“This looks wrong” copies which problem it is, and its link opens only that problem without any record', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8765' });
+  const flag = page.locator('.report'), sheet = page.locator('.reportcard'), sq = (s) => page.locator(`.stage .board [data-sq="${s}"]`).last(), text = () => sheet.locator('.report__text').inputValue();
+  const state = () => page.evaluate(() => JSON.stringify(NS_STORE.store.state));
+  // 番号のついたリンクは、その1問だけを開く
+  await open(page, 'chess/chess.waza-knight/3');
+  const before = await state();
+  await expect(page.locator('.stage .look')).toContainText('この1問だけを開いています');
+  await expect(page.locator('.steps i')).toHaveCount(1);
+  await expect(page.locator('.stage .prompt')).toContainText('黒のポーンが e5 へ来ました');
+  // まちがえたあとに押すと、レッスンの番号・アプリのことば・押した順・いまの盤が入った文になる
+  await sq('f3').click();
+  await sq('d4').click();
+  await expect(page.locator('.stage .feedback')).toContainText('取られました');
+  await expect(flag).toHaveText('この問題、おかしいかも');
+  await flag.dblclick();
+  await expect(sheet).toHaveCount(1);
+  await expect(sheet).toContainText('自動では、どこにも送られません');
+  await sheet.getByRole('button', { name: '答えがちがう' }).click();
+  await sheet.getByLabel('くわしく書く').fill('ルークでも\n取れそう');
+  await sheet.getByRole('button', { name: 'コピー', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'コピーしました ✓' })).toBeVisible();
+  const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n'), at = (k) => lines.find((x) => x.startsWith(`・${k}：`))?.slice(k.length + 2);
+  expect(lines[0]).toBe('【盤戯】この問題、おかしいかも');
+  expect(at('気になること')).toBe('答えがちがう');
+  expect(at('ひとこと')).toBe('ルークでも 取れそう');
+  expect(at('場所')).toBe('チェス「ナイトの両取り」の3番目（全6画面）');
+  expect(at('番号')).toBe(`chess.waza-knight の 3（bestmove・${await page.evaluate(() => NS_LESSON.stepKeys(NS_DCHESS.chess.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'chess.waza-knight'))[2])}）`);
+  expect(at('アプリのことば')).toContain('ポーンに取られました');
+  expect(at('押した順')).toBe('f3 → d4');
+  expect(at('盤')).toBe('5rk1/3q1pp1/1p2p3/p2p3P/PP1p4/3bP1P1/2r2P2/RR2Q1K1');   // もとの盤ではなく、取られたあとの盤
+  expect(at('アプリ')).toMatch(/^版\d+・画面\d+×\d+/);
+  expect(lines).toContain('開く：http://127.0.0.1:8765/#/chess/chess.waza-knight/3');
+  // もう一度押すと、えらんだものが消える。端末の「戻る」では、紙だけが閉じて、問題はそのまま
+  await sheet.getByRole('button', { name: '答えがちがう' }).click();
+  expect(await text()).not.toContain('気になること');
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/chess\.waza-knight\/3$/);
+  await expect(page.locator('.stage .feedback')).toContainText('取られました');
+  // 最後まで解いても、レッスンの記録はつかない
+  for (const again of ['まちがえたあと', '一度で解いたとき']) {
+    await page.locator('.stage').getByRole('button', { name: 'もう一度' }).click();
+    await sq('f3').click();
+    await sq('e5').click();
+    await expect(page.locator('.stage .prompt')).toContainText('残った駒', { timeout: 15000 });
+    await sq('e5').click();
+    await sq('d3').click();
+    await page.getByRole('button', { name: '終える', exact: true }).click();
+    await expect(page.locator('.stage')).toContainText('6画面のうち、3番目だけを開いていました');
+    expect(await state(), again).toBe(before);
+  }
+  await page.getByRole('button', { name: 'レッスンをはじめから' }).click();
+  await expect(page.locator('.steps i')).toHaveCount(6);
+  // 説明カードでも、ない番号のリンクでも、こわれない
+  await expect(flag).toHaveText('この説明、おかしいかも');
+  await flag.click();
+  expect(await text()).toContain('「ナイトの両取り」の1番目（全6画面）');
+  await sheet.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await open(page, 'chess/chess.waza-knight/99');
+  await expect(page.locator('.steps i')).toHaveCount(6);
+  await expect(page.locator('.stage .look')).toHaveCount(0);
+
+  // 今日の1問では、もとのレッスンの番号とリンクになる
+  await finish(page, 'shogi', 30);
+  await open(page, 'shogi/_daily');
+  const prompt = await page.locator('.stage .prompt').innerText();
+  await flag.click();
+  expect(await text()).toContain('・「今日の1問（');
+  const link = /開く：\S+#\/(\S+)/.exec(await text())[1];
+  expect(link).toMatch(/^shogi\/shogi\.[a-z0-9-]+\/\d+$/);
+  await open(page, link);
+  await expect(page.locator('.stage .look')).toBeVisible();
+  const same = (t) => t.replace(/（\d+\/\d+）|\s/g, '');
+  expect(same(prompt)).toContain(same(await page.locator('.stage .prompt').innerText()).slice(-12));
+
+  // 対局：ここまでの手順が入る
+  await open(page, 'go/go.nine/2');
+  await expect(page.locator('.stage .look')).toContainText('この1局だけ');
+  await page.locator('.stage .board [data-sq="40"]').click();
+  await expect(page.locator('.kifu, .stage .cbub__text').first()).toBeVisible();
+  await expect(page.locator('.stage .gocaps')).toContainText('2手目', { timeout: 30000 });   // 白が打つまで待つ
+  await flag.click();
+  await sheet.getByRole('button', { name: 'コーチがおかしい' }).click();
+  expect(await text()).toMatch(/^【盤戯】この対局、おかしいかも\n・気になること：コーチがおかしい\n[\s\S]*・盤：[\s\S]*・相手など：相手の強さ じどう[\s\S]*・手順：黒5の五 白\dの./);
+  await sheet.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.waitForTimeout(450);
+
+  // コピーできない画面では、文を出して選んでおく。ほかのアプリへ送るボタンは、使える端末だけに出る
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); navigator.share = async (d) => { window.shared = d.text; }; });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await flag.click();
+  await sheet.getByRole('button', { name: 'コピー', exact: true }).click();
+  await expect(sheet.locator('.report__note')).toContainText('長押しして');
+  expect(await sheet.locator('.report__text').evaluate((t) => t.selectionEnd - t.selectionStart === t.value.length && t.value.length > 100)).toBeTruthy();
+  await sheet.getByRole('button', { name: '共有（ほかのアプリへ送る）' }).click();
+  expect(await page.evaluate(() => window.shared)).toBe(await text());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.reportcard').scrollWidth <= document.querySelector('.reportcard').clientWidth)).toBeTruthy();
 });
 
 test('A skipped problem keeps its finish button, and a board piece can replace the one picked in hand', async ({ page }) => {
