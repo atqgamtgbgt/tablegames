@@ -1422,6 +1422,21 @@ const NS_APP = (async () => {
           else if (ask === 'all') { if (!kinds.every((t) => ans.includes(t) === sc.sure(t))) mjFails.push(`${l.id} #${i}：100％安全な牌と答えが合わない`); }
           else if (ask === 'push') { if (!(st.odds[st.answer][2] > st.odds[st.answer === 'push' ? 'fold' : 'push'][2])) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`); }
         }
+        if (st.type === 'yk') {
+          // 役の問題：牌の枚数と、正解が1つに決まるか（役・翻・あと何枚かは、手の牌から計算する）
+          mj++;
+          const L = NS_LESSON, at = `${l.id} #${i}`, open = st.melds || [], sets = 4 - open.length, hand = M.sortTiles(st.hand), kinds = [...new Set(hand)];
+          const far = (tiles, k) => M.yakuPlan(tiles, k, { melds: open, seatWind: st.seat || 'z2', roundWind: st.round || 'z1' })?.need ?? 99;
+          const best = (list) => list.filter((x) => x === Math.min(...list)).length;   // いちばん近いものが、いくつあるか
+          if (hand.length !== sets * 3 + (st.ask === 'cut' ? 2 : 1) || M.toCounts([...hand, ...open.flat(), ...(st.win ? [st.win] : [])]).some((c) => c > 4)) mjFails.push(`${at}：牌の枚数が合わない`);
+          if (st.win && !M.waits(hand, sets).includes(st.win)) mjFails.push(`${at}：あがりの形ではない`);
+          else if (st.ask === 'agari') { if (M.waits(hand, sets).filter((t) => L.ykEval(st, t).list.includes(st.yaku)).length !== 1) mjFails.push(`${at}：正解が1つに決まらない`); }
+          else if (st.ask === 'cut') { if (best(kinds.map((t) => { const r = [...hand]; r.splice(r.indexOf(t), 1); return far(r, st.yaku); })) !== 1) mjFails.push(`${at}：正解が1つに決まらない`); }
+          else if (st.ask === 'plan') { if (best(st.opts.map((k) => far(hand, k))) !== 1) mjFails.push(`${at}：正解が1つに決まらない`); }
+          else if (st.ask === 'yaku') { if (!L.ykEval(st, st.win).list.every((k) => st.opts.includes(k))) mjFails.push(`${at}：ついている役が、選択肢にない`); }
+          else if (st.ask === 'han') { const r = L.ykRows(st, st.win), n = r.length ? r.reduce((a, x) => a + x[1], L.ykDora(st, st.win)) : 0; if (!st.opts.includes(n)) mjFails.push(`${at}：答えの${n}翻が、選択肢にない`); }
+          else if (st.ask === 'pinfu') { if (L.ykPinfu(st, st.win).length > 1) mjFails.push(`${at}：足りない条件が2つ以上ある`); }
+        }
         if (st.type === 'discard' && st.tiles) {
           mj++;
           if (st.tiles.length !== (st.sets || 4) * 3 + 2) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);

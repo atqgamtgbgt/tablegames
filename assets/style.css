@@ -401,6 +401,10 @@ button, a, .tile, .choice { touch-action: manipulation; }
 
 .mjmelds { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
 .mjmeld { display: flex; gap: 1px; }
+/* 左右の人の鳴いた牌は、卓のすみ（その人の右手がわ）に縦に積む。河の横に並べると、河と裏向きの牌が卓の外へ押し出される */
+.mjseat--left .mjmelds, .mjseat--right .mjmelds { position: absolute; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+.mjseat--left .mjmelds { left: 0; top: calc(100% + 3px); }
+.mjseat--right .mjmelds { right: 0; bottom: calc(100% + 3px); flex-direction: column-reverse; }
 
 /* 中央の卓面 */
 .mjcenter {
@@ -826,9 +830,9 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .mr__hand.has-pct .tiles { padding-bottom: 1.05rem; }
 /* 牌をタップして答える問題：スマホでは7枚ずつ2段にして、押しまちがいを減らす */
 @media (max-width: 639px) {
-  .mr__pick .tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 2.3rem)); justify-content: center; gap: .4rem .22rem; }
-  .mr__pick .tile { width: 100%; }
-  .mr__pick .tile--drawn { margin-left: .35rem; }
+  .mr__pick .tiles, .yk__two .tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 2.3rem)); justify-content: center; gap: .4rem .22rem; }
+  .mr__pick .tile, .yk__two .tile { width: 100%; }
+  .mr__pick .tile--drawn, .yk__two .tile--drawn { margin-left: .35rem; }
   .mr__pick.has-pct .tiles { row-gap: 1.35rem; }
 }
 .mr__p { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap; font-size: .68rem; font-style: normal; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #2f7d57; }
@@ -836,6 +840,42 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .mr__p[data-l="2"] { color: #a4640f; }
 .mr__p[data-l="3"] { color: #b5342a; }
 .feedback, .actions { scroll-margin-bottom: .8rem; }
+/* 麻雀の役の問題（組に分けた形・役の表） */
+.yk__shape { display: flex; flex-wrap: wrap; gap: .3rem .35rem; margin: .6rem 0 .1rem; }
+.yk__g { display: inline-flex; gap: 1px; padding: .2rem; border-radius: 3px; background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.yk__g.is-open { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); }
+.yk__shape .tile { width: 1.3rem; height: 1.74rem; border-bottom-width: 2px; border-radius: 3px; cursor: default; }
+.yk__shape .tile:hover { transform: none; }
+.yk__shape .is-win { border-color: #c08a3a; box-shadow: 0 0 0 2px rgba(200, 150, 74, .5); }   /* あがり牌 */
+.yk__shape .tile--need { opacity: .5; border: 1.5px dashed var(--shu); box-shadow: none; background: transparent; }
+.yk__cap { display: block; margin-top: .55rem; font-size: .84rem; color: var(--sumi-soft); }
+.feedback .yk__cap b { display: inline; margin: 0; font: inherit; font-weight: 700; color: var(--sumi); }
+.yk__none { display: block; margin-top: .6rem; font-size: .88rem; }
+.yk__t { margin: .6rem 0 0; border-collapse: collapse; font-size: .88rem; line-height: 1.3; min-width: 60%; }
+.yk__t th, .yk__t td { padding: .28rem .5rem; font-weight: 400; text-align: left; border-bottom: 1px solid var(--paper-2); }
+.yk__t td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yk__t .on th, .yk__t .on td { font-weight: 700; background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.yk__t .is-dora { color: var(--sumi-soft); }
+.yk__opts { grid-template-columns: 1fr 1fr; }
+.yk__opts .choice small { display: block; margin-top: .15rem; font-size: .74rem; line-height: 1.35; color: var(--sumi-soft); text-wrap: balance; word-break: auto-phrase; }
+/* 説明の画面で、組に分けて見せる牌 */
+.yk__big .yk__shape { justify-content: center; gap: .45rem .5rem; margin: 1rem 0 .4rem; }
+.yk__big .tile { width: 1.62rem; height: 2.18rem; border-bottom-width: 3px; }
+/* 4人打ちの「役ナビ」 */
+.yknavi { margin: .6rem 0 .3rem; }
+.yknavi:empty { display: none; }
+.yknavi__h { margin: 0 0 .35rem; font-size: .8rem; line-height: 1.5; color: var(--sumi-soft); }
+.yknavi__h b { margin-right: .5rem; color: var(--sumi); }
+.yknavi__r { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.yknavi__b { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 2.5rem; padding: .28rem .55rem; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: #fff; color: var(--sumi); font: inherit; font-size: .84rem; line-height: 1.3; text-align: left; cursor: pointer; touch-action: manipulation; }
+.yknavi__b small { display: block; font-size: .7rem; line-height: 1.25; color: var(--sumi-soft); }
+.yknavi__b b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yknavi__b[aria-pressed="true"] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, #fff); }
+.yknavi__d { margin-top: .35rem; padding: .1rem .6rem .5rem; border-radius: var(--r-sm); background: #fff; }
+.yknavi__d .yk__cap { margin-top: .35rem; line-height: 1.7; }
+.yknavi__x { display: inline-flex; flex-wrap: wrap; gap: 1px; vertical-align: -.35rem; }
+.yknavi__x .tile { width: 1.15rem; height: 1.55rem; border-bottom-width: 2px; border-radius: 3px; cursor: default; }
+@media (min-width: 640px) { .yknavi__r { grid-template-columns: repeat(4, 1fr); } }
 .nb { white-space: nowrap; }
 .mr__have { display: inline-flex; gap: 1px; margin: 0 .25rem; vertical-align: -.35rem; --rt: 1.15rem; --rth: 1.55rem; }
 .nk__info .mr__t { width: 1.35rem; height: 1.8rem; }
