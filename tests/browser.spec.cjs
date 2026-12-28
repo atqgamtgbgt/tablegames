@@ -658,6 +658,16 @@ test('Dotted words open a short meaning, the back button only closes it, and the
   await page.locator('.cbub__text .word', { hasText: '呼吸点' }).click();
   await expect(head).toHaveText('呼吸点こきゅうてん');
   await shut();
+  // コーチのくわしい講評でも、言葉は文の途中に、まわりと同じ大きさで出る（1つの言葉だけが、別の行に分かれない）
+  expect(await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML = '<div class="coach__line"><b>これはアタリです。</b><span>コウになります。</span><span class="coach__better">こうすれば：シチョウ</span><span class="coach__lesson">ダメを数えます。</span></div>';
+    document.querySelector('.stage .coach').append(d);
+    NS_WORDS.dress(d, 'go');
+    const css = (x) => getComputedStyle(x), out = [...d.querySelectorAll('.word')].map((w) => `${w.textContent} ${css(w).display} ${css(w).fontSize === css(w.parentElement).fontSize && css(w).color === css(w.parentElement).color}`);
+    d.remove();
+    return out;
+  })).toEqual(['アタリ inline true', 'コウ inline true', 'シチョウ inline true', 'ダメ inline true']);
 
   // 設定でオフにすると、点線が消えて、押せなくなる
   await page.locator('#settingsBtn').click();
