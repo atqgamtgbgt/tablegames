@@ -697,6 +697,66 @@ test('Dotted words open a short meaning, the back button only closes it, and the
   }
 });
 
+test('The lesson list opens only the current chapter, keeps what the reader opened, and shows how far the first full game is', async ({ page }) => {
+  const box = (t) => page.locator('.chap', { hasText: t }), sum = (t) => box(t).locator('summary'), openOnes = page.locator('.chap[open]');
+  /** はじめの n レッスンを終えた人として、チェスのページを開く */
+  const at = async (n, from = 0) => {
+    await page.evaluate(([n, from]) => { NS_STORE.store.update((s) => { s.lessons = {}; }); for (const l of NS_DCHESS.chess.chapters.flatMap((c) => c.lessons).slice(from, from + n)) NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 }); }, [n, from]);
+    await open(page, 'chess');
+  };
+  const before = (title) => page.evaluate((t) => { const c = NS_DCHESS.chess.chapters, k = c.findIndex((x) => x.title.includes(t)); return c.slice(0, k + 1).reduce((a, x) => a + x.lessons.length, 0); }, title);
+  await open(page, 'chess');
+  const all = await page.evaluate(() => NS_DCHESS.chess.chapters.length), first = await before('指してみる');
+  // はじめての人：1つ目の章だけが開いている。1局指せるまで、あといくつか
+  await expect(page.locator('.chap')).toHaveCount(all);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes).toContainText('まず盤を見る');
+  await expect(page.locator('.nextgoal')).toHaveText(`あと${first}レッスンで、最後まで1局指せます`);
+  await expect(page.locator('.chapgoal').first()).toContainText('ここまでで、最後まで1局指せます');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight)).toBeLessThan(9);   // 前は、スマホで約21画面あった
+  // 自分で開いた章は、レッスンから戻っても開いている。指でもキーボードでも、開いたり、たたんだりできる
+  await sum('四　どう指すか').click();
+  await box('四　どう指すか').locator('.lrow').first().click();
+  await expect(page.locator('.stage')).toBeVisible();
+  await page.goBack();
+  await expect(box('四　どう指すか')).toHaveAttribute('open', '');
+  await sum('四　どう指すか').focus();
+  await page.keyboard.press('Enter');
+  await expect(box('四　どう指すか')).not.toHaveAttribute('open', '');
+  await expect(openOnes).toHaveCount(1);
+  // 章を終えると、つぎの章だけが開く。終わった章には ✓ がつく
+  await at(first);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes.locator('h2')).toHaveText('四　どう指すか');
+  await expect(sum('三　指してみる')).toContainText('✓');
+  await expect(page.locator('.chapgoal').first()).toContainText('指せるようになりました');
+  await expect(page.locator('.nextgoal')).toContainText('初心者コースが終わります');
+  // しぼりこむと、当てはまる章が全部開く。「すべて」で、もとに戻る
+  await page.locator('.lfilter__b', { hasText: '対局' }).click();
+  const plays = await page.locator('.chap:visible').count();
+  await expect(page.locator('.chap[open]:visible')).toHaveCount(plays);
+  expect(plays).toBeGreaterThan(2);
+  expect(plays).toBeLessThan(all);
+  await expect(page.locator('.chapgoal:visible')).toHaveCount(0);
+  await page.locator('.lfilter__b', { hasText: 'すべて' }).click();
+  await expect(page.locator('.chap:visible')).toHaveCount(all);
+  await expect(page.locator('.chap[open]:visible')).toHaveCount(1);
+  // 全部ひらく・たたむ
+  await page.getByRole('button', { name: '章を全部ひらく' }).click();
+  await expect(openOnes).toHaveCount(all);
+  await page.getByRole('button', { name: '章を全部たたむ' }).click();
+  await expect(openOnes).toHaveCount(0);
+  // 途中の章から始めた人には、その章を開く。「あと何レッスン」は、数が合わないので出さない
+  await page.reload();
+  const five = await before('タダで取られない'), six = await before('両取り・ピン');
+  await at(5, five);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes.locator('h2')).toContainText('両取り・ピン・串刺し');
+  await expect(page.locator('.nextgoal')).toHaveCount(0);
+  await at(six - five, five);
+  await expect(openOnes.locator('h2')).toContainText('勝ちきる');
+});
+
 test('A skipped problem keeps its finish button, and a board piece can replace the one picked in hand', async ({ page }) => {
   // チェス「キングとポーンで勝ちきる」が「今日の1問」に出たとき：とばしたあとに駒を動かしても、終わりのボタンが残る
   await open(page, 'chess');

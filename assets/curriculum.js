@@ -562,6 +562,7 @@ const NS_DCHESS = (() => {
       },
       {
         title: '三　指してみる',
+        goal: { to: '最後まで1局指せます', done: '最後まで1局、指せるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'chess.pawngame', game: 'chess', title: 'ポーンゲーム',
@@ -2456,6 +2457,7 @@ const NS_DSHOGI = (() => {
       },
       {
         title: '四　指してみる',
+        goal: { to: '本将棋を1局指せます', done: '本将棋を1局、指せるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'shogi.mini', game: 'shogi', title: 'ミニ将棋（3×4）',
@@ -5503,7 +5505,7 @@ const NS_DSHOGI_TSUMI = (() => {
 
   // 「七　玉の守り方」の次に入れる
   const at = shogi.chapters.findIndex((c) => c.title.startsWith('七　')) + 1;
-  shogi.chapters.splice(at, 0, { title: '八　1手詰め', lessons: LESSONS });
+  shogi.chapters.splice(at, 0, { title: '八　1手詰め', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -6173,6 +6175,7 @@ const NS_DMAHJONG = (() => {
       },
       {
         title: '七　4人で打つ',
+        goal: { to: '4人の卓で1局打てます', done: '4人の卓で1局、打てるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'mahjong.table', game: 'mahjong', title: '卓につく',
@@ -7645,6 +7648,7 @@ const NS_DGO = (() => {
     '.........'];
   const CH4 = {
     title: '四　地と終局',
+    goal: { to: '9路盤で1局打てます', done: '9路盤で1局、打てるようになりました' },   // 一覧で、この章の後ろに出す目安
     lessons: [
       {
         id: 'go.territory', game: 'go', title: '地',
@@ -11203,7 +11207,7 @@ const NS_DGO_CHUBAN = (() => {
 
   // 「八　強くなるために」のすぐ次に入れる
   const at = go.chapters.findIndex((c) => c.title === '八　強くなるために') + 1;
-  go.chapters.splice(at, 0, { title: '九　中盤の打ち方', lessons: LESSONS });
+  go.chapters.splice(at, 0, { title: '九　中盤の打ち方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return {};
 })();
 // ── js/data/mahjong-mid.js ───────────────────────────────────
@@ -13234,7 +13238,7 @@ const NS_DMAHJONG_MAMORI = (() => {
   }
 
   const at = mahjong.chapters.findIndex((c) => c.title === '九　鳴く？鳴かない？') + 1;
-  mahjong.chapters.splice(at, 0, { title: '十　リーチされたときの守り方', lessons: LESSONS });
+  mahjong.chapters.splice(at, 0, { title: '十　リーチされたときの守り方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -15804,6 +15808,6 @@ const NS_DCHESS_KACHI = (() => {
 
   // 「六　両取り・ピン・串刺し」の次に入れる
   const at = chess.chapters.findIndex((c) => c.title.startsWith('六　')) + 1;
-  chess.chapters.splice(at, 0, { title: '七　勝ちきる', lessons: LESSONS });
+  chess.chapters.splice(at, 0, { title: '七　勝ちきる', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return { lessons: LESSONS };
 })();

@@ -867,6 +867,20 @@ const NS_APP = (async () => {
   }
 
   let lessonFilter = 'all';
+  const chapMemo = {};   // 自分で開いたり、たたんだりした章（アプリを開いているあいだだけ覚える）
+  /** 一覧で、はじめから開いておく章：つぎのレッスンがある章と、いちばん最近やった章（まだ途中のとき） */
+  function chaptersNow(g) {
+    const st = stageOf(g), left = (c) => c && c.lessons.some((l) => !store.isDone(l.id)), at = (l) => store.state.lessons[l.id]?.at || 0;
+    const last = [...st.done].sort((a, b) => at(b) - at(a))[0], recent = g.chapters.findIndex((c) => c.lessons.includes(last));
+    // 途中の章から始めた人には、はじめの章ではなく、最近やった章（終わっていれば、その先）を開く
+    const next = (st.skipped && g.chapters.slice(recent).find(left)) || g.chapters.find(left);
+    return new Set([next, left(g.chapters[recent]) && g.chapters[recent]].filter(Boolean));
+  }
+  /** 目安（ここまでで1局指せます、など）と、そこまでのまだのレッスンの数。章の goal から作る */
+  function goalsOf(g) {
+    let left = 0;
+    return g.chapters.flatMap((c) => { left += c.lessons.filter((l) => !store.isDone(l.id)).length; return c.goal ? [{ chapter: c, ...c.goal, left }] : []; });
+  }
   function viewGame(gameId) {
     const g = GAMES[gameId];
     const root = el('div', 'shell');
@@ -887,6 +901,9 @@ const NS_APP = (async () => {
       go.addEventListener('click', () => (location.hash = `#/${g.id}/${nextLesson.id}`));
       root.appendChild(go);
     }
+    // つぎの目安まで、あといくつか（途中の章から始めた人には、数が合わないので出さない）
+    const goals = goalsOf(g), { skipped } = stageOf(g), aim = !skipped && goals.find((x) => x.left);
+    if (aim) root.appendChild(el('p', 'nextgoal', `あと${aim.left}レッスンで、${aim.to}`));
     // 用語集：わからない言葉を、いつでも引けるように、上のほうに置く
     const words = el('button', 'lrow wordslink', `<span class="lrow__no">あ</span>
       <span><span class="lrow__t">用語集</span><br><span class="lrow__d">わからない言葉を調べる</span></span>
@@ -1054,13 +1071,26 @@ const NS_APP = (async () => {
     fbar.setAttribute('role', 'group');
     fbar.setAttribute('aria-label', 'レッスンの絞り込み');
     root.appendChild(fbar);
-    const sections = [];
+    // 章ごとにたたんで、いま習っている章だけを開く。自分で開いた章は、つぎに来たときも開けておく
+    const memo = (chapMemo[g.id] ||= new Map()), nowOpen = chaptersNow(g), sections = [];
+    // 覚えるのは、はじめの開き方とちがうときだけ。章が進んで、はじめの開き方が変わったら、忘れる
+    const keep = (ch, open) => memo.set(ch.title, { open, base: nowOpen.has(ch) }), kept = (ch) => { const m = memo.get(ch.title); return m?.base === nowOpen.has(ch) ? m.open : nowOpen.has(ch); };
+    const allBtn = el('button', 'chapall');
+    allBtn.type = 'button';
+    root.appendChild(allBtn);
     for (const ch of g.chapters) {
-      const head = el('h2', 'chapter', ch.title);
-      root.appendChild(head);
-      const list = el('div', 'llist');
-      const rows = [];
-      sections.push({ head, list, rows });
+      const box = el('details', 'chap'), sum = el('summary'), count = el('span', 'chap__n'), list = el('div', 'llist'), rows = [];
+      const done = ch.lessons.filter((l) => store.isDone(l.id)).length, total = ch.lessons.length;
+      box.dataset.s = done === total ? 'done' : nowOpen.has(ch) ? 'now' : '';
+      box.style.setProperty('--p', `${(done / total) * 100}%`);
+      sum.append(el('h2', 'chap__t', ch.title), count);
+      box.append(sum, list);
+      root.appendChild(box);
+      sum.addEventListener('click', () => { keep(ch, !box.open); setTimeout(label); });
+      const goal = goals.find((x) => x.chapter === ch), mark = goal && el('p', 'chapgoal', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.6 3.8L17 12.6H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+        + `<span>${goal.left ? `ここまでで、${goal.to}${skipped ? '' : `<small>あと${goal.left}レッスン</small>`}` : `${goal.done} ✓`}</span>`);
+      if (mark) { mark.dataset.s = goal.left ? '' : 'done'; root.appendChild(mark); }
+      sections.push({ ch, box, count, rows, mark, all: `${done === total ? '✓ ' : ''}${done} / ${total}` });
       for (const l of ch.lessons) {
         n++;
         const done = store.isDone(l.id);
@@ -1079,16 +1109,27 @@ const NS_APP = (async () => {
         row.addEventListener('click', () => (location.hash = `#/${g.id}/${l.id}`));
         list.appendChild(row);
       }
-      root.appendChild(list);
     }
+    const shown = () => sections.filter((x) => !x.box.hidden);
+    const label = () => { allBtn.textContent = shown().every((x) => x.box.open) ? '章を全部たたむ' : '章を全部ひらく'; };
+    allBtn.addEventListener('click', () => {
+      const open = !shown().every((x) => x.box.open);
+      for (const x of shown()) { x.box.open = open; keep(x.ch, open); }
+      label();
+    });
     const applyFilter = (f) => {
       lessonFilter = f;
       for (const b of fbar.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', String(b.dataset.f === f));
-      for (const sec of sections) {
-        let any = false;
-        for (const r of sec.rows) { const show = f === 'all' || r.dataset[f] === '1'; r.hidden = !show; any = any || show; }
-        sec.head.hidden = !any; sec.list.hidden = !any;
+      for (const { ch, box, count, rows, mark, all } of sections) {
+        for (const r of rows) r.hidden = !(f === 'all' || r.dataset[f] === '1');
+        const hit = rows.filter((r) => !r.hidden).length;
+        box.hidden = !hit;
+        count.textContent = f === 'all' ? all : `${hit}レッスン`;
+        if (mark) mark.hidden = f !== 'all';
+        // しぼりこんで少なくなったときは、全部開いて見せる
+        box.open = f !== 'all' && counts[f] <= 30 ? true : kept(ch);
       }
+      label();
     };
     fbar.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) applyFilter(b.dataset.f); });
     applyFilter(lessonFilter);
@@ -2102,6 +2143,28 @@ const NS_APP = (async () => {
         finish(ch.slice(0, n), { mistakes });
         if (myMistakes(GAMES.chess).length !== want) mnFails.push(`チェスで${n}レッスン終えたときの「自分の悪手から」が${myMistakes(GAMES.chess).length}問になった（正しくは${want}問）`);
       }
+      // レッスンの一覧：いま習っている章だけが開く。目安までの残りの数が合う
+      for (const g of Object.values(GAMES)) {
+        const ls = flat(g), open = () => [...chaptersNow(g)].map((c) => g.chapters.indexOf(c)).sort((a, b) => a - b).join(), at = (l) => g.chapters.findIndex((c) => c.lessons.includes(l));
+        for (let k = 0, n = 0; k <= g.chapters.length; n += g.chapters[k++]?.lessons.length || 0) {
+          for (const m of k < g.chapters.length ? [n, n + 1] : [ls.length]) {
+            mns++;
+            finish(ls.slice(0, m));
+            const want = ls[m] ? String(at(ls[m])) : '', left = goalsOf(g).map((x) => x.left).join(), should = g.chapters.flatMap((c, i) => (c.goal ? [Math.max(0, g.chapters.slice(0, i + 1).reduce((t, x) => t + x.lessons.length, 0) - m)] : [])).join();
+            if (open() !== want) mnFails.push(`${g.name}で${m}レッスン終えたとき、開く章が${open()}（正しくは${want}）`);
+            if (left !== should) mnFails.push(`${g.name}で${m}レッスン終えたとき、目安までの残りが${left}（正しくは${should}）`);
+          }
+        }
+        // 途中の章から始めた人には、その章を開く。終わったら、そのつぎの章
+        const mid = g.chapters[Math.floor(g.chapters.length / 2)], i = g.chapters.indexOf(mid);
+        for (const [some, want] of [[mid.lessons.slice(0, -1), i], [mid.lessons, i + 1]]) {
+          if (some.length < 3) continue;
+          mns++;
+          finish(some);
+          if (open() !== String(want)) mnFails.push(`${g.name}の${i + 1}章から始めた人に、${open()}番の章が開いた（正しくは${want}）`);
+        }
+        if (goalsOf(g).length !== 2) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
+      }
       // 1問だけ出すときの問題文に、番号や「もう1問」のような、レッスンの中だけの言い方が残らない
       for (const g of Object.values(GAMES)) for (const { lesson, step, i } of problemPool(g)) {
         mns++;
@@ -2110,7 +2173,7 @@ const NS_APP = (async () => {
       }
     } catch (e) { mnFails.push(`例外：${e.message || e}`); }
     store.state = real;
-    section('今日の1問と上達メニューが、習ったところに合っている', !mnFails.length, mns, mnFails);
+    section('今日の1問・上達メニュー・レッスン一覧が、習ったところに合っている', !mnFails.length, mns, mnFails);
 
     prog.innerHTML = allFail
       ? `<strong>${allFail}件の要確認がありました。</strong>下の一覧を見てください。`

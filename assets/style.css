@@ -942,3 +942,28 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 .wrow span { display: block; margin-top: .1rem; color: var(--chalk-dim); font-size: .88rem; line-height: 1.6; }
 .wothers { margin-top: 1.4rem; color: var(--chalk-dim); font-size: .9rem; }
 .wothers a { display: inline-block; padding: .5rem .9rem .5rem 0; color: var(--tone); }
+/* ── レッスンの一覧（章ごとにたたむ） ───────────────────────── */
+.nextgoal { margin: .1rem 0 .9rem; color: var(--chalk-dim); font-size: .9rem; }
+.chapall { display: block; margin: .2rem 0 .5rem auto; padding: .45rem .2rem; background: none; border: 0; color: var(--chalk-dim); font-size: .86rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.chap { margin-top: .5rem; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: clip; }
+.chap summary {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .7rem; padding: .85rem 1rem; cursor: pointer; list-style: none;
+  /* 下の線の長さで、どこまで終わったかを見せる */
+  background: linear-gradient(var(--tone), var(--tone)) 0 100% / var(--p, 0%) 3px no-repeat;
+}
+.chap summary::-webkit-details-marker { display: none; }
+.chap summary::after { content: ''; width: .5rem; height: .5rem; border: solid var(--chalk-dim); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.chap[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.chap summary:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .chap summary:hover { background-color: var(--ink-3); } }
+.chap__t { margin: 0; font-size: 1.02rem; color: var(--chalk); word-break: auto-phrase; }
+.chap[data-s="now"] { border-left: 3px solid var(--shu); }
+.chap[data-s="done"] .chap__t { color: var(--chalk-dim); }
+.chap__n { color: var(--chalk-dim); font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chap .llist { padding: .6rem .6rem .7rem; }
+.chap .lrow { background: var(--ink); }
+/* 目安（ここまでで、1局指せます） */
+.chapgoal { display: grid; grid-template-columns: 1.5rem 1fr; align-items: start; gap: .7rem; margin: .9rem 0 1.1rem; padding: .1rem .5rem; color: var(--chalk); font-size: .95rem; word-break: auto-phrase; }
+.chapgoal svg { width: 1.5rem; height: 1.7em; color: var(--tone); }
+.chapgoal small { display: block; color: var(--chalk-dim); font-size: .84rem; }
+.chapgoal[data-s="done"] { color: var(--chalk-dim); }
