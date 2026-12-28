@@ -3766,7 +3766,8 @@ const MAHJONG_FACTORY = () => {
    * tiles は手の中の牌（あがり牌を含む）。鳴いた組は ctx.melds（4枚ならカン）。
    * ctx: { riichi, tsumo, menzen, seatWind, roundWind, winTile, melds, last }
    *   last … 山の最後の牌でのあがり（ツモなら海底、ロンなら河底）
-   * 返り値: { list, han, fu, yakuhai, yakuman }（ドラ・一発は含まない）
+   * 返り値: { list, han, fu, yakuhai, yakuman, parts }（ドラ・一発は含まない）
+   *   parts … その点数になる分け方 { sets, pair, at（あがり牌が入った組の番号。頭なら4）, ryanmen }。七対子は、2枚ずつの7組
    */
   function evaluateHand(tiles, ctx = {}) {
     // 赤5は役や符の上では普通の5と同じ。ここで揃えておく（赤ドラの枚数は呼び出し側で数える）
@@ -3813,8 +3814,9 @@ const MAHJONG_FACTORY = () => {
     // 七対子（二盃口の形でも、下の分け方の方が高ければそちらが採られる）
     if (sets === 4 && isChiitoi(tiles)) {
       const list = [...common, 'chiitoi'];
-      if (ykCommon.includes('tsuuiisou')) cands.push({ list: ['tsuuiisou'], han: 13, fu: 25, yakuhai: 0, yakuman: true });
-      else cands.push({ list, han: sum(list, 0), fu: 25, yakuhai: 0, yakuman: false });
+      const parts = { sets: fromCounts(toCounts(tiles).map((n) => n && 1)).map((t) => [t, t]), pair: null };
+      if (ykCommon.includes('tsuuiisou')) cands.push({ list: ['tsuuiisou'], han: 13, fu: 25, yakuhai: 0, yakuman: true, parts });
+      else cands.push({ list, han: sum(list, 0), fu: 25, yakuhai: 0, yakuman: false, parts });
     }
 
     const yhTiles = yakuhaiSet(ctx);
@@ -3894,7 +3896,7 @@ const MAHJONG_FACTORY = () => {
 
         if (yakuman.length) {
           // 役満が重なっても、点数は役満1つ分として数える（ダブル役満は扱わない）
-          cands.push({ list: [...new Set(yakuman)], han: 13, fu: 30, yakuhai: 0, yakuman: true });
+          cands.push({ list: [...new Set(yakuman)], han: 13, fu: 30, yakuhai: 0, yakuman: true, parts: d });
           continue;
         }
 
@@ -3919,7 +3921,7 @@ const MAHJONG_FACTORY = () => {
         }
 
         const full = [...list, ...yaku];
-        cands.push({ list: full, han: sum(full, yh), fu, yakuhai: yh, yakuman: false });
+        cands.push({ list: full, han: sum(full, yh), fu, yakuhai: yh, yakuman: false, parts: { ...d, at: pl.kind === 'set' ? pl.i : pl.kind === 'pair' ? 4 : -1, ryanmen } });
       }
     }
 
@@ -3946,6 +3948,112 @@ const MAHJONG_FACTORY = () => {
   function countYakuhai(tiles, ctx = {}) {
     return evaluateHand(tiles, ctx).yakuhai;
   }
+
+  // --- 役までの近さ ---------------------------------------------------------
+  /**
+   * 1色ぶん（字牌もひとまとまり）で、組を m 個・頭を p 個作るとき、手の牌を何枚使えるか。
+   * have＝手に残っている枚数、base＝先に決まっている組で使う枚数（同じ牌は4枚まで）。返り値は best[p][m] = { v, q, sets, pair }（作れなければ null）
+   */
+  function suitFit(have, base, { seq, trip, ok, pairOk, max }) {
+    const n = have.length, best = [[], []], sh = new Array(n).fill(0), sets = [];
+    const kinds = [];
+    if (seq && n === 9) for (let i = 0; i < 7; i++) if (ok[i] && ok[i + 1] && ok[i + 2]) kinds.push([i, i + 1, i + 2]);
+    if (trip) for (let i = 0; i < n; i++) if (ok[i]) kinds.push([i, i, i]);
+    const keep = (p, m, v, q, pair) => { const b = best[p][m]; if (!b || v > b.v || (v === b.v && q > b.q)) best[p][m] = { v, q, sets: sets.map((k) => kinds[k]), pair }; };
+    const go = (from, v, q) => {
+      const m = sets.length;
+      keep(0, m, v, q, -1);
+      for (let i = 0; i < n; i++) if (ok[i] && pairOk[i] && base[i] + sh[i] <= 2) { const g = Math.max(0, Math.min(2, have[i] - sh[i])); keep(1, m, v + g, q + g * g, i); }
+      if (m === max) return;
+      for (let k = from; k < kinds.length; k++) {
+        const t = kinds[k];
+        let g = 0, fit = true;
+        for (const i of t) { if (base[i] + sh[i] >= 4) fit = false; if (sh[i] < have[i]) g++; sh[i]++; }
+        // 同じ枚数なら、できかけの組を大事にする形・順子の形を先に見せる
+        if (fit) { sets.push(k); go(k, v + g, q + g * g + (t[0] !== t[1] ? .5 : 0)); sets.pop(); }
+        for (const i of t) sh[i]--;
+      }
+    };
+    go(0, 0, 0);
+    return best;
+  }
+  /** 役ごとの、めざす形の決まり。req＝かならず要る組（牌の番号）、ok＝使ってよい牌、seq・trip＝順子・刻子を使ってよいか */
+  function yakuShapes(yaku, ctx) {
+    const any = () => true, inner = (i) => i < 27 && i % 9 >= 1 && i % 9 <= 7, run = (c, k) => [c * 9 + k, c * 9 + k + 1, c * 9 + k + 2];
+    const yh = [...yakuhaiSet(ctx)].map(toIndex);
+    switch (yaku) {
+      case 'tanyao': return [{ ok: inner }];
+      case 'yakuhai': return yh.map((i) => ({ req: [[i, i, i]] }));
+      case 'pinfu': return [{ trip: false, pairOk: (i) => !yh.includes(i), closed: true }];
+      case 'iipeiko': return [0, 1, 2].flatMap((c) => [0, 1, 2, 3, 4, 5, 6].map((k) => ({ req: [run(c, k), run(c, k)], closed: true })));
+      case 'sanshoku': return [0, 1, 2, 3, 4, 5, 6].map((k) => ({ req: [0, 1, 2].map((c) => run(c, k)) }));
+      case 'ittsu': return [0, 1, 2].map((c) => ({ req: [0, 3, 6].map((k) => run(c, k)) }));
+      case 'toitoi': return [{ seq: false }];
+      case 'honitsu': return [0, 1, 2].map((c) => ({ ok: (i) => i >= 27 || Math.floor(i / 9) === c, honor: true }));
+      case 'chinitsu': return [0, 1, 2].map((c) => ({ ok: (i) => i < 27 && Math.floor(i / 9) === c }));
+      default: return [{ ok: any }];
+    }
+  }
+  /**
+   * その役であがる形まで、あと何枚か。いちばん近い形を1つ返す：{ need, sets, pair }（鳴いた組はのぞく）。作れないときは null。
+   * tiles＝手の中の牌（13枚でも、切る前の14枚でもよい）、ctx＝{ melds, seatWind, roundWind }
+   */
+  function yakuPlan(tiles, yaku, ctx = {}) {
+    const melds = (ctx.melds || []).map((m) => (Array.isArray(m) ? m : m.tiles).map(norm)), K = 4 - melds.length, hand = toCounts(tiles.map(norm));
+    if (yaku === 'chiitoi') {
+      if (melds.length) return null;
+      // 同じ牌が多いものから7種類。同じ枚数なら、持っている牌を先に
+      const best = hand.map((n, i) => [Math.min(2, n), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 7);
+      return { need: 14 - best.reduce((a, [n]) => a + n, 0), sets: best.map(([, i]) => i).sort((a, b) => a - b).map((i) => [fromIndex(i), fromIndex(i)]), pair: null };
+    }
+    let top = null;
+    const memo = new Map();
+    const fit = (have, base, o) => {
+      const key = [have, base, o.ok, o.pairOk, o.max].join(':');
+      if (!memo.has(key)) memo.set(key, suitFit(have, base, o));
+      return memo.get(key);
+    };
+    for (const sp of yakuShapes(yaku, ctx)) {
+      const { req = [], ok = () => true, seq = true, trip = true, pairOk = () => true, closed = false, honor = false } = sp;
+      if (closed && melds.length) continue;
+      const opened = melds.map((m) => sortTiles(m).slice(0, 3).map(toIndex));
+      if (opened.some((m) => m.some((i) => !ok(i)) || (!trip && m[0] === m[1]) || (!seq && m[0] !== m[1]))) continue;
+      const left = [...req];
+      for (const m of opened) { const k = left.findIndex((r) => r.join() === m.join()); if (k >= 0) left.splice(k, 1); }
+      if (left.length > K) continue;
+      const base = new Array(34).fill(0);
+      for (const m of opened) for (const i of m) base[i]++;
+      let v = 0, q = 0;
+      const rest = [...hand];
+      for (const r of left) { let g = 0; for (const i of r) { base[i]++; if (rest[i]) { rest[i]--; g++; } } v += g; q += g * g; }
+      if (base.some((n) => n > 4)) continue;
+      const M4 = K - left.length;
+      const blocks = [[0, 9], [9, 9], [18, 9], [27, 7]].map(([a, n]) => fit(rest.slice(a, a + n), base.slice(a, a + n), {
+        seq, trip, max: M4, ok: Array.from({ length: n }, (_, i) => ok(a + i)), pairOk: Array.from({ length: n }, (_, i) => pairOk(a + i)),
+      }).map((row) => row.map((x) => x && { ...x, sets: x.sets.map((t) => t.map((i) => i + a)), pair: x.pair < 0 ? -1 : x.pair + a })));
+      const hasHonor = honor && !opened.some((m) => m[0] >= 27);
+      let dp = { '0,0': { v, q, sets: left, pair: -1, z: false } };
+      for (const [bi, b] of blocks.entries()) {
+        const nx = {};
+        for (const [key, a] of Object.entries(dp)) {
+          const [m, pr] = key.split(',').map(Number);
+          for (let p = 0; p + pr <= 1; p++) for (let k = 0; k + m <= M4; k++) {
+            const x = b[p][k];
+            if (!x) continue;
+            const z = a.z || (bi === 3 && (k > 0 || p > 0)), c = { v: a.v + x.v, q: a.q + x.q, sets: [...a.sets, ...x.sets], pair: p ? x.pair : a.pair, z }, id = `${m + k},${pr + p}`;
+            if (bi === 3 && hasHonor && !z) continue;   // ホンイツは、字牌が1組は要る
+            if (!nx[id] || c.v > nx[id].v || (c.v === nx[id].v && c.q > nx[id].q)) nx[id] = c;
+          }
+        }
+        dp = nx;
+      }
+      const r = dp[`${M4},1`];
+      if (r && (!top || r.v > top.v || (r.v === top.v && r.q > top.q))) top = r;
+    }
+    if (!top) return null;
+    return { need: 3 * K + 2 - top.v, sets: top.sets.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((t) => t.map(fromIndex)), pair: fromIndex(top.pair) };
+  }
+
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   /** 和了形をランダムに「組み立てる」（抽選では当たらないので構成する） */
@@ -4007,7 +4115,7 @@ const MAHJONG_FACTORY = () => {
     return null;
   }
 
-  return { isRed, norm, SUITS, SUIT_JA, SUIT_YOMI, HONOR_JA, HONOR_YOMI, NUM_YOMI, ALL_TILES, toIndex, fromIndex, isHonor, isTerminal, isYaochu, tileName, tileYomi, toCounts, fromCounts, sortTiles, makeWall, decompose, isAgari, isChiitoi, isKokushi, isWin, waits, isTenpai, WAIT_TYPES, waitType, shanten, shantenAll, shantenC, YAKU_JA, YAKUMAN, yakuHan, evaluateHand, judgeYaku, countYakuhai, calcFu, basePoints, ronPoints, tsumoPoints, randomWinHand, randomTenpai };
+  return { isRed, norm, SUITS, SUIT_JA, SUIT_YOMI, HONOR_JA, HONOR_YOMI, NUM_YOMI, ALL_TILES, toIndex, fromIndex, isHonor, isTerminal, isYaochu, tileName, tileYomi, toCounts, fromCounts, sortTiles, makeWall, decompose, isAgari, isChiitoi, isKokushi, isWin, waits, isTenpai, WAIT_TYPES, waitType, shanten, shantenAll, shantenC, YAKU_JA, YAKUMAN, yakuHan, evaluateHand, judgeYaku, yakuPlan, countYakuhai, calcFu, basePoints, ronPoints, tsumoPoints, randomWinHand, randomTenpai };
 };
 const NS_MAHJONG = MAHJONG_FACTORY();
 
@@ -6273,7 +6381,7 @@ const COACH_FACTORY = () => {
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
   const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.mamori-kimeru',
-    dealin: 'mahjong.mamori-genbutsu', value: 'mahjong.yaku-why', riichi: 'mahjong.riichi',
+    dealin: 'mahjong.mamori-genbutsu', value: 'mahjong.yk-han', riichi: 'mahjong.riichi',
     nakiyaku: 'mahjong.naki-yakunashi', agarimiss: 'mahjong.pat-tamen', agarirasu: 'mahjong.allast' };
   const lessonFor = (game, kind) => (game === 'mahjong' ? MJ_LINK[kind] : LESSON_LINK[game]?.[kind]) || null;
 
@@ -9473,6 +9581,7 @@ const NS_MJAI = (() => {
    * game は切った「後」の状態。o.seen：見えている牌（受け入れの残り枚数を数える）、o.banned：喰い替えで切れなかった牌。
    * リーチに対して、受け入れの広い牌より安全な牌で手を進めた（回し打ち）なら、受け入れやドラの損は問わない
    * o.fold：「降りる練習」。安全な牌を切れたかだけを見る
+   * o.aim：役ナビで決めた「めざす役」に合った切り方のとき { name, need }。受け入れの損は問わない
    */
   function reviewTurn(game, me, before, tile, o = {}) {
     const sets = game.setsNeeded(me);
@@ -9500,6 +9609,9 @@ const NS_MJAI = (() => {
         what: `${M.tileName(tile)}は、受け入れの広い${M.tileName(base.best.tile)}より安全な牌です。`,
         why: 'リーチに対して、安全な牌を使いながら手を進める「回し打ち」です。受け入れが少し狭くなるのは、安全のための代金です。',
         lesson: '' }] };
+    } else if (base.level !== 'ok' && o.aim) {
+      base = { ...base, level: 'ok', lines: [{ kind: 'good', what: `${o.aim.name}をめざす切り方です（あと${o.aim.need}枚）。`,
+        why: '受け入れだけなら、もっと広い切り方があります。でも、めざす役を決めたときは、その役に近い牌を残します。', lesson: '' }] };
     } else if (base.level !== 'ok' && open.length) {
       base = { ...base, level: 'ok', lines: [{ kind: 'good',
         what: `${open.map((p) => `${game.seatJa(p)}家`).join('と')}がたくさん鳴いて、テンパイが近そうな場面です。受け入れより守りを優先した切り方として、受け入れの損は問いません。`,
@@ -15566,7 +15678,7 @@ const NS_PLAY4 = (() => {
     return g;
   }
 
-  function playFour(ctx, { renderTiles, tileFace }) {
+  function playFour(ctx, { renderTiles, tileFace, ykName, ykShape }) {
     const s = ctx.step;
     const rule = { naki: false, kan: false, aka: !!settings.get('aka'), ...(s.rule || {}) };
     const ME = 0;
@@ -15640,7 +15752,63 @@ const NS_PLAY4 = (() => {
     dtoggle.innerHTML = `<input type="checkbox" ${showDanger ? 'checked' : ''}> 危険度を牌に表示`;
     bar.append(toggle, dtoggle);
     const recapBox = el('div', 'recap');
-    ctx.mount.append(table, handWrap, status, bar, coachBox, recapBox);
+    // 役ナビ（s.yakuNavi）：いまの手に近い役と、あがるまであと何枚かを、自分の番のたびに数え直す。
+    //   役を押すと「めざす役」になり、めざす形の例が出る（もう一度押すと取り消し）
+    const navi = s.yakuNavi ? el('div', 'yknavi') : null;
+    let aim = null;
+    ctx.mount.append(table, handWrap, status, ...(navi ? [navi] : []), bar, coachBox, recapBox);
+    const naviPlan = (k, tiles) => M.yakuPlan(tiles.map(M.norm), k, { melds: game.meldsFor(ME), seatWind: game.seatWind(ME), roundWind: game.roundWind() });
+    /** 役を決めずに、いちばん近いあがりの形（3枚の組4つと頭か、2枚の組7つ）。リーチだけであがるときの近さ */
+    const anyPlan = (tiles) => { const a = naviPlan('any', tiles), b = naviPlan('chiitoi', tiles); return b && b.need < a.need ? b : a; };
+    const naviFar = (n) => (n <= 0 ? '完成' : `あと${n}枚`);
+    function paintNavi() {
+      if (!navi) return;
+      navi.innerHTML = '';
+      if (game.phase === 'end') return;
+      if (game.riichi[ME]) { navi.appendChild(el('p', 'yknavi__h', '<b>役ナビ</b>リーチ中です。あがれば、リーチの1翻がつきます。')); return; }
+      const tiles = [...game.hands[ME], ...(game.turn === ME && game.drawn ? [game.drawn] : [])], closed = game.isMenzen(ME);
+      // 並べる順は、あと何枚か。ただし、同じ牌を2枚引かないとできない組（1枚だけの中など）は、できにくいので1枚ぶん遠いとみなす
+      const have = M.toCounts(tiles.map(M.norm)), hard = (plan) => plan.sets.filter((g) => g[0] === g[1] && g.length - have[M.toIndex(g[0])] >= 2).length;
+      const all = ['tanyao', 'yakuhai', 'pinfu', 'iipeiko', 'sanshoku', 'ittsu', 'toitoi', 'honitsu', 'chinitsu', 'chiitoi']
+        .map((k) => ({ k, plan: naviPlan(k, tiles), han: M.yakuHan(k, closed) })).filter((r) => r.plan).sort((a, b) => a.plan.need + hard(a.plan) - b.plan.need - hard(b.plan) || b.han - a.han);
+      // 鳴いていなければ、どんな形でもリーチできる。ほかの役と近さをくらべられるように、いつもいちばん前に出す
+      const rows = [...(closed ? [{ k: 'riichi', plan: anyPlan(tiles), han: 1 }] : []), ...all.slice(0, 3)], mine = all.find((r) => r.k === aim);
+      if (mine && !rows.includes(mine)) rows.push(mine);
+      if (aim && !rows.some((r) => r.k === aim)) aim = null;   // 鳴いて消えた役
+      navi.appendChild(el('p', 'yknavi__h', `<b>役ナビ</b>${aim ? `めざす役：${ykName(aim)}` : '近い役から3つ。押すと、めざす形が出ます。'}`));
+      const row = el('div', 'yknavi__r');
+      for (const r of rows) {
+        const b = el('button', 'yknavi__b', `<span>${ykName(r.k)}<small>${r.han}翻</small></span><b>${naviFar(r.plan.need)}</b>`);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(r.k === aim));
+        b.addEventListener('click', () => { aim = aim === r.k ? null : r.k; paintNavi(); });
+        row.appendChild(b);
+      }
+      navi.appendChild(row);
+      const on = rows.find((r) => r.k === aim);
+      if (!on) return;
+      const spare = M.sortTiles(tiles.map(M.norm));
+      for (const t of [...on.plan.sets.flat(), ...(on.plan.pair ? [on.plan.pair, on.plan.pair] : [])]) { const i = spare.indexOf(t); if (i >= 0) spare.splice(i, 1); }
+      navi.appendChild(el('div', 'yknavi__d', `${ykShape(on.plan, { melds: game.meldsFor(ME).map((m) => m.tiles.map(M.norm)), have: tiles })}`
+        + `<span class="yk__cap">めざす形の例です。点線が、これから入れる牌。${spare.length ? `使わない牌は、<span class="yknavi__x">${spare.map((t) => `<span class="tile">${tileFace(t)}</span>`).join('')}</span>` : ''}</span>`));
+    }
+    /** ヒント：めざす役が決まっていて、ふつうのヒントだとその役から遠くなるときは、めざす形に使わない牌の中から、いちばん受け入れの広い切り方を選ぶ */
+    const aimHint = (h) => {
+      if (!navi || !aim || h.riichi || game.canTsumo(ME) || riichiPlayers(game, ME).length) return null;
+      const before = [...game.hands[ME], ...(game.drawn ? [game.drawn] : [])], c = aimCheck(before, h.tile);
+      if (!c || c.keep) return null;
+      const r = K.ukeire(M.sortTiles(before), game.setsNeeded(ME), seenTiles(game)).find((x) => game.canDiscard(ME, x.tile) && aimCheck(before, x.tile)?.keep);
+      if (!r) return null;
+      const nm = M.tileName(r.tile);
+      return { tile: r.tile, short: `${nm}切り`, what: `${c.name}をめざすなら、${nm}切りがおすすめです。`, why: `${nm}は、めざす形に使わない牌です。切っても、${c.name}であがるまで、あと${c.was}枚のまま変わりません。` };
+    };
+    /** めざす役（役ナビで選んだ役）に、いまの切り方が合っているか。keep＝その役から遠くなっていない（ふつうの形より3枚以上遠い役は、すすめない） */
+    const aimCheck = (before, tile) => {
+      if (!navi || !aim || aim === 'riichi') return null;
+      const rest = [...before]; rest.splice(rest.indexOf(tile), 1);
+      const was = naviPlan(aim, before), now = naviPlan(aim, rest);
+      return was && now ? { name: ykName(aim), was: was.need, need: now.need, keep: now.need === was.need && now.need <= anyPlan(rest).need + 2 } : null;
+    };
     // オーラスの判断の記録（半荘が終わったら、まとめて見せる）
     const alBox = el('div', 'mji__albox');
     ctx.mount.appendChild(alBox);
@@ -15802,7 +15970,8 @@ const NS_PLAY4 = (() => {
     /** ヒント：切る牌のおすすめを、理由をつけて1つ示す（成績には影響しない） */
     function showHint() {
       if (busy || game.phase !== 'discard' || game.turn !== ME || game.riichi[ME]) return;
-      const h = (s.fromReach ? hintFold : hintDiscard)(game, ME);
+      let h = (s.fromReach ? hintFold : hintDiscard)(game, ME);
+      h = aimHint(h) || h;
       hintTile = h.tile;
       paint();
       tell(coachOn() ? `ヒント：${h.short}（印の牌）。` : `${h.what}${h.why}`);
@@ -15931,7 +16100,7 @@ const NS_PLAY4 = (() => {
     function tell(t) { status.textContent = t; }
 
     function myTurn() {
-      paint();
+      paint(); paintNavi();
       const acts = [];
       if (game.canTsumo(ME)) {
         acts.push({ label: 'ツモ！', variant: 'tone', onClick: () => { runId++; game.tsumo(ME); paint(); finish(); } });
@@ -15984,7 +16153,9 @@ const NS_PLAY4 = (() => {
       }
       const threats = riichiPlayers(game, ME);
       if (game.kuikae?.p === ME) tell(`鳴いた直後は、喰い替えになる牌（${game.kuikae.ban.map(M.tileName).join('・')}）は切れません。薄くなっている牌です。`);
+      else if (navi && game.canTsumo(ME)) tell('あがれます！ 下の「ツモ！」を押してください。');
       else if (game.riichi[ME]) tell('リーチ中です。ツモった牌をそのまま切ります（あがれるときはツモ）。');
+      else if (navi && rOpts.length && !threats.length) tell('テンパイです。下の「リーチ」を押せます。押さないなら、切る牌を選んでください。');
       else tell(threats.length
         ? `${threats.map((p) => game.seatJa(p) + '家').join('と')}がリーチ中。切る牌を選んでください。`
         : '切る牌を選んでください。');
@@ -16089,7 +16260,12 @@ const NS_PLAY4 = (() => {
       // 講評：押し引きがあるならそちら、なければ受け入れ＋ドラ・役（リーチ後のツモ切りは、アガリの見逃しだけ見る）
       const postRiichi = game.riichi[ME] && !riichi;
       if (!postRiichi || winMiss) {
-        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned, seen, fold: !!s.fromReach });
+        const aimed = postRiichi ? null : aimCheck(before, tile);
+        let review = postRiichi ? { level: 'ok', lines: [] } : reviewTurn(game, ME, before, tile, { banned, seen, fold: !!s.fromReach, aim: aimed?.keep ? aimed : null });
+        if (aimed && aimed.need > aimed.was) {
+          review = { ...review, lines: [...review.lines.filter((l) => l.kind !== 'good'), { kind: 'tip', what: `${aimed.name}から遠くなりました（あと${aimed.was}枚 → あと${aimed.need}枚）。`,
+            why: 'めざす役を変えたのなら、かまいません。役ナビで、近い役を選び直しましょう。' }] };
+        }
         const eff = review.lines.find((l) => l.kind === 'shanten' || l.kind === 'narrow');
         if (eff && eff.better?.tile && eff.better.tile !== tile) {
           review = { ...review, replay: { label: '▶ テンパイまでの道筋を見る', hand: [...before], tile, best: eff.better.tile, sets, seen, poolTotal: 136 } };
@@ -16120,7 +16296,7 @@ const NS_PLAY4 = (() => {
             n: game.discards[ME].length, hand: closedNow, tile: drawnNow, win: true });
         }
       }
-      paint();
+      paint(); paintNavi();
       ctx.actions(redoActions());
       busy = false;
       const my = runId;
@@ -16225,6 +16401,7 @@ const NS_PLAY4 = (() => {
     function finish() {
       const r = game.result;
       if (!r) return;
+      paintNavi();
       if (!s.fromReach) countKyoku(r);   // 途中から始める練習は、成績（和了率・放銃率）に数えない
       tell(r.kind === 'win' ? `${r.winner === ME ? 'あなた' : `${game.seatJa(r.winner)}家`}のあがりです。` : '');
       // この局で半荘が終わるなら、「次の局」ではなく結果へ進む
@@ -16414,7 +16591,7 @@ const NS_PLAY4 = (() => {
     }
 
     function begin() {
-      busy = false; riichiMode = false; myRiichi = false; hintTile = null;
+      busy = false; riichiMode = false; myRiichi = false; hintTile = null; aim = null;
       tally?.flush();   // 途中でやり直した局も記録する
       tally = makeTally('mahjong');
       items = []; lastMine = null; recapBox.innerHTML = '';
@@ -16423,7 +16600,7 @@ const NS_PLAY4 = (() => {
       // 前の局の「次の局へ」などを残さない。残すと、自分の番が来る前にもう一度押せて、局が丸ごと飛ばされていた
       ctx.actions(redoActions());
       showAllLastNote();
-      paint();
+      paint(); paintNavi();
       loop();
     }
 
@@ -16762,6 +16939,7 @@ const NS_LESSON = (() => {
       ctx.mount.appendChild(d);
       renderTiles(d, s.tiles, { disabled: true, states: s.tileStates });
     }
+    if (s.groups) ctx.mount.appendChild(el('div', 'yk__big', ykShape({ sets: s.groups, pair: null })));
     ctx.actions([{ label: s.next || 'わかった', variant: 'tone', onClick: () => ctx.advance() }]);
   };
 
@@ -17093,7 +17271,7 @@ const NS_LESSON = (() => {
   };
 
   /** 4人打ち */
-  STEPS.play4 = (ctx) => playFour(ctx, { renderTiles, tileFace });
+  STEPS.play4 = (ctx) => playFour(ctx, { renderTiles, tileFace, ykName, ykShape });
 
   // --- 麻雀 ---------------------------------------------------------------
 
@@ -20274,6 +20452,266 @@ const NS_LESSON = (() => {
   }
 
 
+  // ── 麻雀：役を覚える ──────────────────────────────────────
+  //    「どの牌であがると役がつくか」「どれを切ると役に近づくか」「ついている役は」「何翻か」「どの役が近いか」を聞く。
+  //    ついている役・翻・あと何枚かは、教材には書かずに、どれも手の牌から計算する
+  const YK_JA = {
+    riichi: 'リーチ', tsumo: 'ツモ', tanyao: 'タンヤオ', yakuhai: '役牌', pinfu: 'ピンフ', iipeiko: '一盃口', sanshoku: '三色', ittsu: '一気通貫',
+    toitoi: 'トイトイ', honitsu: 'ホンイツ', chinitsu: 'チンイツ', chiitoi: '七対子', sanankou: '三暗刻',
+  };
+  const ykName = (k) => YK_JA[k] || M.YAKU_JA[k]?.ja || k;
+  /** 選択肢に添える、ひとことの説明（正式な名前や読み方は、レッスンの説明で教える） */
+  const YK_DESC = {
+    riichi: 'テンパイを宣言', tsumo: '鳴かずに自分で引く', tanyao: '2〜8の数の牌だけ', yakuhai: '役牌を3枚', pinfu: '順子4つ・両面',
+    iipeiko: '同じ順子が2つ', sanshoku: '3色で同じ数', ittsu: '1色で1〜9', toitoi: '同じ牌3枚が4組', honitsu: '1色と字牌だけ', chinitsu: '1色だけ', chiitoi: '2枚の組が7つ',
+  };
+  /** あがったときの条件（M.evaluateHand に渡す） */
+  const ykCtx = (s, win, o = {}) => ({ melds: s.melds || [], menzen: !(s.melds || []).length, seatWind: s.seat || 'z2', roundWind: s.round || 'z1', riichi: !!s.riichi, tsumo: !!s.tsumo, winTile: win, ...o });
+  const ykEval = (s, win) => M.evaluateHand([...s.hand, win], ykCtx(s, win));
+  /** この手のドラの枚数（鳴いた組も数える） */
+  const ykDora = (s, win) => (s.dora ? [...s.hand, ...(win ? [win] : []), ...(s.melds || []).flat()].filter((t) => M.norm(t) === s.dora).length : 0);
+  /** 役と翻の一覧：[[名前, 翻], …]。役牌は、どの牌の何の役かまで分けて書く */
+  function ykRows(s, win) {
+    const ev = ykEval(s, win), open = !!(s.melds || []).length, rows = [];
+    for (const k of ev.list) {
+      if (k !== 'yakuhai') { rows.push([ykName(k), M.yakuHan(k, !open)]); continue; }
+      const cx = ykCtx(s, win);
+      for (const g of [...ev.parts.sets, ...(s.melds || [])].filter((x) => x[0] === x[1] && x[0][0] === 'z')) {
+        const t = g[0];
+        if (Number(t[1]) >= 5) rows.push([`役牌（${M.tileName(t)}）`, 1]);
+        if (t === cx.roundWind) rows.push([`役牌（${M.tileName(t)}・場の風）`, 1]);
+        if (t === cx.seatWind) rows.push([`役牌（${M.tileName(t)}・自分の風）`, 1]);
+      }
+    }
+    return rows;
+  }
+  const ykMini = (t, cls = '') => `<span class="tile${cls}">${tileFace(t)}</span>`;
+  /** 組に分けた形を見せる。have を渡すと、手にない牌を点線で出す（めざす形）。win は、あがり牌 */
+  function ykShape({ sets, pair, at = -1 }, { melds = [], have = null, win = null } = {}) {
+    const rest = have && [...have.map(M.norm)];
+    let lit = false;
+    const group = (g, i, open) => `<span class="yk__g${open ? ' is-open' : ''}">${g.map((t) => {
+      const k = rest && !open ? rest.indexOf(t) : 0, w = !lit && win === t && at === i;
+      if (rest && !open && k >= 0) rest.splice(k, 1);
+      if (w) lit = true;
+      return ykMini(t, `${k < 0 ? ' tile--need' : ''}${w ? ' is-win' : ''}`);
+    }).join('')}</span>`;
+    const say = [...sets, ...(pair ? [[pair, pair]] : []), ...melds].map((g) => g.map(M.tileName).join('')).join('、');
+    return `<span class="yk__shape" role="img" aria-label="${say}">${sets.map((g, i) => group(g, i, false)).join('')}${pair ? group([pair, pair], 4, false) : ''}${melds.map((g) => group(M.sortTiles(g), -2, true)).join('')}</span>`;
+  }
+  /** 役の表：役ごとの翻と、合計。役がなければ、あがれないことを伝える */
+  function ykTable(s, win) {
+    const rows = ykRows(s, win), d = ykDora(s, win), sum = rows.reduce((a, r) => a + r[1], 0) + d;
+    if (!rows.length) return `<span class="yk__none">役が1つもないので、<strong>あがれません</strong>。${d ? `ドラが${d}枚ありますが、ドラは役ではありません。` : ''}${(s.melds || []).length ? '' : '（リーチしていれば、あがれました）'}</span>`;
+    return `<table class="yk__t"><tbody>${rows.map(([n, h]) => `<tr><th scope="row">${n}</th><td>${h}翻</td></tr>`).join('')}`
+      + `${d ? `<tr class="is-dora"><th scope="row">ドラ${d}枚（役ではない）</th><td>${d}翻</td></tr>` : ''}<tr class="on"><th scope="row">合計</th><td>${sum}翻</td></tr></tbody></table>`;
+  }
+  /** ピンフの4つの条件のうち、足りないもの。open 鳴いている・trip 同じ牌3枚の組・pair 頭が役牌・wait 両面待ちではない */
+  function ykPinfu(s, win) {
+    const { parts } = ykEval(s, win), cx = ykCtx(s, win), out = [];
+    if (cx.melds.length) out.push('open');
+    if ([...parts.sets, ...cx.melds].some((g) => g[0] === g[1])) out.push('trip');
+    if (['z5', 'z6', 'z7', cx.seatWind, cx.roundWind].includes(parts.pair)) out.push('pair');
+    if (!parts.ryanmen) out.push('wait');
+    return out;
+  }
+  /** その役がつかない理由：[文, 手の中で印をつける牌] */
+  function ykWhyNot(k, s, win) {
+    const hand = [...s.hand, win].map(M.norm), melds = s.melds || [], open = melds.length > 0, all = [...hand, ...melds.flat()], cx = ykCtx(s, win), ev = ykEval(s, win);
+    const nm = M.tileName, uniq = (a) => [...new Set(a)], sets = [...(ev.parts?.sets || []), ...melds];
+    switch (k) {
+      case 'riichi': return [open ? '鳴いた手では、リーチはできません。' : 'リーチを宣言していません。', []];
+      case 'tsumo': return [open ? '鳴いた手は、自分で引いてあがっても、「ツモ」の役はつきません。' : 'ほかの人が捨てた牌であがった（ロン）ので、つきません。', []];
+      case 'tanyao': { const bad = uniq(all.filter(M.isYaochu)); return [`${bad.map(nm).join('・')}が入っています。タンヤオは、2から8の数の牌だけです。`, bad]; }
+      case 'yakuhai': {
+        const wind = sets.find((g) => g.length === 3 && g[0] === g[1] && g[0][0] === 'z'), two = uniq(hand.filter((t) => hand.filter((x) => x === t).length === 2 && (['z5', 'z6', 'z7'].includes(t) || t === cx.seatWind || t === cx.roundWind)));
+        if (wind) return [`${nm(wind[0])}は3枚ありますが、いまのあなたには役牌ではありません。場の風は${nm(cx.roundWind)}、自分の風は${nm(cx.seatWind)}です。`, [wind[0]]];
+        if (two.length) return [`${nm(two[0])}は、2枚だけです。役牌は、<strong>3枚</strong>そろって役になります。`, [two[0]]];
+        return ['役牌の3枚組が、ありません。', []];
+      }
+      case 'pinfu': return [ev.list.includes('chiitoi') ? '2枚の組が7つの形です。ピンフは、順子4つと頭の形です。' : { open: '鳴いた手には、ピンフはつきません。', trip: '同じ牌3枚の組があります。ピンフは、4つとも順子です。', pair: '頭が役牌です。', wait: '両面待ちであがっていません。' }[ykPinfu(s, win)[0]] || '', []];
+      case 'iipeiko': return [open ? '鳴いた手には、一盃口はつきません。' : '同じ色で同じ数の順子が、2つはありません。', []];
+      case 'sanshoku': return ['萬子・筒子・索子の3色で、同じ数の順子がそろってはいません。', []];
+      case 'ittsu': return ['1つの色で、123・456・789が全部そろってはいません。', []];
+      case 'toitoi': { const q = sets.find((g) => g.length === 3 && g[0] !== g[1]); return [q ? `${q.map((t) => t[1]).join('')}の順子があります。トイトイは、4つとも同じ牌3枚の組です。` : '同じ牌3枚の組が、4つそろってはいません。', q || []]; }
+      case 'honitsu': case 'chinitsu': {
+        const suits = uniq(all.filter((t) => t[0] !== 'z').map((t) => t[0]));
+        if (suits.length > 1) return [`${suits.map((c) => M.SUIT_JA[c]).join('と')}が、まざっています。`, []];
+        return [k === 'honitsu' ? '字牌が入っていません。1つの色だけなら、もっと高いチンイツです。' : `${uniq(all.filter((t) => t[0] === 'z')).map(nm).join('・')}が入っています。字牌が入ると、ホンイツです。`, uniq(all.filter((t) => t[0] === 'z'))];
+      }
+      case 'chiitoi': return ['同じ牌2枚の組が、7つそろってはいません。', []];
+      default: return ['', []];
+    }
+  }
+
+  /**
+   * 役の問題。ask で聞くことが変わる：
+   *   agari … テンパイの手（hand＝13枚）を見て、yaku の役がつくあがり牌を選ぶ（選択肢は、手から計算したアガリ牌ぜんぶ）
+   *   cut   … 14枚の手から、yaku の役にいちばん近づく1枚を切る（あと何枚かを、切り方ごとに計算する）
+   *   yaku  … あがった手（hand＋win）についている役を、opts から全部選ぶ
+   *   han   … あがった手が、合わせて何翻かを opts から選ぶ（0＝あがれない）
+   *   pinfu … あがった手にピンフがつくか、つかないなら、どの条件が足りないかを選ぶ
+   *   plan  … はじめのほうの手（13枚）から、いちばん近い役を opts から選ぶ
+   *   pick  … 手の中の役牌を、全部タップする
+   * melds＝鳴いた組、seat・round＝自分の風・場の風、riichi・tsumo＝リーチしているか・ツモか、dora＝ドラ、
+   * misses＝{ 選んだもの: はずれの説明 }（なければ、手から作った説明が出る）
+   */
+  STEPS.yk = (ctx) => {
+    const s = ctx.step, ask = s.ask, melds = s.melds || [], hand = M.sortTiles(s.hand), nm = M.tileName, aim = s.yaku && ykName(s.yaku);
+    const far = (n) => (n <= 0 ? '完成' : n === 1 ? 'あと1枚（テンパイ）' : `あと${n}枚`);
+    const planOf = (tiles, k) => M.yakuPlan(tiles, k, { melds, seatWind: s.seat || 'z2', roundWind: s.round || 'z1' });
+    ctx.prompt(s.prompt || {
+      agari: `<strong>${aim}</strong>がつくのは、どの牌であがったときですか？`, cut: `<strong>${aim}</strong>をねらいます。どれを切りますか？`,
+      yaku: '形がそろいました。ついている役を、<strong>全部</strong>選んでください。', han: '形がそろいました。合わせて<strong>何翻</strong>（ハン）ですか？',
+      pinfu: '形がそろいました。<strong>ピンフ</strong>はつきますか？', plan: `${melds.length ? '1回ポンしたところです' : '配られた13枚です'}。この中で、<strong>いちばん近い役</strong>はどれですか？`, pick: 'いまのあなたの<strong>役牌</strong>を、全部タップしてください。',
+    }[ask]);
+    const chips = [];
+    if (s.seat || s.round) chips.push(`${nm(s.round || 'z1')}場`, `あなたは${nm(s.seat || 'z2')}家`);
+    if (['agari', 'yaku', 'han', 'pinfu'].includes(ask)) chips.push(melds.length ? '<b>鳴いている</b>' : s.riichi ? '<b>リーチしている</b>' : '鳴いていない・リーチしていない');
+    if (['yaku', 'han', 'pinfu'].includes(ask)) chips.push(s.tsumo ? '<b>ツモ</b>（自分で引いた）' : '<b>ロン</b>（人が捨てた牌）');
+    if (s.dora) chips.push(`ドラ ${ykMini(s.dora)}`);
+    if (chips.length) { const info = el('div', 'nk__info'); info.innerHTML = chips.map((x) => `<span>${x}</span>`).join(''); ctx.mount.appendChild(info); }
+    const tap = ask === 'cut' || ask === 'pick';
+    // 10枚以上の手は、スマホでは7枚ずつ2段にして、牌を大きく見せる
+    const wrap = el('div', `mjhand ${tap ? 'mr__hand mr__pick' : `nk__hand${hand.length > 9 ? ' yk__two' : ''}`}`), row = el('div');
+    wrap.appendChild(row); ctx.mount.appendChild(wrap);
+    if (melds.length) { const open = el('div', 'nk__melds'); open.innerHTML = `<span class="note">鳴いた組</span>${melds.map((m) => `<span class="meld">${m.map((t) => ykMini(t)).join('')}</span>`).join('')}`; ctx.mount.appendChild(open); }
+    /** 手を書く。あがり牌は、少しはなして右に置く。bad＝役のじゃまになっている牌 */
+    const paint = (tiles, { win = null, bad = [], states = {}, onPick = null } = {}) => {
+      const list = win ? [...tiles, win] : tiles;
+      renderTiles(row, list, { disabled: !onPick, onPick, states: { ...Object.fromEntries(list.map((t, i) => [i, bad.includes(M.norm(t)) ? 'ng' : ''])), ...states } });
+      if (win) row.lastElementChild.classList.add('tile--drawn');
+    };
+    let misses = 0;
+    const miss = () => { misses++; ctx.miss(); buttons(); };
+    const tell = (html, kind) => { ctx.say(html, kind); showBelow(ctx); };
+    let reveal = null;   // 「答えを見る」を押したときに、すること
+    const buttons = () => ctx.actions([
+      ...(s.hint ? [{ label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); tell(`<b>ヒント</b>${s.hint}`); } }] : []),
+      ...(reveal && misses >= 2 ? [{ label: '答えを見る', variant: 'ghost', onClick: () => { ctx.miss(); reveal(); } }] : []),
+    ]);
+    const won = (html) => { ctx.solved(`<b>${ask === 'pick' || ask === 'yaku' ? 'そろいました' : 'その通り'}</b>${s.why || ''}${html}`); showBelow(ctx); };
+    /** 選択肢のボタンを並べる。items＝[{ key, html, wide }]、onPick(key, ボタン) */
+    const choices = (items, onPick, cls = '') => {
+      const box = el('div', `choices ${cls}`);
+      if (!cls) box.dataset.cols = '2';
+      ctx.mount.appendChild(box);
+      for (const it of items) {
+        const b = el('button', 'choice', it.html);
+        b.addEventListener('click', () => { if (!ctx.isSolved()) onPick(it.key, b); });
+        box.appendChild(b);
+      }
+      return () => box.querySelectorAll('.choice').forEach((x) => (x.disabled = true));
+    };
+    const no = (b) => { b.dataset.s = 'ng'; b.disabled = true; miss(); };
+
+    if (ask === 'agari') {
+      paint(hand);
+      const right = (t) => ykEval(s, t).list.includes(s.yaku);
+      const stop = choices(M.waits(hand, 4 - melds.length).map((t) => ({ key: t, html: `<span class="nk__l">${nm(t)}</span><span class="nk__t">${ykMini(t)}</span>` })), (t, b) => {
+        const show = ykShape(ykEval(s, t).parts, { melds, win: t });
+        if (right(t)) { b.dataset.s = 'ok'; stop(); paint(hand, { win: t, states: { [hand.length]: 'ok' } }); won(`${show}${ykTable(s, t)}`); return; }
+        no(b);
+        const [why, bad] = ykWhyNot(s.yaku, s, t);
+        paint(hand, { win: t, bad });
+        tell(`<b>${nm(t)}であがると、${aim}はつきません</b>${s.misses?.[t] || why}${show}${ykTable(s, t)}`, 'ng');
+      }, 'nk__opts');
+    }
+
+    if (ask === 'cut') {
+      const rest = (i) => hand.filter((_, k) => k !== i), need = (i) => planOf(rest(i), s.yaku)?.need ?? 99;
+      const best = Math.min(...hand.map((_, i) => need(i))), states = {};
+      const pick = (i, t) => {
+        if (ctx.isSolved() || states[i] === 'ng') return;
+        const p = planOf(rest(i), s.yaku), n = p?.need ?? 99;
+        if (n === best) { paint(rest(i)); won(`<span class="yk__cap">${aim}であがるまで、<b>${far(n)}</b>。点線が、これから入れる牌です。</span>${ykShape(p, { melds, have: rest(i) })}`); return; }
+        for (const k of hand.keys()) if (hand[k] === t) states[k] = 'ng';
+        miss();
+        paint(hand, { states, onPick: pick });
+        tell(`<b>${nm(t)}を切ると、${aim}から遠くなります</b>${s.misses?.[t] || ''}${p ? `<span class="yk__cap">${nm(t)}を切ると、${aim}であがるまで<b>あと${n}枚</b>（いちばん近い切り方なら、あと${best}枚）</span>${ykShape(p, { melds, have: rest(i) })}` : '鳴いた組があるので、もう作れません。'}`, 'ng');
+      };
+      reveal = () => { const i = hand.findIndex((_, k) => need(k) === best); states[i] = 'ok'; paint(hand, { states, onPick: pick }); tell(`<b>答えは「${nm(hand[i])}」です</b>緑の印の牌を、切ってみてください。`); };
+      paint(hand, { onPick: pick });
+    }
+
+    if (ask === 'yaku') {
+      paint(hand, { win: s.win });
+      const truth = ykEval(s, s.win).list, want = s.opts.filter((k) => truth.includes(k)), found = new Set();
+      const stop = choices([...s.opts, 'none'].map((k) => ({ key: k, html: k === 'none' ? '役なし<small>この中にはない</small>' : `${ykName(k)}<small>${YK_DESC[k] || ''}</small>` })), (k, b) => {
+        const end = () => { stop(); paint(hand, { win: s.win }); won(`${ykShape(ykEval(s, s.win).parts, { melds, win: s.win })}${ykTable(s, s.win)}`); };
+        if (k === 'none' ? !want.length : want.includes(k)) {
+          b.dataset.s = 'ok'; b.disabled = true; found.add(k);
+          if (k === 'none' || found.size === want.length) end();
+          else tell('<b>そうです</b>ほかにも、ついている役があります。');
+          return;
+        }
+        no(b);
+        if (k === 'none') return tell('<b>役は、あります</b>条件を1つずつ、手の牌とくらべてみましょう。', 'ng');
+        const [why, bad] = ykWhyNot(k, s, s.win);
+        paint(hand, { win: s.win, bad });
+        tell(`<b>${ykName(k)}は、ついていません</b>${s.misses?.[k] || why}`, 'ng');
+      }, 'yk__opts');
+    }
+
+    if (ask === 'han') {
+      paint(hand, { win: s.win });
+      const rows = ykRows(s, s.win), d = ykDora(s, s.win), sum = rows.length ? rows.reduce((a, r) => a + r[1], 0) + d : 0;
+      const stop = choices(s.opts.map((n) => ({ key: n, html: n ? `${n}翻` : 'あがれない（役がない）' })), (n, b) => {
+        if (n === sum) { b.dataset.s = 'ok'; stop(); won(`${ykShape(ykEval(s, s.win).parts, { melds, win: s.win })}${ykTable(s, s.win)}`); return; }
+        no(b);
+        const names = rows.map((r) => r[0]);
+        tell(`<b>${n ? `${n}翻では、ありません` : '役は、あります'}</b>${s.misses?.[n] || (misses < 2 ? s.hint || '役を1つずつ見つけて、翻を足しましょう。'
+          : names.length ? `ついている役は、${names.join('と')}${d ? `。ほかに、ドラが${d}枚` : ''}です。` : '役の名前を、1つでも言えますか？ 言えなければ、あがれません。')}`, 'ng');
+      });
+    }
+
+    if (ask === 'pinfu') {
+      paint(hand, { win: s.win });
+      const bad = ykPinfu(s, s.win), { parts } = ykEval(s, s.win), g = parts.at < 4 ? parts.sets[parts.at] : null;
+      const LABEL = { ok: 'ピンフがつく', trip: '同じ牌3枚の組がある', pair: '頭が役牌', wait: '両面待ちではない', open: '鳴いている' };
+      const stop = choices(['ok', 'trip', 'pair', 'wait', ...(melds.length ? ['open'] : [])].map((k) => ({ key: k, html: k === 'ok' ? LABEL.ok : `つかない<small>${LABEL[k]}</small>` })), (k, b) => {
+        if (k === (bad[0] || 'ok')) { b.dataset.s = 'ok'; stop(); won(`${ykShape(parts, { melds, win: s.win })}${ykTable(s, s.win)}`); return; }
+        no(b);
+        tell(`<b>もう一度、見てみましょう</b>${s.misses?.[k] || {
+          ok: 'ピンフの条件のうち、1つが足りません。4つの組・頭・待ちを、順番に見てください。', trip: '同じ牌3枚の組は、ありません。4つとも、数がつながった順子です。',
+          pair: `頭は${nm(parts.pair)}です。${M.isHonor(parts.pair) ? 'これは、いまのあなたには役牌ではありません。' : '数の牌は、役牌ではありません。'}`,
+          wait: g ? `${g.filter((x) => x !== M.norm(s.win)).map(nm).join('と')}を持って、両側を待っていました。両面待ちです。` : '', open: '',
+        }[k]}`, 'ng');
+      }, 'yk__opts');
+    }
+
+    if (ask === 'plan') {
+      paint(hand);
+      const plans = Object.fromEntries(s.opts.map((k) => [k, planOf(hand, k)])), of = (k) => plans[k]?.need ?? 99, best = Math.min(...s.opts.map(of));
+      const stop = choices(s.opts.map((k) => ({ key: k, html: `${ykName(k)}<small>${YK_DESC[k] || ''}</small>` })), (k, b) => {
+        const shape = plans[k] ? ykShape(plans[k], { melds, have: hand }) : '';
+        if (of(k) === best) {
+          b.dataset.s = 'ok'; stop();
+          const list = [...s.opts].sort((x, y) => of(x) - of(y));
+          won(`<span class="yk__cap">めざす形の例（点線が、これから入れる牌）</span>${shape}<table class="yk__t"><tbody>${list.map((x) => `<tr${of(x) === best ? ' class="on"' : ''}><th scope="row">${ykName(x)}</th><td>${plans[x] ? `あと${of(x)}枚` : '作れない'}</td></tr>`).join('')}</tbody></table>`);
+          return;
+        }
+        no(b);
+        tell(`<b>${ykName(k)}は、もう少し遠いです</b>${s.misses?.[k] || ''}<span class="yk__cap">${plans[k] ? `いちばん近い形でも、あがるまで<b>あと${of(k)}枚</b>` : '鳴いた組があるので、作れません。'}</span>${shape}`, 'ng');
+      }, 'yk__opts');
+    }
+
+    if (ask === 'pick') {
+      const cx = ykCtx(s, null), good = (t) => ['z5', 'z6', 'z7', cx.seatWind, cx.roundWind].includes(t), states = {}, left = new Set(hand.filter(good));
+      const pick = (i, t) => {
+        if (ctx.isSolved() || states[i]) return;
+        for (const k of hand.keys()) if (hand[k] === t) states[k] = good(t) ? 'ok' : 'ng';
+        paint(hand, { states, onPick: pick });
+        if (!good(t)) { miss(); tell(`<b>${nm(t)}は、いまのあなたの役牌ではありません</b>${s.misses?.[t] || (M.isHonor(t) ? `場の風は${nm(cx.roundWind)}、自分の風は${nm(cx.seatWind)}です。` : '数の牌は、役牌になりません。')}`, 'ng'); return; }
+        left.delete(t);
+        if (!left.size) { paint(hand, { states }); won(''); } else tell(`<b>そうです</b>あと${left.size}種類あります。`);
+      };
+      reveal = () => { for (const k of hand.keys()) if (good(hand[k]) && !states[k]) { tell(`<b>のこりは「${[...left].map(nm).join('・')}」です</b>タップしてみてください。`); return; } };
+      paint(hand, { onPick: pick });
+    }
+    buttons();
+  };
+
   // --- キング＋ポーンの終盤を勝ちきる（相手は勝敗表で最善の守り） ---------------
   STEPS.kpkplay = (ctx) => {
     const s = ctx.step;
@@ -20406,5 +20844,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, chessReply, scanSpots, pickAnswer, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, chessReply, scanSpots, pickAnswer, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene };
 })();

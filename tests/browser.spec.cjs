@@ -146,6 +146,71 @@ test('A risky tile against riichi is explained, and folding works in the drill a
   await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
 });
 
+test('Yaku problems show the hand in groups with its han, and the yaku guide follows the hand in a game', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const said = page.locator('.stage .feedback'), next = () => page.getByRole('button', { name: '次へ' }).click();
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), choice = (t) => page.locator('.stage .choice', { hasText: t }).first();
+  await open(page, 'mahjong/mahjong.yk-tanyao');
+  await expect(page.locator('.yk__big .yk__g')).toHaveCount(5);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await tile('m5').click();            // まちがい：あと何枚になるかと、いちばん近い形が出る。答えは言わない
+  await expect(said).toContainText('5萬を切ると、タンヤオから遠くなります');
+  await expect(said).toContainText('あと2枚');
+  await expect(said).not.toContainText('9筒');
+  await expect(said.locator('.tile--need')).toHaveCount(2);
+  await tile('p9').click();
+  await expect(said).toContainText('その通り');
+  await expect(said.locator('.tile--need')).toHaveCount(1);
+  await next();
+  await choice('1萬').click();         // 同じ待ちでも、1萬ではタンヤオがつかない
+  await expect(said).toContainText('1萬が入っています');
+  await expect(said).toContainText('あがれません');
+  await choice('4萬').click();
+  await expect(said.locator('.yk__t .on')).toContainText('1翻');
+
+  await open(page, 'mahjong/mahjong.yk-yakuhai');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await tile('z3').click();
+  await expect(said).toContainText('西は、いまのあなたの役牌ではありません');
+  for (const t of ['z1', 'z2', 'z5', 'z7']) await tile(t).click();
+  await expect(said).toContainText('そろいました');
+
+  await open(page, 'mahjong/mahjong.yk-han');
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'わかった' }).click();
+  await choice('3翻').click();
+  await expect(said).toContainText('3翻では、ありません');
+  await choice('2翻').click();
+  await expect(said.locator('.yk__t')).toContainText('リーチ');
+  await expect(said.locator('.yk__t .on')).toContainText('2翻');
+
+  // 4人打ちの「役ナビ」：近い役と、あと何枚か。押すと、めざす形と使わない牌が出る
+  await open(page, 'mahjong/mahjong.yk-game');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  const navi = page.locator('.yknavi__b');
+  await expect(navi).toHaveCount(4, { timeout: 15000 });
+  await expect(navi.first()).toContainText('リーチ');
+  await expect(page.locator('.yknavi__d')).toHaveCount(0);
+  await navi.nth(1).click();
+  await expect(navi.and(page.locator('[aria-pressed="true"]'))).toHaveCount(1);
+  await expect(page.locator('.yknavi__d .yk__g')).not.toHaveCount(0);
+  // 引いた牌まで数えているか：めざす形に使う牌と、使わない牌を合わせると、手の14枚になる
+  await expect(page.locator('.stage .mjhand .tile')).toHaveCount(14);
+  const counted = page.locator('.yknavi__d .yk__shape .tile:not(.tile--need), .yknavi__x .tile');
+  await expect(counted).toHaveCount(14);
+  // 左右の人が鳴いても、捨て牌が卓の外にはみ出さない
+  const out = await page.evaluate(() => {
+    for (const side of ['left', 'right']) document.querySelector(`.mjseat--${side} .mjmelds`).innerHTML = '<span class="mjmeld"><span class="tile tile--mini"></span><span class="tile tile--mini"></span><span class="tile tile--mini"></span></span>'.repeat(3);
+    const box = (x) => x.getBoundingClientRect(), t = box(document.querySelector('.mjtable'));
+    return [...document.querySelectorAll('.mjrwrap, .mjbacks, .mjmeld')].filter((x) => box(x).width && (box(x).left < t.left - 1 || box(x).right > t.right + 1)).length + Math.max(0, document.documentElement.scrollWidth - innerWidth);
+  });
+  expect(out).toBe(0);
+  await page.locator('.stage .mjhand .tile:not([disabled])').last().click();
+  await expect(counted).toHaveCount(13);
+  await expect(page.locator('.stage .coach')).not.toBeEmpty();
+  await expect(page.locator('.stage .mjhand .tile:not([disabled])')).toHaveCount(14, { timeout: 15000 });   // 次の自分の番
+  await expect(counted).toHaveCount(14);
+});
+
 test('A wrong move in a Go life-and-death problem is played out on the board, then the position comes back', async ({ page }) => {
   const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), eyes = page.locator('.goban text', { hasText: '眼' }), stones = page.locator('.goban circle[r="46.5"]');
   // 'ca' は、左から3・上から1の点（9路盤）

@@ -21,8 +21,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, lifeErrors: NS_LESSON.lifeErrors, tsumi: NS_DSHOGI_TSUMI.lessons, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF };`, box);
-const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, wazaTool, riichiMamori, reachScene, P4, iki, lifeErrors, tsumi, shuban, shubanStart, toKIF } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, yakuCourse: NS_DMAHJONG_YAKU.lessons, ykTool: NS_LESSON, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, lifeErrors: NS_LESSON.lifeErrors, tsumi: NS_DSHOGI_TSUMI.lessons, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, wazaTool, riichiMamori, yakuCourse, ykTool, reachScene, P4, iki, lifeErrors, tsumi, shuban, shubanStart, toKIF } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -347,6 +347,248 @@ P4.REACH_SCENES.forEach((_, i) => {
     assert.equal(rv.lines[0].what.includes('100%当たりません'), sure(M.norm(tile), list), `${id}：${mine}巡目に${tile}を切ったときの講評（${rv.lines[0].what}）`);
   }
 });
+
+// ── 麻雀「役を覚える」 ──
+// アプリの計算（evaluateHand・yakuPlan）を使わずに、ここに書いた数え方でも、役・翻・あと何枚かを出して、答えと説明にくらべる
+const NUM = ['m', 'p', 's'], isNum = (t) => t[0] !== 'z', up = (t, d) => t[0] + (Number(t[1]) + d), kindsOf = (h) => [...new Set(h)], takeAway = (h, xs) => { const r = [...h]; for (const x of xs) { const i = r.indexOf(x); if (i < 0) return null; r.splice(i, 1); } return r; };
+/** 3枚の組 n 個に分ける、すべての分け方 */
+const splitSets = (h) => {
+  if (!h.length) return [[]];
+  const t = [...h].sort()[0], out = [];
+  for (const g of [[t, t, t], ...(isNum(t) ? [[t, up(t, 1), up(t, 2)]] : [])]) { const r = takeAway(h, g); if (r) for (const s of splitSets(r)) out.push([g, ...s]); }
+  return out;
+};
+/** 3枚の組と頭に分ける、すべての分け方 */
+const splitHand = (h) => kindsOf(h).flatMap((t) => { const r = takeAway(h, [t, t]); return r ? splitSets(r).map((sets) => ({ sets, pair: t })) : []; });
+const sevenPairs = (h) => h.length === 14 && kindsOf(h).length === 7 && kindsOf(h).every((t) => h.filter((x) => x === t).length === 2);
+const HAN = { riichi: [1], tsumo: [1], tanyao: [1, 1], pinfu: [1], iipeiko: [1], ryanpeikou: [3], sanshoku: [2, 1], ittsu: [2, 1], toitoi: [2, 2], honitsu: [3, 2], chinitsu: [6, 5], chiitoi: [2], sanankou: [2, 2], sanshokudoukou: [2, 2], chanta: [2, 1], junchan: [3, 2], honroutou: [2, 2], shousangen: [2, 2] };
+/** あがった手の役を、分け方・あがり牌の置き方ごとに数えて、翻のいちばん多いものを返す：{ han, lists }（lists＝その翻になる役の一覧。役牌は [牌, 理由] で数える） */
+function countYaku({ hand, win, melds = [], seat = 'z2', round = 'z1', riichi, tsumo }) {
+  const open = melds.length > 0, all = [...hand, win, ...melds.flat()], best = { han: 0, lists: [] };
+  const add = (names, extra = 0, tags = []) => {
+    const han = names.reduce((a, k) => a + (HAN[k][open ? 1 : 0] || 0), 0) + extra, list = [...names.filter((k) => HAN[k][open ? 1 : 0]), ...tags].sort().join(' ');
+    if (han > best.han) { best.han = han; best.lists = [list]; } else if (han === best.han && !best.lists.includes(list)) best.lists.push(list);
+  };
+  const always = [...(riichi && !open ? ['riichi'] : []), ...(tsumo && !open ? ['tsumo'] : [])], simple = all.every((t) => isNum(t) && !'19'.includes(t[1])), suits = kindsOf(all.filter(isNum).map((t) => t[0])), honor = all.some((t) => !isNum(t));
+  if (simple) always.push('tanyao');
+  if (suits.length === 1) always.push(honor ? 'honitsu' : 'chinitsu');
+  if (all.every((t) => !isNum(t) || '19'.includes(t[1]))) always.push('honroutou');
+  const edge = (g) => g.some((t) => !isNum(t) || '19'.includes(t[1])), wind = (t) => (t === seat ? 1 : 0) + (t === round ? 1 : 0), dragon = (t) => ['z5', 'z6', 'z7'].includes(t);
+  if (!open && sevenPairs([...hand, win])) add([...always, 'chiitoi']);
+  for (const { sets, pair } of splitHand([...hand, win])) {
+    const every = [...sets, ...melds.map((m) => [...m].sort())], runs = every.filter((g) => g[0] !== g[1]), trips = every.filter((g) => g[0] === g[1]), names = [...always];
+    const seq = runs.map((g) => g[0]), dup = kindsOf(seq).reduce((a, t) => a + Math.floor(seq.filter((x) => x === t).length / 2), 0);
+    if (dup === 1) names.push('iipeiko'); if (dup === 2) names.push('ryanpeikou');
+    if (seq.some((t) => NUM.every((c) => seq.includes(c + t[1])))) names.push('sanshoku');
+    if (NUM.some((c) => [1, 4, 7].every((n) => seq.includes(c + n)))) names.push('ittsu');
+    if (trips.length === 4) names.push('toitoi');
+    if (trips.some(([t]) => isNum(t) && NUM.every((c) => trips.some((g) => g[0] === c + t[1])))) names.push('sanshokudoukou');
+    if (runs.length && every.every(edge) && edge([pair])) names.push(honor ? 'chanta' : 'junchan');
+    if (dragon(pair) && trips.filter((g) => dragon(g[0])).length === 2) names.push('shousangen');
+    const tags = trips.flatMap(([t]) => [...(dragon(t) ? [`${t}:dragon`] : []), ...(t === round ? [`${t}:round`] : []), ...(t === seat ? [`${t}:seat`] : [])]);
+    // あがり牌が入る組ごとに：ピンフ（両面待ち）と三暗刻が変わる
+    const spots = [...sets.flatMap((g, i) => (g.includes(win) ? [i] : [])), ...(pair === win ? [-1] : [])];
+    for (const at of spots) {
+      const g = sets[at], two = g && g[0] !== g[1] && ((g[0] === win && g[2][1] !== '9') || (g[2] === win && g[0][1] !== '1'));
+      const pin = !open && runs.length === 4 && two && !dragon(pair) && !wind(pair), dark = sets.filter((q, i) => q[0] === q[1] && (tsumo || i !== at)).length;
+      add([...names, ...(pin ? ['pinfu'] : []), ...(dark === 3 ? ['sanankou'] : [])], tags.length, tags);
+    }
+  }
+  return best;
+}
+/** アプリの役の一覧を、上と同じ書き方にする */
+const appYaku = (s, win) => { const ev = ykTool.ykEval(s, win), open = (s.melds || []).length > 0, cx = { seat: s.seat || 'z2', round: s.round || 'z1' };
+  const tags = ev.list.includes('yakuhai') ? [...ev.parts.sets, ...(s.melds || [])].filter((g) => g[0] === g[1] && g.length > 2 && !isNum(g[0])).flatMap(([t]) => [...(['z5', 'z6', 'z7'].includes(t) ? [`${t}:dragon`] : []), ...(t === cx.round ? [`${t}:round`] : []), ...(t === cx.seat ? [`${t}:seat`] : [])]) : [];
+  return { han: ev.han, yakuman: ev.yakuman, list: [...ev.list.filter((k) => k !== 'yakuhai'), ...tags].sort().join(' '), open }; };
+
+// あと何枚か：1色ぶんの「組 m 個と頭 p 個」の並び方（牌の枚数）を全部作っておき、手とくらべて足りない枚数を数える
+const LOOK = { any: [true, true], run: [true, false], trip: [false, true] }, looks = {};
+for (const [k, [run, trip]] of Object.entries(LOOK)) for (const len of [9, 7]) {
+  const kinds = [...(run && len === 9 ? Array.from({ length: 7 }, (_, i) => [i, i + 1, i + 2]) : []), ...(trip ? Array.from({ length: len }, (_, i) => [i, i, i]) : [])];
+  let level = new Map([['0'.repeat(len), 0]]);
+  looks[k + len] = [];
+  const plus = (v, g) => { const a = [...v].map(Number); for (const i of g) a[i]++; return a.some((n) => n > 4) ? null : a.join(''); };
+  for (let m = 0; m <= 4; m++) {
+    const pairs = new Set(); for (const v of level.keys()) for (let i = 0; i < len; i++) { const w = plus(v, [i, i]); if (w) pairs.add(w + i); }
+    looks[k + len].push([[...level.keys()].map((v) => ({ v: [...v].map(Number), pair: -1 })), [...pairs].map((w) => ({ v: [...w.slice(0, len)].map(Number), pair: Number(w[len]) }))]);
+    const next = new Map(); for (const v of level.keys()) for (const g of kinds) { const w = plus(v, g); if (w) next.set(w, 0); }
+    level = next;
+  }
+}
+/** その役であがるまで、あと何枚か。must＝かならず要る組、look＝順子・刻子のどちらを使うか、ok＝使ってよい牌、pairOk＝頭にしてよい牌 */
+function farBy(hand, melds, { must = [], look = 'any', ok = () => true, pairOk = () => true, closed, needHonor }) {
+  if (closed && melds.length) return Infinity;
+  const open = melds.map((m) => [...m].sort());
+  if (open.some((g) => !g.every(ok) || (look === 'run' && g[0] === g[1]) || (look === 'trip' && g[0] !== g[1]))) return Infinity;
+  const rest = [...must]; for (const g of open) { const i = rest.findIndex((x) => x.join() === g.join()); if (i >= 0) rest.splice(i, 1); }
+  const want = 4 - open.length - rest.length; if (want < 0) return Infinity;
+  const num = (list, c) => { const a = new Array(c === 'z' ? 7 : 9).fill(0); for (const t of list) if (t[0] === c) a[t[1] - 1]++; return a; };
+  let dp = { '0,0,0': 0 };
+  for (const c of ['m', 'p', 's', 'z']) {
+    const have = num(hand, c), used = num(open.flat(), c), force = num(rest.flat(), c), len = have.length, best = {};
+    for (let m = 0; m <= want; m++) for (let p = 0; p < 2; p++) for (const { v, pair } of looks[look + len][m][p]) {
+      if (p && !pairOk(`${c}${pair + 1}`)) continue;
+      let n = 0, fine = true;
+      for (let i = 0; i < len && fine; i++) { const x = v[i] + force[i]; if (x + used[i] > 4 || (x && !ok(`${c}${i + 1}`))) fine = false; else n += Math.max(0, x - have[i]); }
+      if (fine && !(n >= best[`${m},${p}`])) best[`${m},${p}`] = n;
+    }
+    const nx = {};
+    for (const [k, n] of Object.entries(dp)) { const [m, p, z] = k.split(',').map(Number); for (const [k2, n2] of Object.entries(best)) { const [m2, p2] = k2.split(',').map(Number); if (m + m2 > want || p + p2 > 1) continue; const id = `${m + m2},${p + p2},${z || (c === 'z' && m2 + p2 > 0) ? 1 : 0}`; if (!(n + n2 >= nx[id])) nx[id] = n + n2; } }
+    dp = nx;
+  }
+  const honorOpen = open.some((g) => g[0][0] === 'z');
+  return Math.min(...[0, 1].filter((z) => z || !needHonor || honorOpen).map((z) => dp[`${want},1,${z}`] ?? Infinity));
+}
+function farTo(yaku, hand, { melds = [], seat = 'z2', round = 'z1' } = {}) {
+  const run = (c, n) => [c + n, c + (n + 1), c + (n + 2)], yh = kindsOf(['z5', 'z6', 'z7', seat, round]), min = (list) => Math.min(...list.map((o) => farBy(hand, melds, o)));
+  switch (yaku) {
+    case 'tanyao': return min([{ ok: (t) => isNum(t) && !'19'.includes(t[1]) }]);
+    case 'yakuhai': return min(yh.map((t) => ({ must: [[t, t, t]] })));
+    case 'pinfu': return min([{ look: 'run', pairOk: (t) => !yh.includes(t), closed: true }]);
+    case 'iipeiko': return min(NUM.flatMap((c) => [1, 2, 3, 4, 5, 6, 7].map((n) => ({ must: [run(c, n), run(c, n)], closed: true }))));
+    case 'sanshoku': return min([1, 2, 3, 4, 5, 6, 7].map((n) => ({ must: NUM.map((c) => run(c, n)) })));
+    case 'ittsu': return min(NUM.map((c) => ({ must: [1, 4, 7].map((n) => run(c, n)) })));
+    case 'toitoi': return min([{ look: 'trip' }]);
+    case 'honitsu': return min(NUM.map((c) => ({ ok: (t) => t[0] === c || t[0] === 'z', needHonor: true })));
+    case 'chinitsu': return min(NUM.map((c) => ({ ok: (t) => t[0] === c })));
+    case 'chiitoi': return melds.length ? Infinity : 14 - kindsOf(hand).map((t) => Math.min(2, hand.filter((x) => x === t).length)).sort((a, b) => b - a).slice(0, 7).reduce((a, n) => a + n, 0);
+    default: return min([{}]);
+  }
+}
+const appFar = (yaku, hand, s) => M.yakuPlan(hand, yaku, { melds: s.melds || [], seatWind: s.seat || 'z2', roundWind: s.round || 'z1' })?.need ?? Infinity;
+const YAKUS = ['tanyao', 'yakuhai', 'pinfu', 'iipeiko', 'sanshoku', 'ittsu', 'toitoi', 'honitsu', 'chinitsu', 'chiitoi'];
+
+// まず、でたらめに作った手で、2つの計算が同じになるか
+let seedYk = 20261228; const rnd = (n) => { seedYk = (Math.imul(seedYk, 1103515245) + 12345) >>> 0; return Math.floor(seedYk / 4294967296 * n); };
+{
+  const TILES = [...M.ALL_TILES], run = () => { const c = NUM[rnd(3)], n = 1 + rnd(7); return [c + n, c + (n + 1), c + (n + 2)]; }, trip = () => { const t = TILES[rnd(34)]; return [t, t, t]; }, WINDS = ['z1', 'z2', 'z3', 'z4'];
+  let hands = 0;
+  for (let k = 0; hands < 600 && k < 20000; k++) {
+    // 役がつきやすいように、かたよった手もまぜる
+    const mode = rnd(5), one = NUM[rnd(3)], n0 = 1 + rnd(7);
+    const pick = () => (mode === 0 ? run() : mode === 1 ? trip() : mode === 2 ? (rnd(2) ? run() : trip()).map((t) => (isNum(t) ? one + t[1] : t)) : mode === 3 ? run().map((t, i) => t[0] + (n0 + i)) : rnd(3) ? run() : trip());
+    const sets = [pick(), pick(), pick(), pick()], pair = TILES[rnd(34)], count = {};
+    if (mode === 2 && isNum(pair) && pair[0] !== one) continue;
+    if ([...sets.flat(), pair, pair].some((t) => { count[t] = (count[t] || 0) + 1; return count[t] > 4; })) continue;
+    const nOpen = rnd(3) ? 0 : 1 + rnd(3), melds = sets.slice(0, nOpen), inside = [...sets.slice(nOpen).flat(), pair, pair], win = inside[rnd(inside.length)], hand = takeAway(inside, [win]);
+    const s = { hand, melds, seat: WINDS[rnd(4)], round: WINDS[rnd(2)], riichi: !nOpen && !rnd(2), tsumo: !rnd(2) }, app = appYaku(s, win), mine = countYaku({ ...s, win });
+    if (app.yakuman) continue;
+    hands++;
+    const what = `${[...hand].sort().join(' ')} + ${win}${nOpen ? ` 鳴 ${melds.map((m) => m.join('')).join(' ')}` : ''}（自分${s.seat}・場${s.round}${s.riichi ? '・リーチ' : ''}${s.tsumo ? '・ツモ' : ''}）`;
+    assert.equal(app.han, mine.han, `役の計算：${what}：アプリは${app.list} ${app.han}翻、別の計算は${mine.lists.join(' / ')} ${mine.han}翻`);
+    assert.ok(!mine.han || mine.lists.includes(app.list), `役の計算：${what}：アプリは${app.list}、別の計算は${mine.lists.join(' / ')}`);
+  }
+  assert.equal(hands, 600);
+  for (let k = 0; k < 60; k++) {
+    // 3回に1回は、1つの色にかたよった手（ホンイツとチンイツのちがいが出る）
+    const wall = TILES.flatMap((t) => [t, t, t, t]), one = k % 3 ? null : NUM[rnd(3)], nOpen = rnd(3) ? 0 : 1, melds = [];
+    const draw = () => { let i = rnd(wall.length); for (let n = 0; one && wall[i][0] !== one && n < 9; n++) i = rnd(wall.length); return wall.splice(i, 1)[0]; };
+    if (nOpen) { let g; do g = rnd(2) ? run() : trip(); while (!takeAway(wall, g)); for (const t of g) wall.splice(wall.indexOf(t), 1); melds.push(g); }
+    const s = { melds, seat: WINDS[rnd(4)], round: WINDS[rnd(2)] }, hand = Array.from({ length: 13 - nOpen * 3 + rnd(2) }, draw);
+    for (const y of [...YAKUS, 'any']) assert.equal(appFar(y, hand, s), farTo(y, hand, s), `あと何枚の計算：${[...hand].sort().join(' ')} 鳴 ${melds.map((m) => m.join('')).join(' ')}：${y}`);
+  }
+}
+// 説明に書いたことが、手の牌でも本当か（レッスンの何番目のステップか）
+const closedNow = (s) => countYaku({ ...s, hand: [...s.hand, ...s.melds.flat()], melds: [] }), afterCut = (s, t) => { const rest = takeAway(s.hand, [t]); return M.ALL_TILES.filter((w) => rest.filter((x) => x === w).length < 4 && countYaku({ ...s, hand: rest, win: w }).lists.join(' ').split(' ').includes(s.yaku)); };
+const plainText = (t) => String(t || '').replace(/<[^>]+>/g, '');
+/** t を切ったあと、その役であがれる牌が list だけで、説明にもそう書いてあるか */
+const afterSay = (s, t, list) => afterCut(s, t).join(' ') === list && ['か', 'と'].some((c) => plainText(s.why).includes(list.split(' ').map(M.tileName).join(c)));
+const countOf = (h, f) => h.filter(f).length, pairsOf = (h) => kindsOf(h).filter((t) => h.filter((x) => x === t).length >= 2).length;
+const YK_SAYS = {
+  'mahjong.yk-tanyao 2': (s) => afterSay(s, 'p9', 'm4 m7'),
+  'mahjong.yk-tanyao 4': (s) => ['s6', 's9'].every((t) => farBy(takeAway(s.hand, [t]), [], {}) === 1) && afterCut(s, 's6').length === 0,
+  'mahjong.yk-tanyao 6': (s) => farBy(takeAway(s.hand, ['s2']), s.melds, {}) === 1 && farBy(takeAway(s.hand, ['s6']), s.melds, {}) === 1 && countYaku({ ...s, hand: takeAway(s.hand, ['s2']), win: 's5' }).han === 0 && countYaku({ ...s, hand: takeAway(s.hand, ['s6']), win: 's3' }).han === 0,
+  'mahjong.yk-pinfu 7': (s) => afterSay(s, 'p5', 's4 s7'),
+  'mahjong.yk-iipeiko 3': (s) => afterSay(s, 'm5', 'p9 s5'),
+  'mahjong.yk-sanshoku 3': (s) => afterSay(s, 'p5', 's2'),
+  'mahjong.yk-ittsu 3': (s) => afterSay(s, 'p4', 'p5'),
+  'mahjong.yk-ittsu 6': (s) => ['m4', 'm7'].every((w) => countYaku({ ...s, win: w }).han === 2),
+  'mahjong.yk-toitoi 3': (s) => afterSay(s, 's6', 'm2 p5'),
+  'mahjong.yk-honitsu 2': (s) => afterSay(s, 's4', 'p6 p9'),
+  'mahjong.yk-chiitoi 2': (s) => afterSay(s, 'p7', 's2'),
+  'mahjong.yk-naki 4': (s) => closedNow(s).han === 4 && closedNow(s).lists.join() === 'iipeiko pinfu tanyao tsumo',
+  'mahjong.yk-naki 5': (s) => closedNow(s).han === 6 && s.melds.map((m) => m.join('')).join(' ') === 'z6z6z6 s4s5s6',
+  'mahjong.yk-nerau 2': (s) => s.hand.every((t) => isNum(t) && !'19'.includes(t[1])),
+  'mahjong.yk-nerau 4': (s) => pairsOf(s.hand) === 5 && farTo('toitoi', s.hand) === 4 && farTo('chiitoi', s.hand) === 2,
+  'mahjong.yk-nerau 5': (s) => countOf(s.hand, (t) => 'pz'.includes(t[0])) === 11 && countOf(s.hand, (t) => 'ms'.includes(t[0])) === 2,
+  'mahjong.yk-nerau 6': (s) => farTo('sanshoku', [...s.hand, 'm5', 'p5']) === farTo('sanshoku', s.hand) - 2,
+  'mahjong.yk-nerau 7': (s) => kindsOf(s.hand.filter((t) => t[0] === 'm')).length === 7 && farTo('ittsu', [...s.hand, 'm3', 'm5']) === farTo('ittsu', s.hand) - 2,
+  'mahjong.yk-nerau 8': (s) => farTo('toitoi', s.hand, s) === 2 && pairsOf(s.hand) === 4,
+  'mahjong.yk-matome 5': (s) => afterSay(s, 's1', 'p3 p6') && countYaku({ ...s, hand: takeAway(s.hand, ['s1']), win: 'p9' }).han >= 1,
+  'mahjong.yk-matome 8': (s) => afterSay(s, 'p8', 's6'),
+  'mahjong.yk-matome 10': (s) => pairsOf(s.hand) === 5 && farTo('chiitoi', s.hand) === 2,
+};
+const SUIT_OF = { 萬: 'm', 筒: 'p', 索: 's' }, namesIn = (t) => [...plainText(t).matchAll(/([1-9・と]*[1-9])([萬筒索])/g)].flatMap(([, n, c]) => [...n].filter((d) => /\d/.test(d)).map((d) => SUIT_OF[c] + d));
+let ykProblems = 0; const ykAsks = {}, ykSaid = new Set();
+for (const l of yakuCourse) l.steps.forEach((s, i) => {
+  const id = `${l.id} ${i + 1}ページ目`, key = `${l.id} ${i + 1}`;
+  if (s.groups) { const c = M.toCounts(s.groups.flat()); assert.ok(s.groups.every((g) => g.length >= 2 && g.length <= 3) && c.every((n) => n <= 4), `${id}：見せる牌`); }
+  if (s.type === 'quiz') { ykProblems++; assert.ok(s.choices[s.answer] && s.choices.every((c, k) => k === s.answer || c.why), `${id}：選択肢`); }
+  if (s.type !== 'yk') return;
+  ykProblems++; ykAsks[s.ask] = (ykAsks[s.ask] || 0) + 1;
+  const melds = s.melds || [], size = 13 - melds.length * 3, cx = { seat: s.seat || 'z2', round: s.round || 'z1' };
+  // 牌の枚数と、鳴いた組の形
+  assert.equal(s.hand.length, size + (s.ask === 'cut' ? 1 : 0), `${id}：手の枚数`);
+  for (const [k, n] of M.toCounts([...s.hand, ...melds.flat(), ...(s.win ? [s.win] : [])]).entries()) assert.ok(n <= 4, `${id}：${M.ALL_TILES[k]}が${n}枚`);
+  assert.ok(melds.every((m) => splitSets(m).length === 1 && m.length === 3), `${id}：鳴いた組`);
+  assert.ok(!(melds.length && s.riichi) && s.hint && s.why, `${id}：リーチと鳴き・ヒント・説明`);
+  // アプリの計算と、別の計算が同じか
+  const same = (win) => { const a = appYaku(s, win), b = countYaku({ ...s, win }); assert.equal(a.han, b.han, `${id}：${M.tileName(win)}であがったときの翻（${a.list} / ${b.lists.join(' / ')}）`); assert.ok(!b.han || b.lists.includes(a.list), `${id}：${M.tileName(win)}であがったときの役`); assert.equal(ykTool.ykRows(s, win).reduce((n, r) => n + r[1], 0), b.han, `${id}：${M.tileName(win)}であがったときの、役の表の合計`); return b; };
+  const waits = s.ask === 'cut' || s.ask === 'pick' || s.ask === 'plan' ? [] : M.ALL_TILES.filter((t) => [...s.hand, ...melds.flat()].filter((x) => x === t).length < 4 && (splitHand([...s.hand, t]).length || sevenPairs([...s.hand, t])));
+  const has = (win, y) => { const b = same(win); return y === 'yakuhai' ? /:/.test(b.lists[0] || '') : (b.lists[0] || '').split(' ').includes(y); };
+  if (waits.length) assert.equal([...M.waits(M.sortTiles(s.hand), 4 - melds.length)].sort().join(), [...waits].sort().join(), `${id}：待ち`);
+  if (s.win) assert.ok(waits.includes(s.win), `${id}：あがり牌`);
+  const dora = s.dora ? [...s.hand, ...melds.flat(), s.win].filter((t) => t === s.dora).length : 0;
+  assert.equal(ykTool.ykDora(s, s.win), dora, `${id}：ドラの枚数`);
+  let told = null, wrongKeys = null;   // told＝答えのときの翻（説明と照らす）、wrongKeys＝はずれの選択肢
+  if (s.ask === 'agari') {
+    const ok = waits.filter((t) => has(t, s.yaku));
+    assert.ok(ok.length === 1 && waits.length > 1, `${id}：正解が${ok.length}つ、選択肢が${waits.length}つ`);
+    told = same(ok[0]).han; wrongKeys = waits.filter((t) => t !== ok[0]);
+    if (/あがれません|役が1つもな/.test(s.why)) assert.ok(wrongKeys.every((t) => !same(t).han), `${id}：ほかの待ちにも役がある`);
+  } else if (s.ask === 'cut') {
+    const far = Object.fromEntries(kindsOf(s.hand).map((t) => { const rest = takeAway(s.hand, [t]), n = farTo(s.yaku, rest, { melds, ...cx }); assert.equal(appFar(s.yaku, rest, s), n, `${id}：${M.tileName(t)}を切ったときの「あと何枚」`); return [t, n]; })), best = Math.min(...Object.values(far)), ok = Object.keys(far).filter((t) => far[t] === best);
+    assert.ok(ok.length === 1 && best < 9, `${id}：いちばんよい切り方が${ok.map(M.tileName).join('・')}`);
+    assert.ok(s.why.includes(M.tileName(ok[0])) || s.why.includes(M.tileName(ok[0]).replace(/^\d/, (d) => `${d}`)), `${id}：説明に、切る牌（${M.tileName(ok[0])}）がない`);
+    wrongKeys = Object.keys(far).filter((t) => t !== ok[0]);
+  } else if (s.ask === 'yaku') {
+    const b = same(s.win), list = appYaku(s, s.win).list.split(' ').filter(Boolean).map((k) => (k.includes(':') ? 'yakuhai' : k)), want = s.opts.filter((k) => list.includes(k));
+    assert.ok(list.every((k) => s.opts.includes(k)), `${id}：ついている役（${list.join('・')}）が、選択肢にない`);
+    assert.ok(s.opts.length > want.length, `${id}：はずれの役がない`);
+    told = b.han; wrongKeys = [...s.opts.filter((k) => !want.includes(k)), ...(want.length ? ['none'] : [])];
+  } else if (s.ask === 'han') {
+    const b = same(s.win); told = b.han ? b.han + dora : 0; wrongKeys = s.opts.filter((n) => n !== told).map(String);
+    assert.ok(s.opts.includes(told) && s.opts.length >= 3 && new Set(s.opts).size === s.opts.length, `${id}：答えは${told}翻`);
+  } else if (s.ask === 'pinfu') {
+    // 4つの条件を、分け方ごとに数え直す（いちばん足りないものが少ない分け方で）
+    const lack = splitHand([...s.hand, s.win]).flatMap(({ sets, pair }) => sets.flatMap((g) => (g.includes(s.win) ? [[...(melds.length ? ['open'] : []), ...(sets.some((q) => q[0] === q[1]) ? ['trip'] : []), ...(['z5', 'z6', 'z7', cx.seat, cx.round].includes(pair) ? ['pair'] : []), ...(g[0] !== g[1] && ((g[0] === s.win && g[2][1] !== '9') || (g[2] === s.win && g[0][1] !== '1')) ? [] : ['wait'])]] : []))).sort((a, b) => a.length - b.length)[0];
+    assert.ok(lack.length <= 1, `${id}：足りない条件が${lack.length}つ（${lack.join('・')}）`);
+    assert.equal(ykTool.ykPinfu(s, s.win).join(), lack.join(), `${id}：足りない条件`);
+    assert.equal(has(s.win, 'pinfu'), !lack.length, `${id}：ピンフ`);
+    assert.ok(same(s.win).han > 0, `${id}：あがれない手`);
+    wrongKeys = ['ok', 'trip', 'pair', 'wait', ...(melds.length ? ['open'] : [])].filter((k) => k !== (lack[0] || 'ok'));
+  } else if (s.ask === 'plan') {
+    const far = Object.fromEntries(s.opts.map((k) => { const n = farTo(k, s.hand, { melds, ...cx }); assert.equal(appFar(k, s.hand, s), n, `${id}：${k}まで`); return [k, n]; })), best = Math.min(...Object.values(far)), ok = s.opts.filter((k) => far[k] === best);
+    assert.ok(ok.length === 1 && s.opts.length >= 3, `${id}：いちばん近い役が${ok.join('・')}`);
+    const short = { tanyao: 'タンヤオ', yakuhai: '役牌', honitsu: 'ちがう色', chiitoi: '七対子', sanshoku: '三色', ittsu: '一気通貫', toitoi: 'トイトイ' }[ok[0]]; assert.ok(s.why.includes(short), `${id}：説明に役の名前がない`);
+    wrongKeys = s.opts.filter((k) => k !== ok[0]);
+  } else {
+    assert.equal(s.ask, 'pick', `${id}：問題の種類`);
+    const good = kindsOf(s.hand).filter((t) => ['z5', 'z6', 'z7', cx.seat, cx.round].includes(t));
+    assert.ok(good.length && good.every((t) => plainText(s.why).includes(M.tileName(t))), `${id}：説明に役牌の名前がない`);
+    wrongKeys = kindsOf(s.hand).filter((t) => !good.includes(t));
+  }
+  // まちがいの説明は、まちがいの選択肢だけに書いてあるか
+  for (const k of Object.keys(s.misses || {})) assert.ok(wrongKeys.includes(k), `${id}：はずれの説明 ${k}`);
+  // 説明に書いた翻が、計算と合っているか
+  if (told != null && (s.ask !== 'agari' || /\d翻/.test(s.why))) assert.ok(told ? plainText(s.why).includes(`${told}翻`) : /あがれません|役なし/.test(s.why), `${id}：説明の翻が、計算（${told}翻）と合わない`);
+  // 説明・ヒントに出てくる牌が、手・鳴いた組・待ち・これから入れる牌のどれかにあるか
+  const plans = s.ask === 'cut' ? [M.yakuPlan(takeAway(s.hand, [s.hand.find((t) => !wrongKeys.includes(t))]), s.yaku, { melds, seatWind: cx.seat, roundWind: cx.round })] : s.ask === 'plan' ? s.opts.map((k) => M.yakuPlan(s.hand, k, { melds, seatWind: cx.seat, roundWind: cx.round })) : [];
+  const seenTiles = new Set([...s.hand, ...melds.flat(), ...(s.win ? [s.win] : []), ...waits, ...plans.filter(Boolean).flatMap((p) => p.sets.flat()), ...(s.ask === 'cut' ? kindsOf(s.hand).flatMap((t) => M.waits(M.sortTiles(takeAway(s.hand, [t])), 4 - melds.length)) : [])]);
+  for (const [where, t] of [['説明', s.why], ['ヒント', s.hint], ...Object.values(s.misses || {}).map((x) => ['はずれの説明', x])]) for (const n of namesIn(t)) assert.ok(seenTiles.has(n), `${id}：${where}の${M.tileName(n)}が、手にない`);
+  if (YK_SAYS[key]) { ykSaid.add(key); assert.ok(YK_SAYS[key](s), `${id}：説明の中身が、計算と合わない`); }
+});
+assert.equal(ykSaid.size, Object.keys(YK_SAYS).length, `確かめていない説明：${Object.keys(YK_SAYS).filter((k) => !ykSaid.has(k)).join('、')}`);
 
 // ── 将棋「駒得の手筋」 ──
 const BIG = S.BIG, DEPTH = 9;   // 時間ではなく深さで読むので、結果は毎回同じ
@@ -778,4 +1020,4 @@ for (const l of chuban) l.steps.forEach((s, i) => {
   }
 });
 
-console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${mamoriProblems} mahjong riichi-defence problems, ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
+console.log(`PASS: chapter order, lesson ids, ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${mamoriProblems} mahjong riichi-defence problems, ${ykProblems} mahjong yaku problems (${Object.entries(ykAsks).map(([k, n]) => `${k} ${n}`).join(', ')}), ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${goProblems} go middle-game problems (${goRead} read by the engine)`);
