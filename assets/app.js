@@ -466,7 +466,7 @@ const NS_APP = (async () => {
     }
     if (kind === '_review') {
       // 強くなるコース・道場の問題から10問。対局・解説は除く。間違えた問題は「自分の悪手から」で出し直す（関数で判定する問題は保存できないので除く）
-      const SKIP = new Set(['teach', 'play', 'play4', 'gfree', 'kpkplay']);
+      const SKIP = new Set(['teach', 'play', 'play4', 'gfree', 'kpkplay', 'kachiplay']);
       const pool = [];
       for (const c of g.chapters) {
         if (!/強くなる|道場/.test(c.title)) continue;
@@ -909,7 +909,7 @@ const NS_APP = (async () => {
     const tagsOf = (ch, l) => ({
       todo: !store.isDone(l.id),
       dojo: /道場|強くなる/.test(ch.title) || /道場/.test(l.title),
-      play: l.steps.some((s) => s.type === 'play' || s.type === 'play4' || s.type === 'kpkplay'),
+      play: l.steps.some((s) => ['play', 'play4', 'kpkplay', 'kachiplay'].includes(s.type)),
     });
     const FILTERS = [['all', 'すべて'], ['todo', 'まだのレッスン'], ['dojo', '道場・強くなるコース'], ['play', '対局']];
     const counts = { all: 0, todo: 0, dojo: 0, play: 0 };
@@ -1364,6 +1364,21 @@ const NS_APP = (async () => {
       }
     }
     section('チェスの両取り・ピンの問題が、盤と合っている', !wzFails.length, wzs, wzFails);
+
+    // チェス「勝ちきる」：正解が指せて、引き分けにならないか。キング＋クイーン（ルーク）だけの局面は、詰みまでの手数の表とも比べる
+    const kcFails = [];
+    let kcs = 0;
+    for (const l of flat(GAMES.chess)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'kachi') continue;
+      kcs++;
+      for (const e of NS_LESSON.kachiErrors(st).slice(0, 3)) kcFails.push(`${l.id} #${i}：${e}`);
+      for (let s = st; s; s = s.next && NS_LESSON.kachiNext(s, s.good[0])) {
+        const list = s.opts ? null : NS_KXK.moves(s.board);
+        if (list) for (const m of s.good || []) if (!list.find((x) => x.from + x.to === m)?.n) kcFails.push(`${l.id} #${i}：${m} では、詰ませられない`);
+      }
+      if (kcs % 10 === 0) await breathe();
+    }
+    section('チェスの勝ちきる問題が、詰みまでの表と合っている', !kcFails.length, kcs, kcFails);
 
     // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
     prog.textContent = '1手詰めの検算中…';
@@ -1911,7 +1926,7 @@ const NS_APP = (async () => {
       }
       // 苦手の練習：いちばん多い種類のレッスンがまだ先の章なら、つぎに多いものをすすめる
       const games = [1, 2].map((at) => ({ at, kinds: { posi: 4, hang: 2 } })), ch = flat(GAMES.chess);
-      for (const [n, want] of [[14, 'hang'], [40, 'posi']]) {
+      for (const [n, want] of [[14, 'hang'], [ch.findIndex((l) => l.id === 'chess.calc'), 'posi']]) {
         mns++;
         finish(ch.slice(0, n), { games: { chess: games } });
         const got = weakPoint(GAMES.chess, 3);
