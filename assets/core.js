@@ -6905,7 +6905,7 @@ const COACH_FACTORY = () => {
     return { text, mood, arrows: key === 'fork' || key === 'hits' ? (good.arrows || []) : [], kind: 'good' };
   }
 
-  return { recommend, whyGood, moveText, THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, gainOfMove, readingLines, discardRoutes, mateRun, withMateRun };
+  return { recommend, whyGood, moveText, THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, gainOfMove, readingLines, discardRoutes, swapGain, mateRun, withMateRun };
 };
 const NS_COACH = COACH_FACTORY();
 
@@ -11692,6 +11692,29 @@ const NS_PLAY = (() => {
     },
   };
 
+  // はじめの10手だけを指して、5つの仕事を点検する練習。10手のあとも、そのまま続けて指せる
+  CHESS_SETUPS.open10 = {
+    w: 8, h: 8, side: 'w', depth: 2, board: null, special: true, ten: 10,
+    win: '相手のキングをチェックメイトする',
+    prompt: '白で、<strong>はじめの10手</strong>を指します。10手たったら、5つの仕事ができたかを点検します。勝ち負けは、気にしなくて大丈夫です。',
+  };
+  /** はじめの10手の点検。frames ＝ 棋譜（1枚目が開始局面）。5つの仕事の、できた・できていないを返す */
+  function openScore(frames, me = 'w') {
+    const C = NS_CHESS, foe = me === 'w' ? 'b' : 'w', b = frames[frames.length - 1].pos, mine = frames.slice(1).filter((f) => f.mover === me).map((f) => f.mv);
+    const kind = (m) => C.kindOf(m.piece), pts = (c) => Object.values(b).reduce((t, p) => t + (C.colorOf(p) === c ? { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 }[C.kindOf(p)] : 0), 0);
+    const rank = me === 'w' ? '1' : '8', asleep = [['b', 'N'], ['c', 'B'], ['f', 'B'], ['g', 'N']].filter(([f, k]) => b[f + rank] && C.colorOf(b[f + rank]) === me && C.kindOf(b[f + rank]) === k).map(([f]) => f + rank);
+    const castle = mine.findIndex((m) => kind(m) === 'K' && Math.abs(m.from.charCodeAt(0) - m.to.charCodeAt(0)) === 2), queen = mine.findIndex((m) => kind(m) === 'Q');
+    // 相手が駒を取ったところで終わっていて、すぐ取り返せるなら、そのぶんを先に数える
+    const last = frames[frames.length - 1], back = last.mover === foe && last.mv.took ? Math.max(0, NS_COACH.swapGain('chess', b, last.mv.to, me, { w: 8, h: 8 })) : 0, gain = pts(me) - pts(foe) + back;
+    return [
+      mine.some((m) => kind(m) === 'P' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) ? [true, '真ん中へ、ポーンを進めた'] : [false, 'まだ、真ん中（e4・d4）へポーンが進んでいません'],
+      asleep.length < 2 ? [true, `ナイトとビショップを、${4 - asleep.length}枚出した`] : [false, `まだ出ていないナイトとビショップが、${asleep.length}枚あります（${asleep.join('・')}）`],
+      castle >= 0 ? [true, `キャスリングした（${castle + 1}手目）`] : [false, 'まだ、キャスリングしていません'],
+      queen < 0 || queen >= 5 || mine[queen].took ? [true, 'クイーンは、あとまわしにした'] : [false, `クイーンを、${queen + 1}手目に出しました。少し早めです`],
+      gain >= -1 ? [true, gain > 0 ? `駒の点で、${gain}点得している` : gain ? '駒の損は、ポーン1つだけ' : '駒を損していない'] : [false, `駒の点で、${-gain}点損しています`],
+    ].map(([ok, text]) => ({ ok, text }));
+  }
+
   /** 終盤ドリル用に、王手のかかっていないランダムな配置を作る */
   function randomEndgame(pieces) {
     const files = 'abcdefgh';
@@ -12086,6 +12109,23 @@ const NS_PLAY = (() => {
     });
     let lastResult = null;
     let resultSaved = false;   // この局の勝敗をもう記録したか（「1手もどす」で指し直しても二重に記録しない）
+    let checked = false;       // はじめの10手の点検（cfg.ten）を、もう出したか
+    /** はじめの10手の点検：10手指したところで、5つの仕事ができたかを出す。4つできていれば合格。このまま続けて指してもよい */
+    const tenDone = () => {
+      const list = openScore(kifu, me), n = list.filter((x) => x.ok).length;
+      checked = true; busy = true;
+      saver.clear();
+      tell(`${cfg.ten}手まで指しました。`);
+      const html = `<b>はじめの${cfg.ten}手の点検：5つのうち${n}つ</b><ul class="tenlist">${list.map((x) => `<li data-ok="${x.ok}">${x.text}</li>`).join('')}</ul>`;
+      const on = { label: 'このまま続きを指す', variant: 'ghost', onClick: () => { busy = false; ctx.clear(); persist(); tell(C.inCheck(position, me, opts) ? 'あなたのキングがチェックされています。' : 'あなたの番です。'); warnThreat(); paintActions(); } };
+      coach.say({ text: n === 5 ? 'かんぺきです！ この形なら、どこからでも戦えます。' : n === 4 ? 'いい形です！ あと1つも、つぎにやってみましょう。' : '△のところを、つぎは意識してみましょう。', mood: n >= 4 ? 'happy' : 'think' });
+      // 点検の表は、スマホでは画面の下にかくれるので、見えるところまで動かす
+      setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector('.tenlist')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
+      if (n >= 4) return ctx.solved(html, [{ label: 'もう一度', variant: 'ghost', onClick: reset }, on]);
+      ctx.miss();
+      ctx.say(html, 'ng');
+      ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: reset }, on, { label: '次へ進む', variant: 'ghost', onClick: () => { ctx.solved(); ctx.advance(); } }]);
+    };
     const quiz = makeThreatQuiz({ status, paint: (m) => paint(m), say: (t) => coach.say(t) });
     const predict = makePredictDrill({ status, game: 'chess', label: (mv) => ` ${mv.from}→${mv.to} ` });
     let predictMsg = null;
@@ -12108,7 +12148,7 @@ const NS_PLAY = (() => {
       opts = cfg.special
         ? { ...baseOpts, castle: { w: { k: true, q: true }, b: { k: true, q: true } }, ep: null }
         : { ...baseOpts };
-      turn = 'w'; from = null; busy = false; finished = false; quiet = 0; resultSaved = false;
+      turn = 'w'; from = null; busy = false; finished = false; quiet = 0; resultSaved = false; checked = false;
       level.newGame();
       seen = new Map(); remember();
       history = []; recap = [];
@@ -12136,6 +12176,7 @@ const NS_PLAY = (() => {
         remember();
       }
       paint(kifu.length > 1 ? kifu[kifu.length - 1].mark : {});
+      checked = !!cfg.ten && history.length >= cfg.ten && (turn === me || history.length > cfg.ten);   // 点検のあとの続きなら、もう点検しない
     };
     const startOrResume = () => {
       const sv = saver.load();
@@ -12262,6 +12303,7 @@ const NS_PLAY = (() => {
       busy = false;
       const r = verdict();
       if (r) return finish(r);
+      if (cfg.ten && !checked && history.length >= cfg.ten) return tenDone();
       tell(C.inCheck(position, me, opts) ? 'あなたのキングがチェックされています。' : 'あなたの番です。');
       warnThreat();
       if (!quiz.active) chessTheirs(mv, victim);
@@ -12352,13 +12394,13 @@ const NS_PLAY = (() => {
         return { kind: 'tip', what: 'キングを動かしたので、もうキャスリングはできません',
           why: 'キャスリングは、キングもルークも一度も動いていないときだけできます。序盤はキングを動かさず、キャスリングを目指しましょう。',
           talk: 'キングが動きました。これで、もうキャスリングはできません。序盤はキングを動かさないのがコツです。',
-          mood: 'hmm', marks: { [sq]: 'hint' }, lesson: '' };
+          mood: 'hmm', marks: { [sq]: 'hint' }, lesson: '', link: '#/chess/chess.hajime-castle' };
       }
       if (kind === 'Q' && n <= 4 && !took && talker.first('oqueen')) {
         return { kind: 'tip', what: '序盤に、クイーンを早く出しました',
           why: 'クイーンは強いぶん、相手のナイトやビショップに追い回されて、そのたびに逃げる手が必要になります。',
           talk: 'クイーンが早く出ましたね。追い回されやすいので、先にナイトとビショップを出すのがおすすめです。',
-          mood: 'hmm', marks: { [sq]: 'hint' }, lesson: '' };
+          mood: 'hmm', marks: { [sq]: 'hint' }, lesson: '', link: '#/chess/chess.hajime-queen' };
       }
       if ((kind === 'N' || kind === 'B') && n <= 8 && !took) {
         const movedBefore = history.slice(0, -1).some((h) => h.move.to === mfrom);
@@ -12369,7 +12411,7 @@ const NS_PLAY = (() => {
           return { kind: 'tip', what: '序盤に、同じ駒を2回動かしました',
             why: 'まだ出ていない駒があるうちは、新しい駒を1つずつ出すほうが、全体の働きが早くそろいます。',
             talk: '同じ駒を2回動かしましたね。序盤は、まだ出ていない駒を1つずつ出していくのが近道です。',
-            mood: 'think', marks: { [sq]: 'hint' }, lesson: '' };
+            mood: 'think', marks: { [sq]: 'hint' }, lesson: '', link: '#/chess/chess.hajime-ikkai' };
         }
       }
       return null;
@@ -12524,6 +12566,7 @@ const NS_PLAY = (() => {
       recap = recap.filter((x) => x.n <= history.length);
       recapBox.innerHTML = '';
       from = null; busy = false; finished = false;
+      if (history.length < cfg.ten) checked = false;   // 点検の前まで戻ったら、もう一度点検する
       quiz.clear(); predict.clear(); predictMsg = null;
       coach.clear(); ctx.clear(); paint();
       coach.say({ text: pickOne(['1手もどしました。今度はどう指しますか？', 'やり直しです。指す前に「その駒、取られない？」を確かめましょう。']), mood: 'think' });
@@ -12553,6 +12596,8 @@ const NS_PLAY = (() => {
         { label: 'ヒント', variant: 'ghost', onClick: hint },
         { label: '1手もどす', variant: 'ghost', onClick: undo, disabled: !history.length },
         { label: '最初から', variant: 'ghost', onClick: reset },
+        // 10手の点検に合格したあと、続けて指しているときも、いつでも終われる
+        ...(cfg.ten && ctx.isSolved() ? [{ label: 'レッスンを終える', variant: 'ghost', onClick: () => ctx.advance() }] : []),
       ]);
     }
 
@@ -16030,7 +16075,7 @@ const NS_PLAY = (() => {
     }
   }
 
-  return { dress, CHESS_SETUPS, GO_SETUPS, SHOGI_SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
+  return { dress, CHESS_SETUPS, openScore, GO_SETUPS, SHOGI_SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
     mjLog: { readMahjongLog, reviewMahjongGame, tenhouUrlInfo }, coachFace: faceSVG, recordText };
 })();
 
@@ -17161,7 +17206,7 @@ const NS_LESSON = (() => {
   //    解説・ヒントなど「問題の中身ではない文章」はIDの計算に入れない。誤字を直したり
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
   const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds',
-    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view', 'show', 'aim', 'threat', 'replies']);
+    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view', 'show', 'aim', 'threat', 'replies', 'other', 'not']);
   const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
   /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
   const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
@@ -18345,14 +18390,17 @@ const NS_LESSON = (() => {
     const toMove = (x) => (x ? { from: x.slice(0, 2), to: x.slice(2, 4) } : null), told = toMove(s.replies?.[move.from + move.to]), threat = toMove(s.threat);
     const mate = C.findMateIn1(after, foe, opts)[0];
     if (mate) return { ...mate, kind: 'mate' };
+    if (s.replies?.[move.from + move.to] === '') return null;   // 盤では何も見せない（文章だけ）
     /** r で取られたときの、こちらの差し引きの損（取り返せるなら、そのぶんを引く） */
     const lossOf = (r) => {
       const next = C.applyMove(after, r.from, r.to, opts), got = r.to === move.to && before[r.to] ? before[r.to] : null;
-      return { got, loss: chessPt(after[r.to]) - (got ? chessPt(got) : 0) - (K.realAttackers('chess', next, r.to, side, opts).length ? chessPt(after[r.from]) : 0) };
+      const loss = chessPt(after[r.to]) - (got ? chessPt(got) : 0) - (K.realAttackers('chess', next, r.to, side, opts).length ? chessPt(after[r.from]) : 0);
+      // 序盤の問題では、取り合いを最後まで数える（守りがクイーンだけで、取り返すと、もっと損をする形など）
+      return { got, loss: s.aim === 'open' ? Math.max(loss, K.swapGain('chess', after, r.to, foe, opts) - (got ? chessPt(got) : 0)) : loss };
     };
     if (can(told)) return after[told.to] ? { ...told, kind: 'take', name: C.PIECE_JA[C.kindOf(after[told.to])], ...lossOf(told) } : { ...told, kind: 'told' };
     const read = (only) => (only.length ? C.deep.think(after, foe, opts, { depth: 5, timeMs: 400, only }) : null);
-    const takes = legal.filter((m) => after[m.to] && lossOf(m).loss >= (m.to === move.to ? 1 : 2));
+    const takes = legal.filter((m) => after[m.to] && lossOf(m).loss >= (m.to === move.to || s.aim === 'open' ? 1 : 2));
     if (!takes.length && !can(threat)) return null;
     const best = read(legal), take = read(takes), near = (r) => !!r && r.score >= best.score - 100;
     if (can(threat)) {
@@ -18363,6 +18411,85 @@ const NS_LESSON = (() => {
     const { from, to } = take.move;
     return { from, to, kind: 'take', name: C.PIECE_JA[C.kindOf(after[to])], ...lossOf(take.move) };
   }
+
+  /** 白（黒）の、まだはじめの場所にいるナイトとビショップ */
+  const asleepOf = (b, side) => [['b', 'N'], ['c', 'B'], ['f', 'B'], ['g', 'N']].map(([f, k]) => [f + (side === 'w' ? 1 : 8), side === 'w' ? k : k.toLowerCase()]).filter(([q, p]) => b[q] === p).map(([q]) => q);
+  const MID = ['d4', 'e4', 'd5', 'e5'];   // 真ん中の4マス
+  /**
+   * 序盤の問題（aim: 'open'）で、損はしないけれど、答えではない手への、ひとこと。
+   * 問題に書いた other を先に使う：P・N・B・Q ＝ その駒の手（N・B は、はじめの場所から出した手。もう出ている駒は N2・B2）、
+   * '*' ＝ まだ出ていないナイトかビショップを、良いマスへ出した手、any ＝ それ以外の全部。なければ、手の形から理由を選ぶ
+   */
+  function openNote(before, after, move, side, opts, other = null) {
+    const k = C.kindOf(before[move.from]), nm = C.PIECE_JA[k], f = move.from[0], to = move.to, own = (q, kind) => before[q] && C.colorOf(before[q]) === side && C.kindOf(before[q]) === kind;
+    const out = 'NB'.includes(k) && !asleepOf(before, side).includes(move.from), row = side === 'w' ? ['3', '2'] : ['6', '7'];
+    const edge = k === 'N' && 'ah'.includes(to[0]), block = k === 'B' && 'de'.includes(to[0]) && to[1] === row[0] && own(to[0] + row[1], 'P');
+    if (k === 'K' && Math.abs(f.charCodeAt(0) - to.charCodeAt(0)) === 2) return 'キャスリングも、大事な仕事です。でも、ここで見つけてほしいのは、別の手です。';
+    const said = (out ? other?.[`${k}2`] : edge || block ? null : other?.[k] || ('NB'.includes(k) && other?.['*'])) || other?.any;
+    if (said) return said;
+    if (k === 'P') return 'ah'.includes(f) ? '端のポーンを動かしても、真ん中は取れません。駒の道も、あきません。'
+      : f === 'f' || f === 'g' ? `${f} のポーンを動かすと、キングの前が、うすくなります。` : MID.includes(to) ? '真ん中へ進むのも、大事な仕事です。でも、ここで見つけてほしいのは、別の手です。' : 'ポーンは進みましたが、駒は1枚も出ていません。';
+    if (k === 'K') return move.from === (side === 'w' ? 'e1' : 'e8') ? 'キングが動くと、もうキャスリングができません。' : 'キングは、もう安全な所にいます。動かさなくて大丈夫です。';
+    if (k === 'R') return 'ルークが動くと、そちらがわのキャスリングができなくなります。';
+    if (k === 'Q') return 'クイーンを早く出すと、安い駒にねらわれて、逃げることになります。';
+    if (out) return `その${nm}は、もう出ています。同じ駒を2回動かすより、まだ出ていない駒を使いましょう。`;
+    if (edge) return `端のナイトは、行けるマスが${C.pseudoMoves(after, to, opts).length}つしかありません。`;
+    if (block) return `${to[0]} のポーンの前に立ったので、ポーンが進めません。もう1枚のビショップの道も、ふさがったままです。`;
+    return `${nm}は出ました。でも、ここで見つけてほしいのは、別の手です。`;
+  }
+
+  /**
+   * チェスの、盤の上のマスや駒をさがす問題（spots）の答え。rule ごとに、盤から計算する
+   *   home … まだ出ていない（はじめの場所にいる）ナイトとビショップ／mid … 真ん中の4マス
+   *   aim … from の駒が行ける、真ん中のマス／hit … at のマスをねらっている駒
+   *   path … wing（'k'＝右・'q'＝左）へキャスリングするときに、どかす駒／opens … 動くと、from のビショップの道が開くポーン
+   *   road … 直前の手（last）で、道が開いた駒（クイーン・ルーク・ビショップ）
+   */
+  function spotAnswer(s, opts = { w: 8, h: 8 }) {
+    const b = s.board, side = s.side || 'w', back = side === 'w' ? '1' : '8', mine = Object.keys(b).filter((q) => C.colorOf(b[q]) === side);
+    const go = (bd, q) => C.pseudoMoves(bd, q, opts);
+    if (s.rule === 'home') return asleepOf(b, side);
+    if (s.rule === 'mid') return [...MID];
+    if (s.rule === 'aim') return go(b, s.from).filter((q) => MID.includes(q));
+    if (s.rule === 'hit') return mine.filter((q) => go(b, q).includes(s.at));
+    if (s.rule === 'path') return (s.wing === 'q' ? ['b', 'c', 'd'] : ['f', 'g']).map((f) => f + back).filter((q) => b[q]);
+    if (s.rule === 'opens') return mine.filter((q) => { if (C.kindOf(b[q]) !== 'P') return false; const { [q]: gone, ...rest } = b; return go(rest, s.from).length > go(b, s.from).length; });
+    const { [s.last.slice(2, 4)]: moved, ...was } = b;
+    was[s.last.slice(0, 2)] = moved;
+    return mine.filter((q) => 'QRB'.includes(C.kindOf(b[q])) && q !== s.last.slice(2, 4) && go(b, q).length > go(was, q).length);
+  }
+  /** 盤の上の、マスや駒を全部タップする。not ＝ ちがう所を押したときの理由 { マス: '…', '*': 'どこでも' }。駒をさがす問題では、空いたマスは数えない */
+  STEPS.spots = (ctx) => {
+    const s = ctx.step, { board, opts } = boardSpec(ctx, s), b = s.board, answer = spotAnswer(s, opts), picked = new Set(), base = { ...(s.marks || {}), ...(s.from ? { [s.from]: 'sel' } : {}) };
+    const squares = ['mid', 'aim'].includes(s.rule), unit = squares ? 'か所' : '枚', kind = (q) => C.kindOf(b[q]), nm = (q) => C.PIECE_JA[kind(q)];
+    const marks = (all) => ({ ...base, ...Object.fromEntries((all ? answer : [...picked].filter((q) => answer.includes(q))).map((q) => [q, 'ok'])) });
+    ctx.prompt(s.prompt);
+    board.setPosition(b, marks());
+    const why = (q) => s.not?.[q] || s.not?.['*'] || {
+      home: () => (!'NB'.includes(kind(q)) ? 'さがすのは、ナイトとビショップです。' : `その${nm(q)}は、もう出ています。`),
+      mid: () => '真ん中は、盤のちょうど中央の、4つのマスです。', aim: () => (MID.includes(q) ? `${s.from} の${nm(s.from)}は、そこへは行けません。` : 'そこは、真ん中の4マスではありません。'),
+      hit: () => `その${nm(q)}は、${s.at} に届いていません。`, path: () => 'キングとルークの<strong>間</strong>にいる駒だけを、さがしてください。',
+      opens: () => (kind(q) === 'P' ? 'そのポーンが動いても、ビショップの道は開きません。' : 'さがすのは、ポーンです。'), road: () => `その${nm(q)}の道は、まだ開いていません。`,
+    }[s.rule]();
+    const done = (head) => {
+      board.onPick = null;
+      board.setPosition(b, marks(true));
+      const lines = { aim: () => answer.map((to) => ({ from: s.from, to, c: 'ok' })), hit: () => answer.map((from) => ({ from, to: s.at, c: 'ng' })) }[s.rule];
+      if (lines) board.flash(lines());
+      ctx.solved(`<b>${head}</b>${squares ? answer.join('・') : answer.map((q) => chessAt(b, q)).join('と ')}です。${s.why || ''}`);
+    };
+    board.onPick = (q) => {
+      if (picked.has(q) || (!squares && (!b[q] || C.colorOf(b[q]) !== (s.side || 'w')))) return;   // 空いたマスや、もう片方の駒は、ミスに数えない
+      picked.add(q);
+      if (!answer.includes(q)) { ctx.miss(); return ctx.say(`<b>そこではありません</b>${why(q)}`, 'ng'); }
+      sfx.place('chess');
+      const left = answer.filter((x) => !picked.has(x)).length;
+      if (!left) return done(answer.length > 1 ? '全部見つかりました' : '見つかりました');
+      board.setMarks(marks());
+      ctx.say(`あと ${left} ${unit}あります。`);
+    };
+    ctx.actions([{ label: '答えを見る', variant: 'ghost', onClick: () => { ctx.miss(); done('答え'); } }]);
+  };
 
   /**
    * 駒の行き先を、1つずつ押して調べる（チェス）。押すと、駒がそこへ動いて、届く相手の駒が矢印で出る。
@@ -18461,8 +18588,9 @@ const NS_LESSON = (() => {
    *   punish … 玉を守る問題（将棋）。間違いの手のあと、相手に詰まされるところを盤の上で見せる
    *   lines … punish の問題で、3手より長い詰みを見せるための手順（まちがいの手のあと、相手の手から詰みまで）
    *   show … チェス。間違いの手のあと、黒がどう指すか（駒を取る・逃げる・ねらっていた両取りをかける）を、盤の上で見せる
-   *     replies … 見せる手を決めておくとき { 'd1d5': 'e6d5' }（説明は misses に書く）／threat … 黒がねらっている両取りの手 'b4c2'
+   *     replies … 見せる手を決めておくとき { 'd1d5': 'e6d5' }（説明は misses に書く。'' なら、何も見せない）／threat … 黒がねらっている両取りの手 'b4c2'
    *     aim: 'fork' … 両取りの問題。1枚しかねらえない手などに、その理由を添える
+   *     aim: 'open' … 序盤の問題。損はしないけれど、序盤の仕事（真ん中・駒を出す・キャスリング）になっていない手に、その理由を添える
    *   tsume … 1手詰め（将棋）。答えは、盤のルールで詰みになったかどうか。詰まない王手のあとは、相手がどう防ぐか（逃げる・取る・間に入れる）を、盤の上で見せる
    *     misses … 'もとのマス＋行き先（成るときは +）'・'*G42'（4二に金を打つ）の形で書く／replies … 見せる相手の手を決めておくとき { '*G42': '3142' }
    */
@@ -18644,6 +18772,8 @@ const NS_LESSON = (() => {
         ctx.say(`<b>${review.level === 'blunder' ? 'それは危ない手です' : 'おしい'}</b>${own}`, 'ng');
       } else if (s.aim === 'fork' && (review.level === 'ok' || elsewhere) && forkNote(after, move.to)) {
         ctx.say(`<b>おしい</b>${forkNote(after, move.to)}${hint}`, 'ng');
+      } else if (s.aim === 'open' && (review.level === 'ok' || elsewhere) && openNote(before, after, move, side, cctx, s.other)) {
+        ctx.say(`<b>おしい</b>${openNote(before, after, move, side, cctx, s.other)}${hint}`, 'ng');
       } else if (taken) {
         // 打つ手は講評の対象にならないので、「打った駒がすぐ取られる」ことだけは、ここで伝える
         const jp = (q) => `${q[0]}${'一二三四五六七八九'[Number(q[1]) - 1]}`;
@@ -18723,16 +18853,16 @@ const NS_LESSON = (() => {
     const showReply = (after, move, own, hint) => {
       const r = chessReply(s, move, before, after, side, cctx);
       if (!r) return false;
-      const who = C.PIECE_JA[C.kindOf(after[r.from])], next = C.applyMove(after, r.from, r.to, cctx);
-      const auto = r.kind === 'mate' ? `黒の${who}が ${r.to} へ来て、キングの逃げ場がなくなりました。`
-        : r.kind === 'fork' ? `黒の${who}が、${r.aims.map((q) => chessAt(next, q)).join('と ')}を、同時にねらっています。`
+      const who = C.PIECE_JA[C.kindOf(after[r.from])], next = C.applyMove(after, r.from, r.to, cctx), them = side === 'w' ? '黒' : '白';
+      const auto = r.kind === 'mate' ? `${them}の${who}が ${r.to} へ来て、キングの逃げ場がなくなりました。`
+        : r.kind === 'fork' ? `${them}の${who}が、${r.aims.map((q) => chessAt(next, q)).join('と ')}を、同時にねらっています。`
           : r.kind !== 'take' ? ''
             : r.got ? `${C.PIECE_JA[C.kindOf(r.got)]}は取れましたが、${r.name}を取り返されました。差し引き${r.loss}点の損です。`
               : `${r.to} の${r.name}を、${r.from} の${who}に取られました。${r.loss < chessPt(after[r.to]) ? `取り返しても、差し引き${r.loss}点の損です。` : ''}`;
-      const head = { mate: 'チェックメイトされました', told: '黒は、こう応じます', fork: '両取りをかけられました', take: '黒に取られました' }[r.kind];
+      const head = { mate: 'チェックメイトされました', told: `${them}は、こう応じます`, fork: '両取りをかけられました', take: `${them}に取られました` }[r.kind];
       locked = true;
       ctx.actions([]);
-      ctx.say('<b>その手のあと、黒の番です</b>盤を見ていてください。');
+      ctx.say(`<b>その手のあと、${them}の番です</b>盤を見ていてください。`);
       setTimeout(() => {
         if (!ctx.alive() || ctx.isSolved()) return;
         after[r.to] ? sfx.capture('chess') : sfx.place('chess');
@@ -21897,5 +22027,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
 })();

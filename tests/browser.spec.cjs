@@ -509,6 +509,117 @@ test('Chess endgames: the king\'s space is shown, a draw or a lost piece is seen
   await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
 });
 
+test('Chess first ten moves: squares are tapped, castling follows Black\'s reply, mate is stopped as Black, and ten moves are checked', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度', exact: true });
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); }, press = (t) => page.getByRole('button', { name: t, exact: true }).click();
+  /** レッスン id の n 番目の問題だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DCHESS_HAJIME.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.chess', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n - 1]}`] });
+    }, [id, n]);
+    await open(page, 'chess/_daily');
+  };
+
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // 駒をさがす問題：ちがう駒には理由が出る。空いたマスを押しても、まちがいにはならない
+  await open(page, 'chess/chess.hajime-nani');
+  await press('わかった');
+  await at('a4');
+  await expect(said).toHaveCount(0);
+  await at('f3');
+  await expect(said).toContainText('そのナイトは、もう出ています');
+  await at('b1');
+  await expect(said).toContainText('あと 1 枚あります');
+  await at('c1');
+  await expect(said).toContainText('b1 のナイトと c1 のビショップです');
+  await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+  // マスをさがす問題：答えを見ると、残りのマスも出る
+  await only('chess.hajime-mannaka', 2);
+  await at('c4');
+  await expect(said).toContainText('そこではありません');
+  await at('d4');
+  await expect(said).toContainText('あと 3 か所');
+  await press('答えを見る');
+  await expect(said).toContainText('d4・e4・d5・e5');
+
+  // 損はしないけれど答えではない手：理由だけを出して、盤はそのまま。取られる手は、盤で見せる
+  await only('chess.hajime-knight', 4);
+  await move('b1c3');
+  await expect(said).toContainText('c3 からは、e5 に届きません');
+  await expect(piece('b1')).toHaveCount(1);
+  await only('chess.hajime-castle', 4);
+  await move('c4f7');
+  await expect(said).toContainText('黒に取られました', { timeout: 15000 });
+  await expect(said).toContainText('差し引き2点の損です');
+  await again.click();
+  // 続きのある問題：黒が指してから、キャスリング
+  await move('g1f3');
+  await expect(said).toContainText('黒も、ナイトを出しました', { timeout: 15000 });
+  await move('e1g1');
+  await expect(said).toContainText('キングは g1、ルークは f1 へ');
+  await expect(piece('f1')).toHaveCount(1);
+  await expect(piece('h1')).toHaveCount(0);
+
+  // 黒の番の問題：黒が手前。防がないと、4手詰め
+  await only('chess.hajime-4te', 3);
+  const y = async (q) => (await piece(q).boundingBox()).y;
+  expect(await y('e8')).toBeGreaterThan(await y('e1'));
+  await move('g8f6');
+  await expect(said).toContainText('チェックメイトされました', { timeout: 15000 });
+  await again.click();
+  await move('g7g6');
+  await expect(said).toContainText('これで詰みはありません');
+
+  // 10手の練習：10手たつと、5つの点検。4つできれば合格。やり直すと、もう一度点検する。続きを指して、あとで開いても、点検はくり返さない
+  await page.evaluate(() => { NS_SETTINGS.settings.set('predict', false); NS_SETTINGS.settings.set('askThreat', false); });
+  await open(page, 'chess/chess.hajime-play');
+  await press('わかった');
+  const note = page.locator('.stage .note'), ten = page.locator('.tenlist li'), moves = () => page.evaluate(() => JSON.parse(localStorage.getItem('bangi.save.chess.hajime-play.open10') || '{"moves":[]}').moves.length);
+  const run = async (line) => {
+    const m = line.split(' ');
+    await page.evaluate((black) => { NS_THINK.pickMove = async () => { const x = black.shift(); return { from: x.slice(0, 2), to: x.slice(2) }; }; }, m.filter((_, i) => i % 2));
+    for (let i = 0; i < m.length; i += 2) {
+      const n = await moves();
+      await move(m[i]);
+      await expect(async () => { expect(await ten.count() > 0 || await moves() === n + 2).toBeTruthy(); }).toPass({ timeout: 20000 });
+    }
+  };
+  await run('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 g8f6 b1c3 d7d6 h2h3 h7h6 c1e3 c5e3 f2e3 a7a6 a2a3 c8e6 b2b3 a6a5');
+  await expect(said).toContainText('はじめの10手の点検：5つのうち4つ');
+  await expect(ten).toHaveText(['真ん中へ、ポーンを進めた', 'ナイトとビショップを、4枚出した', 'まだ、キャスリングしていません', 'クイーンは、あとまわしにした', '駒を損していない']);
+  await expect(page.locator('.tenlist')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();   // 4つできれば合格
+  await press('このまま続きを指す');
+  await expect(note.filter({ hasText: 'あなたの番です' })).toHaveCount(1);
+  expect(await moves()).toBe(20);                 // ここでやめても、続きから指せる
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+  await press('1手もどす');
+  await run('e1g1 a6a5');
+  await expect(said).toContainText('5つのうち5つ');
+  await expect(ten.nth(2)).toHaveText('キャスリングした（10手目）');
+  await press('このまま続きを指す');
+  await run('g1h1 a5a4');
+  await expect(ten).toHaveCount(0);
+  await open(page, 'chess/chess.hajime-play');
+  await press('わかった');
+  await expect(said).toContainText('22手目まで指してあります');
+  await press('続きから指す');
+  await run('h1g1 a4a3');
+  await expect(ten).toHaveCount(0);
+  await press('最初から');
+  await run('a2a3 e7e5 h2h3 d7d5 d2d3 g8f6 d1d2 b8c6 d2d1 f8c5 a3a4 e8g8 h3h4 c8e6 a1a2 d8e7 a2a1 a8d8 h1h2 h7h6');
+  await expect(said).toContainText('5つのうち1つ');
+  await expect(ten.filter({ hasText: 'まだ' })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toHaveCount(0);
+  await press('次へ進む');
+  await expect(page.locator('.stage')).toContainText('修了');
+  expect(errors).toEqual([]);
+});
+
 test('Shogi mate in one: a check that is not mate is answered on the board, and the last game starts near the end', async ({ page }) => {
   const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
   const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), hand = (k) => page.locator(`.stage .hand__p[data-k="${k}"]`).last().click();
@@ -759,13 +870,13 @@ test('The lesson list opens only the current chapter, keeps what the reader open
   await expect(openOnes).toHaveCount(0);
   // 途中の章から始めた人には、その章を開く。「あと何レッスン」は、数が合わないので出さない
   await page.reload();
-  const five = await before('タダで取られない'), six = await before('両取り・ピン');
+  const five = await before('タダで取られない'), six = await before('はじめの10手');
   await at(5, five);
   await expect(openOnes).toHaveCount(1);
-  await expect(openOnes.locator('h2')).toContainText('両取り・ピン・串刺し');
+  await expect(openOnes.locator('h2')).toContainText('はじめの10手');
   await expect(page.locator('.nextgoal')).toHaveCount(0);
   await at(six - five, five);
-  await expect(openOnes.locator('h2')).toContainText('勝ちきる');
+  await expect(openOnes.locator('h2')).toContainText('両取り・ピン・串刺し');
 });
 
 test('“This looks wrong” copies which problem it is, and its link opens only that problem without any record', async ({ page, context }) => {

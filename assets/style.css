@@ -979,3 +979,8 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 .report__more summary { padding: .45rem 0; color: var(--sumi-soft); font-size: .88rem; cursor: pointer; }
 .wordcard .report__note { min-height: 1.6em; margin: .6rem 0 0; color: var(--sumi); font-size: .92rem; }
 .wordcard .report__safe { margin: .4rem 0 0; color: var(--sumi-soft); font-size: .84rem; }
+/* ── はじめの10手の点検 ───────────────────────── */
+.tenlist { list-style: none; margin: .6rem 0 .2rem; padding: 0; display: grid; gap: .3rem; }
+.tenlist li { padding-left: 1.6rem; position: relative; line-height: 1.6; }
+.tenlist li::before { content: '✓'; position: absolute; left: .1rem; color: #1f6b4c; font-weight: 700; }
+.tenlist li[data-ok="false"]::before { content: '△'; color: #a8322a; }
