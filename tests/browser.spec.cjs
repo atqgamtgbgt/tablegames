@@ -245,6 +245,98 @@ test('A wrong move in a Go life-and-death problem is played out on the board, th
   await expect(eyes).toHaveCount(2);
 });
 
+test('Go capture races: liberties are marked, wrong moves play out on the board, several races share a board, and the coach reads the race in a game', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), stones = page.locator('.goban circle[r="46.5"]'), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const at = (m) => page.locator(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * 9 + m.charCodeAt(0) - 97}"]`), dots = (fill) => page.locator(`.goban g > circle[r="19"][fill="${fill}"]`), rings = page.locator('.goban g > circle[r="38"]');
+
+  // 自分の呼吸点に打つと、先に取られるところまで盤で見せる → ヒントで、呼吸点に丸 → 白の呼吸点をつめて正解
+  await open(page, 'go/go.seme-soto');
+  await expect(dots('#15181b')).toHaveCount(3);
+  await expect(dots('#ffffff')).toHaveCount(3);
+  await button('わかった').click();
+  const before = await stones.count();
+  await at('be').click();
+  await expect(said).toContainText('黒が、先に取られました', { timeout: 15000 });
+  await expect(said).toContainText('そこは、黒の呼吸点です。自分で、1つへらしてしまいました。');
+  await expect(info).toHaveText('黒は、ぜんぶ取られました。');
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(before);
+  await button('ヒント').click();
+  await expect(dots('#ffffff')).toHaveCount(2);
+  await expect(info).toHaveText('呼吸点：黒 2・白 2');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(2);   // ヒントのあとも、△の印は残る
+  await at('da').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('呼吸点：黒 2・白 1');
+
+  // 数をくらべる → 結果を選ぶ。まちがえると、実際に打って見せる。セキは「白の勝ち」でもない
+  await open(page, 'go/go.seme-kazoe/4');
+  await choice('同じ').click();
+  await expect(said).toContainText('おしい');
+  await choice('黒が多い').click();
+  await expect(said).toContainText('黒の呼吸点は4つ、白は3つです。');
+  await expect(dots('#15181b')).toHaveCount(4);
+  await open(page, 'go/go.seme-seki/2');
+  await choice('白の勝ち').click();
+  await expect(said).toContainText('白が先に打っても、黒が先に取りました', { timeout: 15000 });
+  await button('もとの形に戻す').click();
+  await choice('どちらも取れない').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('呼吸点：黒 2・白 2');
+  await expect(page.locator('.goban g > circle[r="19"] + path[fill="#15181b"]')).toHaveCount(2);   // 共通の呼吸点は、半分ずつの丸
+
+  // 攻め合いが2つある盤：印の点だけに打てる。決まっているほうに打つと、もう片方の黒が取られる
+  const tap = async (m) => { await at(m).click(); if (await page.evaluate(() => NS_GOBOARD.confirmOn())) await at(m).click(); };
+  await open(page, 'go/go.seme-dore/2');
+  await tap('fg');
+  await expect(said).toContainText('印のついた点から選んでください');
+  await button('ヒント').click();
+  await expect(rings).toHaveCount(3);              // A・B・C の点は、文字のまわりの輪
+  await tap('ea');
+  await expect(said).toContainText('△の黒が、先に取られました', { timeout: 15000 });
+  await expect(said).toContainText('□の攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。');
+  await button('もう一度').click();
+  await tap('fi');
+  await expect(said).toContainText('その通り');
+
+  // 白を取るまで、自分で打つ。1手ごとに、呼吸点の数が出る
+  await open(page, 'go/go.seme-saigo/3');
+  await expect(info).toHaveText('黒の番です。呼吸点：黒 1・白 2');
+  await button('ヒント').click();
+  await expect(said).toContainText('まず、のびて、黒の数をふやします。');
+  for (let k = 0; k < 6 && !(await said.filter({ hasText: '白を、ぜんぶ取りました' }).count()); k++) {
+    await expect(info).toContainText('黒の番です。', { timeout: 10000 });
+    if (k === 1) { await button('ヒント').click(); await expect(said).toContainText('白の呼吸点をつめます。'); }
+    const m = await page.evaluate(() => { const s = NS_DGO_SEME.lessons.find((l) => l.id === 'go.seme-saigo').steps[2]; let q = s.tree; const has = (m) => !document.querySelector(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * 9 + m.charCodeAt(0) - 97}"] .gp__ghost`); for (;;) { const hit = Object.entries(q.good).find(([m, v]) => has(m) && v); if (!hit) return Object.keys(q.good)[0]; q = hit[1][1]; } });
+    await at(m).click();
+    await page.waitForTimeout(900);
+  }
+  await expect(said).toContainText('白を、ぜんぶ取りました');
+
+  // 攻め合いから始まる碁：コーチが、攻め合いを読んで教える
+  const stage = page.locator('.stage'), mine = () => expect(stage).toContainText(/あなたの番です。|注意：/, { timeout: 40000 });
+  await open(page, 'go/go.seme-jissen/2');
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 3');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(2);   // △の印
+  await tap('ef');
+  await expect(stage).toContainText('その前に、急ぐ攻め合いがありました。', { timeout: 40000 });
+  await mine();
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 2・白 3');           // 相手は、先につめてくる
+  await button('1手もどす').click();
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 3');
+  await tap('fa');
+  await expect(stage).toContainText('攻め合いに勝つ手です。', { timeout: 40000 });
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 2');
+  await mine();
+  await tap('fb');
+  await expect(stage).toContainText('もう勝っている攻め合いに、手を入れました。', { timeout: 40000 });
+  await mine();
+  await tap('fc');
+  await expect(stage).toContainText('攻め合いは、黒の勝ちです。', { timeout: 40000 });
+  await expect(stage).toContainText('アゲハマ：黒 6個');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(0);
+});
+
 test('Go endgame problems count the loss on the board, captured stones are filled in, and a nearly finished game can be played out', async ({ page }) => {
   const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), stones = page.locator('.goban circle[r="46.5"]'), lands = page.locator('.goban rect[width="34"]');
   const button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });

@@ -2071,7 +2071,7 @@ const NS_APP = (async () => {
     let talks = 0;
     const bad = (t) => !t || !t.text || /undefined|NaN|null|\[object/.test(t.text);
     const sample = { name: 'ナイト', by: 'ポーン', at: 'e5', moved: true, loss: 3, defended: false, target: 'ビショップ', piece: 'ナイト',
-      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, from: 62, to: 45 };
+      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, from: 62, to: 45, a: 3, b: 3 };
     for (const game of ['chess', 'shogi', 'go', 'mahjong']) {
       for (const kind of Object.keys(NS_COACH.KIND_JA)) {
         for (const level of ['miss', 'blunder']) {
@@ -2084,7 +2084,7 @@ const NS_APP = (async () => {
       }
       const goods = [{ mate: true }, { mateRun: 1 }, { stalemateSave: true }, { stalemate: true }, { deepGood: 3 }, { fork: true, hitNames: ['キング', 'ルーク'], hits: ['e8のキング', 'a8のルーク'] },
         { took: 'ナイト' }, { check: true }, { hits: ['e8のキング'], hitNames: ['キング'] }, { tenpai: true, waits: '5萬・8萬' }, { kinds: 3, tiles: 10 },
-        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, { gbest: true }, {}];
+        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, { gbest: true }, { grace: true, a: 3, b: 2 }, {}];
       for (const d of goods) {
         for (const streak of [1, 3]) {
           talks++;
@@ -2093,6 +2093,12 @@ const NS_APP = (async () => {
             if (bad(t)) talkFails.push(`${game}・良い手 ${Object.keys(d).join(',') || '（ふつう）'}：文が作れない（${t && t.text}）`);
           } catch (e) { talkFails.push(`${game}・良い手：例外 ${e.message || e}`); }
         }
+      }
+      // 攻め合いの指摘は、打った所で文が変わる
+      if (game === 'go') for (const how of ['own', 'both', 'away', 'extra']) {
+        talks++;
+        const t = NS_COACH.talk(game, { level: 'miss', lines: [{ kind: 'gsemeai', what: '指摘の文', d: { how, a: 3, b: 3 } }] }, { streak: 0 });
+        if (bad(t)) talkFails.push(`囲碁・攻め合い（${how}）：文が作れない（${t && t.text}）`);
       }
       talks++;
       const tip = NS_COACH.talk(game, { level: 'ok', lines: [{ kind: 'good', what: '良い手', d: {} }, { kind: 'tip', what: 'ひとこと', talk: 'コツのひとこと', mood: 'happy' }] }, {});

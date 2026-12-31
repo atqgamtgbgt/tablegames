@@ -806,6 +806,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .gl__tab tbody th { font-weight: 700; white-space: nowrap; }
 .gl__list tr { display: block; padding: .4rem 0; border-bottom: 1px solid var(--paper-2); }
 .gl__list tbody th, .gl__list tbody td { display: block; padding: 0 .2rem; border: 0; }
+.gl__dot { vertical-align: -.2em; margin: 0 .05em; }
 .gl__num th[scope="col"], .gl__num td { text-align: center; white-space: nowrap; padding: .45rem .1rem; }
 .gl__num th[scope="col"] { font-size: .8rem; line-height: 1.4; }
 

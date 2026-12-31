@@ -2647,6 +2647,146 @@ const GO_FACTORY = () => {
     return best;
   }
 
+  // ── 攻め合いの読み ───────────────────────────────────────
+  // となり合う黒と白のかたまりの、どちらが先に取られるかを、最後まで読む（対局相手の乱打ちの読みは、攻め合いの1手の差を見のがしやすいため）。
+  // 打ってみるのは、2つのかたまりの呼吸点から、空いた点をたどって行ける所だけ。広くあいている・コウしだい、なら調べない
+  const RACE_AREA = 8, RACE_PTS = 20, RACE_NODES = 4000;
+  /** 黒のかたまり p と白のかたまり q の、攻め合いの範囲。広くあいていれば null。pts ＝ 打つことがある点（取られて空く点もふくむ） */
+  function raceArea(s, n, p, q) {
+    const N = nbr(n), area = new Set([...p.libs, ...q.libs]), seen = new Set([...p.stones, ...q.stones]);
+    for (const i of area) { if (area.size > RACE_AREA) return null; for (const j of N[i]) if (s[j] === '.') area.add(j); }
+    const pts = new Set(area), look = [...area, ...p.stones, ...q.stones];
+    for (const i of look) {
+      for (const j of N[i]) {
+        if (s[j] === '.' || seen.has(j)) continue;
+        // まわりの石：範囲の外に呼吸点が2つ以上あれば、取られないものとする。1つまでなら、とちゅうで取られることもあるので、読みに入れる
+        const g = group(s, n, j), out = g.libs.filter((k) => !area.has(k));
+        for (const k of g.stones) seen.add(k);
+        if (out.length < 2) for (const k of [...g.stones, ...out]) if (!pts.has(k)) { pts.add(k); look.push(k); }
+      }
+      if (pts.size > RACE_PTS) return null;
+    }
+    return { x: p.stones[0], o: q.stones[0], area: [...area], pts: [...pts] };
+  }
+  /**
+   * 攻め合い r の結果：1 黒が先に取る・0 どちらも残る・-1 白が先に取る。読み切れないとき・コウが出てくるときは null。
+   * 何千回も打ってみるので、r.pts の点だけを番号（ビット）にして、石の並びを2つの数（黒・白）で持つ
+   */
+  function raceRead(s, n, { x, o, pts }, turn, ko = -1) {
+    if (s[o] !== 'O') return 1;
+    if (s[x] !== 'X') return -1;
+    if (pts.length > RACE_PTS || pts.includes(ko)) return null;
+    const N = nbr(n), no = new Map(pts.map((i, k) => [i, k])), home = [x, o].map((i) => group(s, n, i)), sets = home.map((g) => new Set(g.stones));
+    // near[k]＝となりの点、touch[c]＝c の石（攻め合いの石）にとなり合う点、firm[c]＝取られない石や、範囲の外の空いた点にとなり合う点。free[c]＝c の石が、もう範囲の外に呼吸点を持っているか
+    const near = [], touch = [0, 0], firm = [0, 0], start = [0, 0], free = home.map((g) => g.libs.some((i) => !no.has(i)));
+    pts.forEach((i, k) => {
+      near[k] = 0;
+      if (s[i] !== '.') start[s[i] === 'X' ? 0 : 1] |= 1 << k;
+      for (const j of N[i]) {
+        if (no.has(j)) near[k] |= 1 << no.get(j);
+        else if (s[j] === '.') { firm[0] |= 1 << k; firm[1] |= 1 << k; }
+        else { const c = s[j] === 'X' ? 0 : 1; if (sets[c].has(j)) touch[c] |= 1 << k; else firm[c] |= 1 << k; }
+      }
+    });
+    const around = (m) => { let out = 0; for (; m; m &= m - 1) out |= near[31 - Math.clz32(m & -m)]; return out; };
+    /** c の石 m（ビット）につながるかたまり。main ＝ 攻め合いの石をふくむ、libs ＝ 呼吸点（取られない石なら -1） */
+    const chain = (m, main, own, all, c) => {
+      for (;;) {
+        if (!main && m & touch[c]) main = true;
+        const grown = m | ((around(m) | (main ? touch[c] : 0)) & own);
+        if (grown === m) break;
+        m = grown;
+      }
+      return { m, main, libs: m & firm[c] || (main && free[c]) ? -1 : (around(m) | (main ? touch[c] : 0)) & ~all };
+    };
+    const memo = new Map(), path = new Set(), full = (1 << pts.length) - 1;
+    let nodes = 0, broke = false;
+    /** c（0 黒・1 白）の番で、c から見た結果。X・O ＝ 黒と白の石 */
+    const rec = (X, O, c, passed) => {
+      const id = (X * 2 ** RACE_PTS + O) * 2 + c, key = id * 2 + (passed ? 1 : 0), known = memo.get(key);
+      if (known !== undefined) return known;
+      if (broke || ++nodes > RACE_NODES) { broke = true; return 0; }
+      let best = -1;
+      path.add(id);
+      // 相手の呼吸点をふさぐ手から、ためす（早く決着がつく）
+      const empty = full & ~(X | O), first = chain(0, true, c ? X : O, X | O, 1 - c).libs & empty;
+      for (let turnOf = 0, rest = first; best < 1; rest &= rest - 1) {
+        if (!rest) { if (turnOf++) break; rest = empty & ~first; if (!rest) break; }
+        const b = rest & -rest, k = 31 - Math.clz32(b);
+        const own = (c ? O : X) | b;
+        let foe = c ? X : O, took = 0, won = false;
+        if (b & touch[1 - c] && !chain(0, true, foe, own | foe, 1 - c).libs) won = true;
+        for (let t = near[k] & foe; t && !won;) {
+          const g = chain(t & -t, false, foe, own | foe, 1 - c);
+          t &= ~g.m;
+          if (!g.libs) { if (g.main) won = true; else took |= g.m; }
+        }
+        if (won) { best = 1; break; }
+        foe &= ~took;
+        const g = chain(b, false, own, own | foe, c);
+        if (!g.libs) continue;                                             // 自殺手
+        // コウの形になったら、読むのをやめる（どちらがゆずるかで、結果が変わるため）
+        if (took && !(took & (took - 1)) && g.m === b && !g.main && g.libs > 0 && !(g.libs & (g.libs - 1))) { broke = true; break; }
+        const [X1, O1] = c ? [foe, own] : [own, foe];
+        if (path.has((X1 * 2 ** RACE_PTS + O1) * 2 + 1 - c)) continue;     // 同じ局面のくり返しは打たない
+        best = Math.max(best, -rec(X1, O1, 1 - c, false));
+      }
+      if (best < 1) best = Math.max(best, passed ? 0 : -rec(X, O, 1 - c, true));
+      path.delete(id);
+      memo.set(key, best);
+      return best;
+    };
+    const v = rec(start[0], start[1], turn === 'X' ? 0 : 1, false) || 0;
+    return broke ? null : turn === 'X' ? v : -v || 0;
+  }
+  /** いまの盤にある攻め合い。石の多い順。X・O ＝ 黒が先・白が先のときの結果、size ＝ 石の数の合計、a・b ＝ 黒・白の呼吸点の数 */
+  function races(st, min = 4) {
+    const { n, s } = st, N = nbr(n), alive = new Set([...bensonAlive(s, n, 'X'), ...bensonAlive(s, n, 'O')]), out = [];
+    const gs = groups(s, n).filter((g) => g.stones.length >= 2 && g.libs.length <= 6 && !alive.has(g.stones[0]));
+    for (const p of gs) {
+      if (p.color !== 'X') continue;
+      for (const q of gs) {
+        const size = p.stones.length + q.stones.length;
+        if (q.color !== 'O' || size < min || !p.stones.some((i) => N[i].some((j) => q.stones.includes(j)))) continue;
+        const r = raceArea(s, n, p, q);
+        if (!r) continue;
+        const read = (c) => raceRead(s, n, r, c, c === st.turn ? st.ko : -1);
+        const X = read('X'), O = X === null ? null : read('O');
+        if (O !== null) out.push({ ...r, X, O, size, a: p.libs.length, b: q.libs.length });
+      }
+    }
+    return out.sort((p, q) => q.size - p.size);
+  }
+  /** 先に打ったほうの勝ちの攻め合いのうち、いちばん石の多いもの */
+  const hotRace = (list) => list.find((r) => r.X === 1 && r.O === -1) || null;
+  /** 攻め合い r で、手番の側が勝てる手。相手だけの呼吸点 → のびる・取る → 共通の呼吸点の順 */
+  function raceMoves(st, r) {
+    const { n, s, turn } = st, win = turn === 'X' ? 1 : -1, [me, foe] = turn === 'X' ? [r.x, r.o] : [r.o, r.x], mine = group(s, n, me).libs, his = group(s, n, foe).libs, out = [];
+    for (const i of r.pts) {
+      if (s[i] !== '.') continue;
+      const q = play(s, n, i, turn, st.ko);
+      if (q.illegal || raceRead(q.s, n, r, other(turn), q.ko) !== win) continue;
+      out.push({ i, v: (his.includes(i) ? 4 : 0) - (mine.includes(i) ? 3 : 0) + (q.s[foe] !== s[foe] ? 9 : 0) + (q.s[me] === turn ? group(q.s, n, me).libs.length - mine.length : 0) });
+    }
+    return out.sort((p, q) => q.v - p.v).map((m) => m.i);
+  }
+  /** 攻め合い r を c（'X' か 'O'）の勝ちとして、負けた石を取り上げた局面。off ＝ もう打たない所（ほんとうの盤には、まだ石がある） */
+  function raceTake(st, r, c) {
+    const [i, k] = c === 'X' ? [r.o, 'O'] : [r.x, 'X'];
+    if (st.s[i] !== k) return st;
+    const dead = group(st.s, st.n, i).stones;
+    return { ...st, s: [...st.s].map((v, j) => (dead.includes(j) ? '.' : v)).join(''), ko: -1, last: dead.includes(st.last) ? -1 : st.last, off: [...(st.off || []), ...dead, ...r.area], caps: { ...st.caps, [c]: st.caps[c] + dead.length } };
+  }
+  /** もう勝ち負けの決まっている攻め合いを、かたづけた局面（形勢を読む前に使う） */
+  function raceClear(st) {
+    for (let k = 0; k < 4; k++) {
+      const r = races(st).find((q) => q.X && q.X === q.O);
+      if (!r) break;
+      st = raceTake(st, r, r.X > 0 ? 'X' : 'O');
+    }
+    return st;
+  }
+
   // ── 3×3 の形（MoGo 型の着手パターン） ─────────────────────
   // 乱打ちのとき、直前の手のまわり8点のうち「ハネ・キリ・辺の形」になる空き点を優先する。
   // 形は黒白どちらにとっても良い手として扱い、回転・反転・色の入れ替えをすべて表に入れる。
@@ -2892,11 +3032,11 @@ const GO_FACTORY = () => {
 
   /**
    * 次の一手を考える。
-   * mode: 'territory'（地の多い方が勝ち）／'capture'（先に target 個取った方が勝ち）
+   * mode: 'territory'（地の多い方が勝ち）／'capture'（先に target 個取った方が勝ち）。avoid ＝ はじめの1手として、選ばない点
    * 返り値 { move: 添字（-1 はパス）, winrate, visits, owner }
    */
   function think({ n, s, turn = 'X', ko = -1, caps = { X: 0, O: 0 }, last = -1, mode = 'territory', target = 1,
-    komi = 6.5, playouts = 2000, timeMs = 3000, seed = 0, wantOwner = false }) {
+    komi = 6.5, playouts = 2000, timeMs = 3000, seed = 0, wantOwner = false, avoid = [] }) {
     const rnd = xorshift(seed || (Date.now() ^ (Math.random() * 1e9)));
     const root = new Fast(n), fb = new Fast(n);
     root.load({ s, ko, caps });
@@ -2927,6 +3067,7 @@ const GO_FACTORY = () => {
     };
     const rootNode = new Node(-1, 3 - me);
     expand(rootNode, root, me, lastP);
+    if (avoid.length) { const no = new Set(avoid.map((i) => root.i2p(i))); rootNode.kids = rootNode.kids.filter((k) => !no.has(k.move)); if (!rootNode.kids.length) rootNode.kids.push(new Node(0, me)); }
 
     const select = (node) => {
       let best = null, bv = -1;
@@ -3087,10 +3228,17 @@ const GO_FACTORY = () => {
       const mine = g.color === 'X' ? avg : -avg;
       if (mine < -0.3) dead.push(...g.stones);
     }
-    return dead;
+    // 決着のついている攻め合いは、負けたほうだけが死に石（どちらも残れば、セキ）
+    const set = new Set(dead);
+    for (const r of races(st)) {
+      if (r.X !== r.O) continue;
+      for (const [i, lost] of [[r.x, r.X < 0], [r.o, r.X > 0]]) for (const k of group(st.s, st.n, i).stones) if (lost) set.add(k); else set.delete(k);
+    }
+    return [...set];
   }
   /** 形勢の目安（黒から見た目数の差。コミ込み）。棋譜の形勢グラフ用 */
   function estimate(st, komi = 6.5, playouts = 160) {
+    st = raceClear(st);
     const own = ownership({ n: st.n, s: st.s, ko: st.ko, turn: st.turn, playouts, timeMs: 600 });
     let sum = 0;
     for (const v of own) sum += v;
@@ -3101,10 +3249,16 @@ const GO_FACTORY = () => {
    * 対局相手の一手。level: easy / normal / hard / expert / max（上ほどたくさん読む）。
    * 地の勝負では、手を打っても形勢が変わらないところまで来たらパスする（相手がパスした直後は、勝っていればパス）。
    */
-  function pick({ st, level = 'normal', mode = 'territory', target = 1, komi = 6.5 }) {
+  function pick({ st, level = 'normal', mode = 'territory', target = 1, komi = 6.5, race = false }) {
+    // race：攻め合いを読み切ってから選ぶ（ヒントと、攻め合いの練習の相手）
+    if (race && mode !== 'capture') {
+      const hot = hotRace(races(st)), m = hot ? raceMoves(st, hot)[0] : null;
+      if (m != null) return { move: m, winrate: 0.5, visits: 0 };
+      st = raceClear(st);
+    }
     const n = st.n;
     const cfg = { easy: [mode === 'capture' ? 160 : 110, 600], normal: [1300, 1800], hard: [6000, 3200], expert: [18000, 4000], max: [60000, 6000] }[level] || [1300, 1800];
-    const res = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, mode, target, komi,
+    const res = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, mode, target, komi, avoid: st.off,
       playouts: cfg[0] * (n <= 9 || level === 'max' ? 1 : 0.6), timeMs: cfg[1], wantOwner: mode !== 'capture' });
     let move = res.move;
     // やさしい：ときどき候補の2番手・3番手を選ぶ（取られる手や眼をつぶす手は選ばない）
@@ -3354,8 +3508,9 @@ const GO_FACTORY = () => {
    * 形だけの講評では、損の大きさや「取れるが、もっと急ぐ所がある」が分からないので、あわせて使う
    */
   function judge(st, komi = 6.5, timeMs = 1500) {
+    st = raceClear(st);
     const { n } = st;
-    const r = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, komi,
+    const r = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, komi, avoid: st.off,
       playouts: n <= 9 ? 3000 : n <= 13 ? 2000 : 1200, timeMs, wantOwner: true });
     return { move: r.move, win: r.winrate, visits: r.visits, top: r.top, sc: r.owner.reduce((x, y) => x + y, 0) - komi };
   }
@@ -3365,6 +3520,8 @@ const GO_FACTORY = () => {
    * そこで「読みで選んだ手を打ったあと」と「実際の手を打ったあと」を、同じ量の読みで比べる。読みが足りないときは null
    */
   function lossOf(st, after, i, komi, timeMs, a = null) {
+    const list = races(st), hot = hotRace(list);
+    if (hot) return raceLoss(st, after, i, komi, timeMs, hot);
     a = a || judge(st, komi, timeMs);
     if (a.move < 0) return null;
     const ENOUGH = 400;
@@ -3375,7 +3532,25 @@ const GO_FACTORY = () => {
     if (a.win - (1 - b.win) < 0.04 && (a.sc - b.sc) * side < 4) return { loss: 0, pts: 0, from: 1 - b.win, to: 1 - b.win, best: a.move, top: a.top };
     const c = judge(apply(st, a.move), komi, timeMs);
     if (c.visits < ENOUGH) return null;
-    return { loss: Math.max(0, b.win - c.win), pts: Math.max(0, (c.sc - b.sc) * side), from: 1 - c.win, to: 1 - b.win, best: a.move, top: a.top };
+    return { loss: Math.max(0, b.win - c.win), pts: Math.max(0, (c.sc - b.sc) * side), from: 1 - c.win, to: 1 - b.win, best: a.move, top: a.top,
+      race: raceNote(st, i, list.find((r) => r.X === side && r.O === side && r.area.includes(i)), 'extra') };   // もう勝っている攻め合いに、手を入れた
+  }
+  /** 攻め合い r の、打った手 i の説明に使う数。mine・his ＝ 自分と相手の石、a・b ＝ その呼吸点の数 */
+  const raceNote = (st, i, r, how) => r && (st.turn === 'X' ? { mine: r.x, his: r.o, a: r.a, b: r.b, how } : { mine: r.o, his: r.x, a: r.b, b: r.a, how });
+  /**
+   * 「先に打ったほうの勝ち」の攻め合い r があるときの、手 i の損。勝ちを保つ手なら損はない（how: 'good'）。
+   * 負けにした手は、「攻め合いに勝って相手の番」と「ほかに1手打って、攻め合いに負けた」の2つの局面をくらべる
+   * how：'own' 自分の呼吸点をふさいだ／'both' 共通の呼吸点をつめた／'away' ほかの所に打った
+   */
+  function raceLoss(st, after, i, komi, timeMs, r) {
+    const { n, s, turn } = st, foe = other(turn), win = turn === 'X' ? 1 : -1, [me, his] = turn === 'X' ? [r.x, r.o] : [r.o, r.x], best = raceMoves(st, r)[0] ?? -1;
+    if (after.s[his] !== foe || raceRead(after.s, n, r, foe, after.ko) === win) return { loss: 0, pts: 0, from: 0.5, to: 0.5, best: i, top: [], race: raceNote(st, i, r, 'good') };
+    const reply = raceMoves(after, r)[0], lost = reply == null ? after : apply(after, reply), won = apply(st, best);
+    if (!won || !lost) return null;
+    const c = judge(raceTake(won, r, turn), komi, timeMs), b = judge(raceTake(lost, r, foe), komi, timeMs), sure = lost.turn === turn ? b.win : 1 - b.win;
+    if (b.visits < 400 || c.visits < 400) return null;
+    const [mine, both] = [me, his].map((k) => group(s, n, k).libs.includes(i));
+    return { loss: Math.max(0, 1 - c.win - sure), pts: Math.max(0, (c.sc - b.sc) * win), from: 1 - c.win, to: sure, best, top: [], race: raceNote(st, i, r, !mine ? 'away' : both ? 'both' : 'own') };
   }
   // 勝つ見込み（win）か目数（pts）がどれだけ下がったら、指摘するか。どちらも fine 未満なら、形の指摘も取り下げる。
   // 9路の値。盤が広いほど同じ時間の読みが粗くなるので、weigh の中で大きめに直して使う
@@ -3386,6 +3561,11 @@ const GO_FACTORY = () => {
    */
   function weigh(rv, st, i, q) {
     if (!q) return rv;                                                // 読みが足りない（遅い端末など）ときは、形の講評のまま
+    if (q.race?.how === 'good') {
+      const { his, a, b } = q.race, k = group(st.s, st.n, his).stones.length;
+      return { ...rv, level: 'ok', read: { loss: 0, pts: 0, from: q.from, to: q.to, best: i }, lines: [{ kind: 'good', what: '攻め合いに勝つ手です。', marks: {}, d: { grace: true, a, b },
+        why: `呼吸点は、${COLOR_JA[st.turn]}が${a}つ、${COLOR_JA[other(st.turn)]}が${b}つでした。この手で、${ptName(st.n, his)}など${k}子の${COLOR_JA[other(st.turn)]}は、もう助かりません。` }] };
+    }
     const kw = st.n >= 15 ? 1.4 : 1, kp = st.n <= 9 ? 1 : st.n <= 13 ? 1.3 : 1.8;
     const P = (k) => ptName(st.n, k), over = (k) => q.loss >= LOSS.win[k] * kw || q.pts >= LOSS.pts[k] * kp;
     const read = { loss: q.loss, pts: q.pts, from: q.from, to: q.to, best: q.best };
@@ -3410,6 +3590,18 @@ const GO_FACTORY = () => {
         talk: `${P(q.best)}も見てみたいところでした。${best.reason}`, mood: 'think', d: {} }, ...goods] };
     }
     const pc = (x) => Math.round(x * 100), pts = Math.round(q.pts), win = `勝つ見込みが約${pc(q.from)}％から約${pc(q.to)}％に下がりました`;
+    if (q.race) {
+      const { mine, his, a, b, how } = q.race, [me, foe] = [COLOR_JA[st.turn], COLOR_JA[other(st.turn)]], extra = how === 'extra';
+      return { ...rv, level: over('bad') ? 'blunder' : 'miss', read, lines: [{
+        kind: 'gsemeai', sq: i,
+        what: { own: '攻め合いで、自分の呼吸点をふさいでしまいました。', both: '攻め合いで、共通の呼吸点を先につめました。', away: 'その前に、急ぐ攻め合いがありました。', extra: 'もう勝っている攻め合いに、手を入れました。' }[how],
+        why: `${P(mine)}の${me}（呼吸点${a}つ）と、${P(his)}の${foe}（呼吸点${b}つ）の攻め合いです。${extra ? `${foe}が先に打っても、${me}が勝っていました。打たなくてよい所なので、${P(q.best)}のほうが急ぐ所でした。`
+          : `${P(q.best)}に打てば勝てましたが、この手で、${foe}の番になって、${me}が先に取られる形になりました。`}`,
+        better: best,
+        lesson: { own: '攻め合いでは、相手の呼吸点をつめます。', both: '攻め合いは、外側からつめます。共通の所は、最後です。', away: '「先に打ったほうの勝ち」の攻め合いは、ほかの所より先に打ちます。', extra: '勝っている攻め合いは、相手がつめてくるまで、打たなくて大丈夫です。' }[how],
+        link: `#/go/${{ own: 'go.seme-soto', both: 'go.seme-uchi', away: 'go.seme-dore', extra: 'go.seme-dore' }[how]}`,
+        marks: { [i]: 'ng', [mine]: 'tri', [his]: 'tri' }, d: { how, a, b, pts, from: pc(q.from), to: pc(q.to) } }, ...goods] };
+    }
     return { ...rv, level: over('bad') ? 'blunder' : 'miss', read, lines: [{
       kind: 'gloss', sq: i,
       what: pts < 2 ? `この手で、${win}。` : q.loss < 0.03 ? `読むと、この手は約${pts}目の損です。` : `読むと、この手は約${pts}目の損です。${win}。`,
@@ -3438,7 +3630,7 @@ const GO_FACTORY = () => {
   return {
     KANJI, COLOR_JA, other, ptName, nbr, diag, parse, rowsOf, group, groups, play, isLegal, legalMoves, apply, newGame,
     eyeLike, regions, score, points, resultText, yose, endgame, endgameMove, endgameReview, lateMove, bensonAlive, canCapture, canSave, captureMoves, saveMoves, defendReply,
-    solveLD, ldWinningMoves, ldReply, think, ownership, deadStones, estimate, pick, whyGood, review, judge, lossOf, weigh, toSGF, transform, transformRows,
+    solveLD, ldWinningMoves, ldReply, races, hotRace, raceMoves, raceRead, raceClear, think, ownership, deadStones, estimate, pick, whyGood, review, judge, lossOf, weigh, toSGF, transform, transformRows,
   };
 };
 const NS_GO = GO_FACTORY();
@@ -5724,7 +5916,7 @@ const COACH_FACTORY = () => {
   const LESSON_LINK = {
     chess: { hang: 'chess.tada-mitsuke', missed: 'chess.tada-toru', threat: 'chess.tada-nerai', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.tada-kazu',
       deepmiss: 'chess.waza-nani', posi: 'chess.calc', stalemate: 'chess.kachi-stale', opening: 'chess.openings' },
-    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.owari-son', gyose: 'go.owari-kyoukai', gloss: 'go.chu-yakuwari' },
+    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.owari-son', gyose: 'go.owari-kyoukai', gsemeai: 'go.seme-saki', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.mamori-kizuku', missedmate: 'shogi.tsumi-nigemichi', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', slow: 'shogi.hisshi1' },
   };
@@ -6730,7 +6922,7 @@ const COACH_FACTORY = () => {
     dealin: '放銃', value: 'ドラ・役の見落とし', riichi: 'リーチ判断のミス',
     gselfatari: '自分からアタリになる', gmisscap: '取れる石の見逃し', gignore: 'アタリの放置', gladder: 'シチョウで逃げる', geye: '自分の眼をつぶす',
     deepmiss: 'もっと良い手の見逃し', stalemate: 'ステイルメイトで引き分け', nopromo: '成れる駒を成らない', slow: '必至の見逃し（寄せの遅れ）',
-    gedge: '序盤に端へ打つ', gfill: '自分の地に打つ', gyose: '終わりの大きい所の見落とし', gloss: '形勢を大きく損ねる手', posi: '形勢を損ねる手',
+    gedge: '序盤に端へ打つ', gfill: '自分の地に打つ', gyose: '終わりの大きい所の見落とし', gsemeai: '攻め合いの打ちまちがい', gloss: '形勢を大きく損ねる手', posi: '形勢を損ねる手',
     nakiyaku: '役のない鳴き', agarimiss: 'アガリの見逃し', agarirasu: 'アガリラス',
   };
   /** 対局のはじめに示す「今回のテーマ」の言い方（弱点の種類ごと） */
@@ -6741,7 +6933,7 @@ const COACH_FACTORY = () => {
     shanten: '組を崩さない', narrow: '受け入れの広い牌を残す', push: '危ない牌を押しすぎない', dealin: '振り込まない',
     value: 'ドラと役を見逃さない', riichi: 'リーチの判断',
     gselfatari: '自分からアタリにならない', gmisscap: '取れる石を見逃さない', gignore: 'アタリの石を助ける',
-    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gyose: '終わりは、大きいすき間から閉じる', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
+    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gyose: '終わりは、大きいすき間から閉じる', gsemeai: '攻め合いは、呼吸点を数えてから打つ', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
   const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.mamori-kimeru',
@@ -6810,6 +7002,12 @@ const COACH_FACTORY = () => {
     gedge: (g, d) => [`序盤から端に近すぎます（${d.line}線）。まずは隅の3線・4線に打ちましょう。`, `${d.line}線は低すぎて、囲える地が小さくなります。序盤は3線・4線が目安です。`],
     gfill: () => ['そこはもうあなたの地です。自分の地に打つと1目減ってしまいます。打つ所がなければパスでOK！'],
     gyose: (g, d) => ['すき間は、大きい所から閉じるのがコツです。もっと得をする所がありました。', `おしい！ ${d.pts > 1 ? `${d.pts}目ほど、` : ''}もっと得な手がありましたよ。`],
+    gsemeai: (g, d) => ({
+      away: [`攻め合いが残っていました！ 呼吸点は、自分が${d.a}つ、相手が${d.b}つ。先に打ったほうの勝ちでしたよ。`],
+      own: ['そこは、自分の呼吸点です！ 攻め合いでは、相手の呼吸点をつめましょう。', 'おっと、自分の呼吸点をふさぎました。攻め合いが、1手おくれてしまいます。'],
+      both: ['そこは、おたがいに共通の呼吸点です。攻め合いは、外側からつめるのがコツですよ。'],
+      extra: ['その攻め合いは、もう勝っています。打たなくても大丈夫。ほかの大きい所に打てましたよ。'],
+    })[d.how || 'away'],
     gloss: (g, d) => (d.pts >= 2 ? [`うーん、この手は約${d.pts}目の損になりそうです。もっと急ぐ所があったようです。`, `その前に、急ぐ所がありました（約${d.pts}目の損）。打つ前に、守る所と大きい所を見比べてみましょう。`]
       : [`うーん、この手で勝つ見込みが約${d.from}％から${d.to}％に下がりました。もっと急ぐ所があったようです。`]),
     posi: (g, d) => [`うーん、駒は取られませんが、形勢を約${d.loss}点ぶん損ねました。`, `もう少し良い手がありました（約${d.loss}点の差）。指す前に「相手のいちばん嫌な手」を1つ想像してみましょう。`],
@@ -6835,6 +7033,7 @@ const COACH_FACTORY = () => {
     mjgood: (g, d) => [`いい切り方！ ${d.kinds}種${d.tiles}枚を受け入れます。`, `ナイス！ 受け入れは${d.tiles}枚。広い形です。`],
     gcap: (g, d) => [`${d.k}子取りました！ アゲハマは1つ1目です。`, `ナイス！ ${d.k}子をいただきました。`],
     gsave: () => ['アタリの石を助けました。いい判断です！'],
+    grace: (g, d) => ['攻め合いに勝つ手です！ 相手の石は、もう助かりません。', `呼吸点は、自分が${d.a}つ、相手が${d.b}つ。いい手です、攻め合いに勝ちました！`],
     gdouble: () => ['両アタリ！ どちらかは取れます。'],
     gatari: () => ['アタリをかけました。相手は逃げられるかな？'],
     gbest: () => ['いちばん良い点です！ 私の読みと同じでした。', 'おみごと、ここが1番の点です。'],
@@ -6890,6 +7089,7 @@ const COACH_FACTORY = () => {
     else if (d.tenpai) key = 'tenpai';
     else if (d.kinds != null) key = 'mjgood';
     else if (d.gcap) key = 'gcap';
+    else if (d.grace) key = 'grace';
     else if (d.gsave) key = 'gsave';
     else if (d.gdouble) key = 'gdouble';
     else if (d.gatari) key = 'gatari';
@@ -7986,7 +8186,7 @@ const NS_GOBOARD = (() => {
     7: [[3, 3]], 5: [[2, 2]],
   };
   const MARK_JA = { last: '直前の手', ok: '正解', ng: '注意', hint: 'ヒント', sel: '選択中', lib: '呼吸点', dead: '死に石',
-    terrX: '黒の地', terrO: '白の地', tri: '印', sq: '印', atari: 'アタリ', ghostX: '黒を置く候補', ghostO: '白を置く候補' };
+    libX: '黒の呼吸点', libO: '白の呼吸点', libB: 'おたがいの呼吸点', terrX: '黒の地', terrO: '白の地', tri: '印', sq: '印', atari: 'アタリ', ghostX: '黒を置く候補', ghostO: '白を置く候補' };
 
   const { settings } = NS_SETTINGS;
   /** 仮置き（2回タップで決定）を使うか。設定が「じどう」なら、指で操作する端末だけ */
@@ -8239,6 +8439,12 @@ const NS_GOBOARD = (() => {
         case 'sel': return `<circle cx="${x}" cy="${y}" r="50" fill="none" stroke="#c2453a" stroke-width="7" pointer-events="none"/>`;
         case 'atari': return `<circle cx="${x}" cy="${y}" r="51" fill="none" stroke="#c2453a" stroke-width="9" opacity=".9" pointer-events="none"/>`;
         case 'lib': return `<circle cx="${x}" cy="${y}" r="15" fill="#4a6fa5" stroke="#fff" stroke-width="4" pointer-events="none"/>`;
+        // だれの呼吸点か：黒い丸・白い丸・半分ずつ（おたがいに共通）。A・B などの文字がついた点では、文字のまわりの輪になる
+        case 'libX': case 'libO': case 'libB': {
+          const r = this.labels[i] ? 38 : 19, h = r - 2;
+          return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${kind === 'libX' ? '#15181b' : '#ffffff'}" stroke="${kind === 'libX' ? '#ffffff' : '#15181b'}" stroke-width="4.5"/>${kind === 'libB'
+            ? `<path d="M${x},${y - h}A${h},${h} 0 0 0 ${x},${y + h}Z" fill="#15181b"/>` : ''}</g>`;
+        }
         case 'dot': return `<circle cx="${x}" cy="${y}" r="13" fill="#c2453a" pointer-events="none"/>`;
         case 'tri': return `<path d="M${x},${y - 26}L${x + 24},${y + 16}L${x - 24},${y + 16}Z" fill="none" stroke="${onStone ? ink : '#c2453a'}" stroke-width="7" stroke-linejoin="round" pointer-events="none"/>`;
         case 'sq': return `<rect x="${x - 19}" y="${y - 19}" width="38" height="38" fill="none" stroke="${onStone ? ink : '#c2453a'}" stroke-width="7" pointer-events="none"/>`;
@@ -12037,7 +12243,7 @@ const NS_PLAY = (() => {
   const VARIANT_JA = {
     chess: { pawns: 'ポーンゲーム', mini: '4×4の盤', full: '本物の盤', drill_rr: 'ルーク2枚のドリル', drill_q: 'クイーンのドリル', drill_r: 'ルーク1枚のドリル', lucena: 'ルーセナ', open10: 'はじめの10手から' },
     shogi: { mini: '3×4の盤', gogo: '5五将棋', big: '本将棋', big_ch: '駒落ちチャレンジ', shuban: '終盤から', kumi: 'はじめの15手から', drill_kin: '金3枚のドリル', drill_hisha: '飛車2枚のドリル', drill_ryu: '竜と金のドリル' },
-    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', chuban9: '9路盤（中盤から）', owari9: '9路盤（終わりの練習）',
+    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', chuban9: '9路盤（中盤から）', owari9: '9路盤（終わりの練習）', seme9: '9路盤（攻め合いの練習）',
       nine_ch: '9路の置き碁チャレンジ', thirteen_ch: '13路の置き碁チャレンジ' },
   };
   /**
@@ -13548,6 +13754,9 @@ const NS_PLAY = (() => {
     // 終わりに近い局面から始める練習（黒番。いちばん大きい所から正しく打てば、黒の勝ち）。相手は、さかい目だけを正確に打つ（強さは選べない）
     owari9: { n: 9, mode: 'territory', komi: 6.5, late: true, caps: { X: 4, O: 1 }, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）',
       setup: '..X..XO../.OXX.XOO./.OOX.XXO./..OX..XO./...OX.XOO/..OOX.XX./.OOXX..../.OXX...../.........' },
+    // 攻め合いが起きている局面から始める練習（黒番。どちらも3つで、先に打ったほうの勝ち）。race ＝ 攻め合いをしている黒の石と白の石 [左から, 上から]
+    seme9: { n: 9, mode: 'territory', komi: 6.5, race: [[2, 1], [4, 1]], win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）',
+      setup: '.XXOO.X../.XXOO.X../OXXOO.X../O.OXXX.../.OO....../..O...X../...O.X.../..O..O.X./.........' },
   };
   const GO_ILLEGAL = {
     occupied: 'そこにはもう石があります。',
@@ -13589,6 +13798,7 @@ const NS_PLAY = (() => {
     const hcSaved = settings.get(challenge ? CH_KEY : HC_KEY);
     const midgame = cfg.setup ? G.parse(cfg.setup.split('/')) : null;   // 途中の局面から始める
     const late = !!cfg.late;               // 終わりに近い局面から始める練習
+    const duel = cfg.race ? cfg.race.map(([x, y]) => (y - 1) * n + x - 1) : null;   // 攻め合いの練習：攻め合いをしている黒の石と白の石
     const ending = late || !!s.ending;     // 終わり方の練習：数える前に、どちらの勝ちかを予想してもらう
     let handicap = capture || midgame ? 0 : (hcSaved ?? s.handicap ?? 0);
     let komi = handicap ? 0 : (cfg.komi ?? 6.5);
@@ -13637,7 +13847,8 @@ const NS_PLAY = (() => {
     const board = new GoBoard(host, { n, coords: n >= 9 });
     const capsLine = el('p', 'note gocaps');
     const status = el('p', 'note');
-    ctx.mount.append(capsLine, status);
+    const duelLine = el('p', 'note');
+    ctx.mount.append(capsLine, ...(duel ? [duelLine] : []), status);
     const recapBox = el('div', 'recap');
     let st, history, kifu, moves, recap, tally, busy, finished, scoring, dead, owner;
     let token = 0, resultSaved = false, lastResult = null, lastMarks = {}, passOk = false;
@@ -13659,7 +13870,7 @@ const NS_PLAY = (() => {
     /** おすすめの手。終わりの練習では、さかい目を読んだ手（広くあいていて読めないときと、ふつうの対局では、強めに読んだ手） */
     const bestOf = async (x, k) => {
       const e = late ? await endRead(x) : null;
-      return e && !e.rough ? e : NS_THINK.run('goPick', [{ st: x, level: 'hard', mode: cfg.mode, target: cfg.target || 1, komi: k }], 15000, () => null);
+      return e && !e.rough ? e : NS_THINK.run('goPick', [{ st: x, level: 'hard', mode: cfg.mode, target: cfg.target || 1, komi: k, race: true }], 15000, () => null);
     };
     const stKey = (x) => `${x.s}${x.turn}${x.ko}`;
     const prefetchJudge = () => {
@@ -13673,6 +13884,7 @@ const NS_PLAY = (() => {
     });
     const talker = makeTalker('go', capture ? '石取りゲームです。相手の石の呼吸点を、1つずつふさいでいきましょう。'
       : late ? 'よろしくお願いします！ もうすぐ終わりの局面です。さかい目のすき間を、大きい所から閉じていきましょう。'
+      : duel ? 'よろしくお願いします！ △の黒と△の白が、攻め合いをしています。打つ前に、呼吸点を数えてみましょう。'
       : midgame ? 'よろしくお願いします！ 中盤から始まります。まず、自分の弱い石と、相手の弱い石を探してみましょう。'
       : n >= 13 ? `よろしくお願いします！ ${n}路盤は広いので、まずは4つの隅から打っていきましょう。` : null);
     ctx.mount.appendChild(recapBox);
@@ -13695,8 +13907,14 @@ const NS_PLAY = (() => {
         return sv && sv.v === 1 && Array.isArray(sv.moves) && sv.moves.length ? sv : null;
       } catch { return null; }
     };
-    const paint = (extra = {}) => board.setPosition(st.s, extra, { turn: st.turn });
+    /** 攻め合いの決着：'X' 黒が白を取った・'O' 白が黒を取った・'' まだ */
+    const duelOver = () => { const f = kifu.find((k) => k.pos[duel[0]] !== 'X' || k.pos[duel[1]] !== 'O'); return !f ? '' : f.pos[duel[1]] !== 'O' ? 'X' : 'O'; };
+    const paint = (extra = {}) => board.setPosition(st.s, duel && !duelOver() ? { [duel[0]]: 'tri', [duel[1]]: 'tri', ...extra } : extra, { turn: st.turn });
     const showCaps = () => {
+      if (duel) {
+        const o = duelOver(), [a, b] = duel.map((i) => G.group(st.s, n, i)?.libs.length || 0);
+        duelLine.innerHTML = o === 'X' ? '<b>攻め合いは、黒の勝ちです。</b>このまま、最後まで打ってみましょう。' : o ? '<b>攻め合いは、白の勝ちでした。</b>「1手もどす」で、やり直すこともできます。' : `△の攻め合い　呼吸点：黒 ${a}・白 ${b}`;
+      }
       capsLine.textContent = capture
         ? `取った石：あなた（黒）${st.caps.X}個 ／ 相手（白）${st.caps.O}個（先に${cfg.target}個で勝ち）`
         : `アゲハマ：黒 ${st.caps.X}個 ／ 白 ${st.caps.O}個　　${st.moves}手目`;
@@ -13747,7 +13965,7 @@ const NS_PLAY = (() => {
       tally = makeTally('go');
       ctx.clear(); coach.clear(); setPrompt(); paint(); showCaps();
       coach.say(talker.hello());
-      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : late ? 'あなた（黒）の番です。いちばん大きいすき間は、どこでしょう。' : midgame ? 'あなた（黒）の番です。弱い石がないかを見てから、大きい所に打ちます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
+      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : late ? 'あなた（黒）の番です。いちばん大きいすき間は、どこでしょう。' : duel ? 'あなた（黒）の番です。△の攻め合いは、いまどうなっていますか。' : midgame ? 'あなた（黒）の番です。弱い石がないかを見てから、大きい所に打ちます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
       paintActions();
       if (!quiet && st.turn === foe) aiTurn();   // 置き碁は白（相手）から
       else prefetchJudge();
@@ -13907,7 +14125,7 @@ const NS_PLAY = (() => {
       await wait(260 + pauseNext); pauseNext = 0;
       if (my !== token || finished || !ctx.alive()) return;
       const lvl = challenge ? (s.level || 'normal') : level();
-      const res = (late && await NS_THINK.run('goLate', [st, midgame.s, 400], 20000, () => null)) || await NS_THINK.run('goPick', [{ st, level: lvl, mode: cfg.mode, target: cfg.target || 1, komi }], 20000,
+      const res = (late && await NS_THINK.run('goLate', [st, midgame.s, 400], 20000, () => null)) || await NS_THINK.run('goPick', [{ st, level: lvl, mode: cfg.mode, target: cfg.target || 1, komi, race: !!duel }], 20000,
         () => G.pick({ st, level: 'easy', mode: cfg.mode, target: cfg.target || 1, komi }));
       if (my !== token || finished || !ctx.alive()) return;
       let mv = res ? res.move : -1;
@@ -13973,12 +14191,14 @@ const NS_PLAY = (() => {
         coach.say({ text: pickOne([`${took}子取られました。アタリになった石は、早めに逃げるのがコツです。`, `あっ、${took}子取られました。でも、まだまだこれから！`]), mood: 'hmm' });
         return;
       }
-      if (G.groups(st.s, n, foe).some((g) => g.libs.length === 1 && G.isLegal(st.s, n, g.libs[0], me, st.ko))) {
+      // もう勝っている攻め合いの石は、いそいで取らなくてよいので、知らせない
+      const won = capture ? [] : G.races(st).filter((r) => r.X === 1 && r.O === 1).map((r) => r.o);
+      if (G.groups(st.s, n, foe).some((g) => g.libs.length === 1 && !won.some((i) => g.stones.includes(i)) && G.isLegal(st.s, n, g.libs[0], me, st.ko))) {
         coach.say({ text: pickOne(['チャンス！ 相手の石に、アタリのものがあります。取れるかな？', '盤をよく見て。呼吸点が1つしかない相手の石がありますよ。']), mood: 'happy' });
         return;
       }
       if (talker.lastBad || capture) return;
-      const t = st.moves <= 3 ? talker.once('open1', late ? '黒の壁と白の壁を、はしからはしまで、たどってみましょう。すき間がなくなったら、「パス」です。' : midgame ? '毎手、「弱い石 → 大きい所」の順に見ていきましょう。迷ったら「ヒント」や「形勢（目数）」も使えます。'
+      const t = st.moves <= 3 ? talker.once('open1', late ? '黒の壁と白の壁を、はしからはしまで、たどってみましょう。すき間がなくなったら、「パス」です。' : duel ? '攻め合いが終わったら、つぎは「弱い石 → 大きい所」の順に見ていきましょう。迷ったら「ヒント」も使えます。' : midgame ? '毎手、「弱い石 → 大きい所」の順に見ていきましょう。迷ったら「ヒント」や「形勢（目数）」も使えます。'
         : '序盤は隅から。隅 → 辺 → 中央の順に打つと、地を作りやすいです。')
         : st.moves >= n * n * 0.6 ? talker.once('late', 'そろそろ終盤。境界が閉じていない所はありませんか？ 打つ所がなくなったら、パスで終局です。')
           : null;
@@ -20902,7 +21122,14 @@ const NS_LESSON = (() => {
     // 目数の合計のうちわけ（かたまりが2つより多いとき）：「7＋4＝」
     const sums = (c) => { const q = GO.regions(p.s.split('').map((v, i) => (dead.includes(i) ? '.' : v)).join(''), n).filter((r) => r.owner === c).map((r) => r.pts.length); return q.length > 1 ? `${q.join('＋')}＝` : ''; };
     let truth, choices, detail = '';
-    if (s.what === 'fill') {
+    if (s.what === 'cmp') {
+      // 攻め合いの、黒（me）と白（target）の呼吸点の数をくらべる
+      const [a, b] = raceLibs(p.s, n, p.at(s.me), p.at(s.target));
+      choices = ['黒が多い', '同じ', '白が多い'];
+      truth = choices[a > b ? 0 : a === b ? 1 : 2];
+      detail = `黒の呼吸点は${a}つ、白は${b}つです。`;
+      Object.assign(base, { [p.at(s.me)]: 'tri', [p.at(s.target)]: 'tri' }); board.setMarks(base);
+    } else if (s.what === 'fill') {
       // s.color の地に、取られた石（アゲハマ）を埋めたあとの目数。盤に残っている死んだ石も、取り上げて埋める
       const foe = GO.other(s.color), ja = GO.COLOR_JA[s.color], t = sc.terr[s.color], k = sc.caps[foe] + sc.dead[s.color], v = t - k;
       truth = `${v}目`;
@@ -20931,7 +21158,8 @@ const NS_LESSON = (() => {
     box.dataset.cols = '2';
     ctx.mount.appendChild(box);
     const reveal = () => {
-      if (s.what === 'libs') return;
+      if (s.what === 'libs') return board.setMarks({ ...base, ...Object.fromEntries(GO.group(p.s, n, p.at(s.target)).libs.map((i) => [i, 'lib'])) });
+      if (s.what === 'cmp') return board.setMarks({ ...base, ...raceMarks(p.s, n, p.at(s.me), p.at(s.target)) });
       const m = { ...base };
       sc.map.forEach((o, i) => { if (o && !dead.includes(i) && (!s.color || o === s.color)) m[i] = o === 'X' ? 'terrX' : 'terrO'; });
       if (s.what === 'fill') return fill();
@@ -20977,6 +21205,23 @@ const NS_LESSON = (() => {
   const lifeAt = (n, m) => (m === '--' ? -1 : (m.charCodeAt(1) - 97) * n + m.charCodeAt(0) - 97);
   const lifeKey = (n, i) => String.fromCharCode(97 + (i % n), 97 + ((i / n) | 0));
   const lifeMoves = (line) => line.match(/../g) || [];
+  /** 攻め合いの、黒（me）と白（foe）の呼吸点の数。取られていれば 0 */
+  const raceLibs = (pos, n, me, foe) => [[me, 'X'], [foe, 'O']].map(([i, c]) => (pos[i] === c ? GO.group(pos, n, i).libs.length : 0));
+  /** 攻め合いの、呼吸点の印（黒だけ・白だけ・おたがいに共通） */
+  const raceMarks = (pos, n, me, foe) => {
+    const out = {};
+    for (const [i, c, k] of [[me, 'X', 'libX'], [foe, 'O', 'libO']]) if (pos[i] === c) for (const a of GO.group(pos, n, i).libs) out[a] = out[a] ? 'libB' : k;
+    return out;
+  };
+  /** 攻め合いで、だめな手（黒が i に打った）の理由：だれの呼吸点が、いくつ変わったか。reply ＝ 白がつぎに打つ点（なければ -1） */
+  const raceWhy = (pos, after, n, me, foe, i, ko = -1, reply = -1) => {
+    const [a0, b0] = raceLibs(pos, n, me, foe), [a1, b1] = raceLibs(after, n, me, foe), [mine, his] = [me, foe].map((k) => GO.group(pos, n, k).libs.includes(i));
+    const w = reply >= 0 ? GO.play(after, n, reply, 'O', ko) : null, b2 = w && !w.illegal && w.s[me] === 'X' ? raceLibs(w.s, n, me, foe)[1] : b1;
+    if (mine && his && a1 < a0) return 'そこは、おたがいに共通の呼吸点です。白だけでなく、黒の呼吸点もへりました。';
+    if (a1 < a0) return `そこは、黒の呼吸点です。自分で、${a0 - a1}つへらしてしまいました。`;
+    if (b1 < b0) return b2 > b1 ? `白の呼吸点は、${b1}つにへりました。でも、白がのびて、${b2}つにふえました。` : `白の呼吸点は、${b0 - b1}つへりました。でも、まにあいませんでした。`;
+    return a1 > a0 ? '黒の呼吸点は、ふえました。でも、まだ足りません。' : 'その手では、白の呼吸点はへらず、黒の呼吸点もふえていません。';
+  };
 
   /**
    * 石の生き死に（黒の番）。どの手のあとも、最後（石を取る・眼が2つできる）まで読んだ手順が問題に書いてある。
@@ -20985,13 +21230,19 @@ const NS_LESSON = (() => {
    *   good = { 正解の手: 続き }、bad = { ほかの手: 取られる（生きられる）までの手順 }、fuzzy = [コウなどで、はっきりしない手]
    *   seq = { me: 黒が先のとき, foe: 白が先のとき }、tell = だめな理由（文なら共通。{ 手か、印の文字: 文 } なら手ごと）
    *   tree があれば、終わりまで自分で打つ：good = { 手: [白の応手, 次の場面]、終わりなら 0 }。starts = { 白の1手目: 場面 } なら、白から始まる
+   * me があれば、攻め合い（me ＝ 黒の石、target ＝ 白の石。先に相手を取ったほうの勝ち）。ask は 'kill' か 'status'
+   *   status の answer … 'me' 黒の勝ち／'first' 先に打ったほうの勝ち／'foe' 白の勝ち／'seki' どちらも取れない（seki: true なら、選べるようにする）
+   *   goal: 'seki' … 白は取れないので、セキにする手を選ぶ問題
+   *   other: [黒の石, 白の石] … 盤にもう1つある攻め合い。me・target の石には△、other には□をつける（swap: true なら逆）。
+   *     2組以上あれば、ぜんぶ△。そのときは whose に「どこの」石かを書く（取られたときの文で使う）
    */
   STEPS.glife = (ctx) => {
     const s = ctx.step, p = goSetup(s), n = p.n;
-    const kill = s.ask === 'kill', status = s.ask === 'status', long = !!(s.tree || s.starts);
-    const hero = kill ? 'O' : 'X', ja = kill ? '白' : '黒', target = p.at(s.target), outside = new Set(p.outside);
-    const labels = goLabelsOf(p, s.labels);
-    ctx.prompt(s.prompt || (status ? 'この黒は、いまどうなっていますか。'
+    const kill = s.ask === 'kill', status = s.ask === 'status', long = !!(s.tree || s.starts), me = s.me ? p.at(s.me) : -1, race = me >= 0;
+    const hero = kill || race ? 'O' : 'X', ja = kill ? '白' : '黒', target = p.at(s.target), outside = new Set(p.outside);
+    const labels = goLabelsOf(p, s.labels), [KA, KB] = s.swap ? ['sq', 'tri'] : ['tri', s.other?.length > 2 ? 'tri' : 'sq'], more = race && s.other ? s.other.map(p.at) : [], two = more.length > 0, whose = two ? s.whose || (s.swap ? '□の' : '△の') : '';
+    ctx.prompt(s.prompt || (race ? `△の黒と△の白の、攻め合いです。${status ? '<strong>いま、どうなっていますか</strong>。' : `黒の番です。<strong>${long ? '白をぜんぶ取る</strong>まで、打ってください。' : '黒が勝つ手</strong>は、どこでしょう。'}`}`
+      : status ? 'この黒は、いまどうなっていますか。'
       : `黒の番です。${long ? `<strong>${kill ? '白をぜんぶ取る' : '黒に眼を2つ作る'}</strong>まで、打ってください。` : `<strong>${kill ? '白を取る手' : '黒が生きる手'}</strong>は、どこでしょう。`}`));
     if (s.note) ctx.mount.appendChild(el('p', 'note', s.note));
     const board = goBoard(ctx, p, s);
@@ -21012,7 +21263,13 @@ const NS_LESSON = (() => {
       return { ...st, pos: r.s, ko: r.ko, k: st.k + 1, num, took: r.captured.length };
     };
     const sound = (st) => (st.took ? sfx.capture('go') : sfx.place('go'));
-    const paint = (st, marks = {}, more = {}) => board.setPosition(st.pos, marks, { labels: { ...labels, ...st.num, ...more }, turn: 'X' });
+    /** 攻め合いをしている石の印（△と□）。盤に残っている石だけ */
+    const tags = (st) => Object.fromEntries([[me, 'X', KA], [target, 'O', KA], ...more.map((i, k) => [i, k % 2 ? 'O' : 'X', KB])].filter(([i, c]) => st.pos[i] === c).map(([i, , k]) => [i, k]));
+    /** 呼吸点の印（攻め合いが2つあれば、両方） */
+    const dots = (st) => ({ ...raceMarks(st.pos, n, me, target), ...Object.assign({}, ...more.map((i, k) => (k % 2 ? {} : raceMarks(st.pos, n, i, more[k + 1])))) });
+    const paint = (st, marks = {}, more = {}) => board.setPosition(st.pos, race ? { ...tags(st), ...marks } : marks, { labels: { ...labels, ...st.num, ...more }, turn: 'X' });
+    /** 攻め合いの、いまの呼吸点の数 */
+    const count = (st) => { const [a, b] = race ? raceLibs(st.pos, n, me, target) : [0, 0]; return a && b ? `${whose}呼吸点：黒 ${a}・白 ${b}` : ''; };
     /** できあがった眼に「眼」と書く。眼が2つないとき（まだ生きていないとき）は空 */
     const eyesOf = (pos) => {
       const alive = GO.bensonAlive(pos, n, hero), out = {}, seen = new Set(), N = GO.nbr(n);
@@ -21030,6 +21287,13 @@ const NS_LESSON = (() => {
     };
     /** 終わりの形を見せる：生きたら眼に印、取られたら、あとにうすい石。返り値＝取られたか */
     const ending = (st) => {
+      if (race) {
+        const won = st.pos[target] !== 'O', lost = st.pos[me] !== 'X', m = {};
+        for (let i = 0; i < n * n; i++) if (p.s[i] === (won ? 'O' : 'X') && st.pos[i] === '.') m[i] = won ? 'ghostO' : 'ghostX';
+        paint(st, won || lost ? m : raceMarks(st.pos, n, me, target));
+        info.textContent = won ? `${whose}白は、ぜんぶ取られました。` : lost ? `${whose}黒は、ぜんぶ取られました。` : `${count(st)}。どちらも、相手を取れません（セキ）。`;
+        return won;
+      }
       const gone = st.pos[target] !== hero, m = {}, eyes = gone ? {} : eyesOf(st.pos);
       if (gone) for (let i = 0; i < n * n; i++) if (p.s[i] === hero && st.pos[i] === '.') m[i] = `ghost${hero}`;
       paint(st, m, eyes);
@@ -21056,7 +21320,7 @@ const NS_LESSON = (() => {
         if (k >= ms.length) { busy = false; return done(st); }
         const i = lifeAt(n, ms[k++]);
         st = put(st, i, c) || st;
-        info.textContent = i < 0 ? `${GO.COLOR_JA[c]}は、もう打つ手がありません（パス）。` : '';
+        info.textContent = i < 0 ? `${GO.COLOR_JA[c]}は、もう打つ手がありません（パス）。` : count(st);
         if (i >= 0) sound(st);
         paint(st);
         board.live.textContent = `${GO.COLOR_JA[c]}${st.k}、${GO.ptName(n, i)}`;
@@ -21080,7 +21344,9 @@ const NS_LESSON = (() => {
     };
     /** その手（その答え）がだめな理由。tell が文なら、どの手にも同じ文を出す */
     const tellOf = (...keys) => (typeof s.tell === 'string' ? s.tell : keys.map((k) => s.tell?.[k]).find(Boolean) || '');
-    const hintText = () => (s.hint ? `<br><span class="note">ヒント：${s.hint}</span>` : '');
+    // hint が配列なら、自分の1手目・2手目…で変える（最後まで打つ問題）
+    const hintNow = () => (Array.isArray(s.hint) ? s.hint[Math.min(cur.k >> 1, s.hint.length - 1)] : s.hint);
+    const hintText = () => (s.hint ? `<br><span class="note">ヒント：${hintNow()}</span>` : '');
 
     // ── 状態を答える問題
     if (status) {
@@ -21088,7 +21354,13 @@ const NS_LESSON = (() => {
       ctx.mount.appendChild(box);
       paint(start);
       const see = (c) => { if (!busy) show(start, c === 'X' ? s.seq.me : s.seq.foe, c, ending); };
-      const opts = [['alive', 'もう生きている', '白が先に打っても、眼が2つできる'], ['first', '先に打ったほうの勝ち', '黒が先なら生き、白が先なら死に'], ['dead', 'もう助からない', '黒が先に打っても、眼が2つできない']];
+      // 攻め合いは、ヒントで呼吸点に印をつける（数えるのは自分で）
+      const idle = () => ctx.actions(race && s.hint ? [{ label: 'ヒント', variant: 'ghost', onClick: () => { if (busy || back) return; ctx.miss(); paint(start, dots(start)); say(`<b>ヒント</b>${s.hint}`); } }] : []);
+      const nums = race ? raceLibs(p.s, n, me, target) : [];
+      // 攻め合い：黒が先・白が先のどちらでも同じ結果か、先に打ったほうの勝ちか
+      const raceOpts = [['me', '黒の勝ち', '白が先に打っても、黒が先に取れる'], ['first', '先に打ったほうの勝ち', '1手の差で、勝ち負けが変わる'], ['foe', '白の勝ち', '黒が先に打っても、まにあわない'],
+        ...(s.seki ? [['seki', 'どちらも取れない（セキ）', '内側に打ったほうが、先に取られる']] : [])];
+      const opts = race ? raceOpts : [['alive', 'もう生きている', '白が先に打っても、眼が2つできる'], ['first', '先に打ったほうの勝ち', '黒が先なら生き、白が先なら死に'], ['dead', 'もう助からない', '黒が先に打っても、眼が2つできない']];
       const btns = opts.map(([k, name, sub]) => {
         const b = el('button', 'choice', `<span class="nk__l">${name}</span><small>${sub}</small>`);
         b.addEventListener('click', () => {
@@ -21097,21 +21369,23 @@ const NS_LESSON = (() => {
           if (k === s.answer) {
             b.dataset.s = 'ok';
             btns.forEach((x) => (x.disabled = true));
-            paint(start, {}, k === 'alive' && !s.seq.foe ? eyesOf(p.s) : {});
-            info.textContent = '';
+            paint(start, race ? dots(start) : {}, k === 'alive' && !s.seq.foe ? eyesOf(p.s) : {});
+            info.textContent = count(start);
             const f = { label: '白が先に打つと？', variant: 'ghost', onClick: () => see('O') }, m = { label: '黒が先に打つと？', variant: 'ghost', onClick: () => see('X') };
+            if (race) return solved(`<b>その通り</b>${s.why || ''}`, k === 'me' ? [f] : k === 'foe' ? [m] : [m, f]);
             return solved(`<b>その通り</b>${s.why || ''}`, k === 'first' ? [m, f] : k === 'dead' ? [m] : s.seq.foe ? [f] : []);
           }
           // まちがい：実際に打ってみせる
-          const c = s.answer === 'alive' || (s.answer === 'first' && k === 'alive') ? 'O' : 'X';
+          const c = (race ? s.answer === 'me' || (s.answer === 'first' && k === 'me') || (s.answer === 'seki' && k === 'foe') : s.answer === 'alive' || (s.answer === 'first' && k === 'alive')) ? 'O' : 'X';
           b.dataset.s = 'ng'; b.disabled = true;
           ctx.miss();
           ctx.actions([]);
           ctx.say(`<b>では、${GO.COLOR_JA[c]}から先に打ってみます</b>盤を見ていてください。`);
           show(start, c === 'X' ? s.seq.me : s.seq.foe, c, (st) => {
-            const gone = ending(st);
-            say(`<b>${GO.COLOR_JA[c]}が先に打${gone === (c === 'O') ? 'つと' : 'っても'}、黒は${gone ? '取られました' : '生きました'}</b>${tellOf(k)}${hintText()}`, 'ng');
-            back = () => { back = null; board.onPick = null; paint(start); info.textContent = ''; ctx.actions([]); };
+            const gone = ending(st), out = gone ? 'X' : st.pos[me] === 'X' ? '' : 'O';
+            if (race) say(`<b>${GO.COLOR_JA[c]}が先に打${out && out !== c ? 'っても' : 'つと'}、${out ? `${GO.COLOR_JA[out]}が先に取りました` : 'どちらも取れません'}</b>${tellOf(k) || `はじめの呼吸点は、黒が${nums[0]}つ、白が${nums[1]}つでした。`}${hintText()}`, 'ng');
+            else say(`<b>${GO.COLOR_JA[c]}が先に打${gone === (c === 'O') ? 'つと' : 'っても'}、黒は${gone ? '取られました' : '生きました'}</b>${tellOf(k)}${hintText()}`, 'ng');
+            back = () => { back = null; board.onPick = null; paint(start); info.textContent = ''; idle(); };
             board.onPick = () => back?.();
             ctx.actions([{ label: 'もとの形に戻す', variant: 'ghost', onClick: () => back?.() }]);
           });
@@ -21119,14 +21393,14 @@ const NS_LESSON = (() => {
         box.appendChild(b);
         return b;
       });
-      ctx.actions([]);
+      idle();
       return;
     }
 
     // ── 打つ問題
     const node = () => cur.node || s;
     const buttons = () => ctx.actions([...(s.hint ? [{
-      label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); say(`<b>ヒント</b>${s.hint}`); },
+      label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); if (race && !busy && !back) { paint(cur, dots(cur)); info.textContent = two ? '' : `${long ? '黒の番です。' : ''}${count(cur)}`; } say(`<b>ヒント</b>${hintNow()}`); },
     }] : []), ...(tries >= 2 ? [{
       // 2回まちがえたら、答えも見られるようにする（分からないまま、先へ進めなくなるのを防ぐ）
       label: '答えを見る', variant: 'ghost', onClick: () => {
@@ -21139,6 +21413,7 @@ const NS_LESSON = (() => {
     const good = (i, next) => {
       const st = put(cur, i, 'X');
       sound(st);
+      info.textContent = count(st);
       if (!long) {
         const more = () => { if (!busy) show(st, next, 'O', ending); };
         next ? paint(st) : ending(st);
@@ -21160,7 +21435,7 @@ const NS_LESSON = (() => {
         if (i >= 0) sound(cur);
         paint(cur);
         busy = false;
-        info.textContent = i < 0 ? '白は、もう打つ手がありません（パス）。黒の番です。' : '黒の番です。';
+        info.textContent = i < 0 ? '白は、もう打つ手がありません（パス）。黒の番です。' : `黒の番です。${count(cur)}`;
       }, 700);
     };
     const bad = (i, line) => {
@@ -21173,8 +21448,9 @@ const NS_LESSON = (() => {
       ctx.say('<b>その手のあと、白の番です</b>盤を見ていてください。');
       const after = (end) => {
         ending(end);
-        say(`<b>${kill ? '白が生きてしまいました' : '黒は、取られてしまいました'}</b>${own || (kill ? '眼が2つある石は、もう取れません。' : '眼を2つ作れませんでした。')}${hintText()}`, 'ng');
-        retry(() => { cur = from; ctx.clear(); info.textContent = long ? '黒の番です。' : ''; paint(cur); buttons(); },
+        if (race) say(`<b>${end.pos[me] === 'X' ? 'セキになって、白を取れません' : `${whose}黒が、先に取られました`}</b>${own || raceWhy(from.pos, st.pos, n, me, target, i, st.ko, lifeAt(n, line.slice(0, 2) || '--'))}${hintText()}`, 'ng');
+        else say(`<b>${kill ? '白が生きてしまいました' : '黒は、取られてしまいました'}</b>${own || (kill ? '眼が2つある石は、もう取れません。' : '眼を2つ作れませんでした。')}${hintText()}`, 'ng');
+        retry(() => { cur = from; ctx.clear(); info.textContent = long ? `黒の番です。${count(cur)}` : ''; paint(cur); buttons(); },
           [{ label: '手順を見直す', variant: 'ghost', onClick: () => { if (!busy) show(st, line, 'O', ending, true); } }]);
       };
       show(st, line, 'O', after);
@@ -21199,7 +21475,7 @@ const NS_LESSON = (() => {
     if (s.starts) {
       const ks = Object.keys(s.starts), m = ks[Math.floor(Math.random() * ks.length)];
       reply(start, m, s.starts[m]);
-    } else if (long) info.textContent = '黒の番です。';
+    } else if (long) info.textContent = `黒の番です。${count(start)}`;
   };
 
   /**
@@ -21207,7 +21483,7 @@ const NS_LESSON = (() => {
    * だめなところを文章の配列で返す
    */
   function lifeErrors(s) {
-    const p = goSetup(s), n = p.n, kill = s.ask === 'kill', hero = kill ? 'O' : 'X', target = p.at(s.target), out = [];
+    const p = goSetup(s), n = p.n, kill = s.ask === 'kill', race = s.me ? p.at(s.me) : -1, hero = kill || race >= 0 ? 'O' : 'X', target = p.at(s.target), out = [];
     const run = (pos, ko, line, c) => {
       for (const m of lifeMoves(line)) {
         const i = lifeAt(n, m);
@@ -21218,6 +21494,7 @@ const NS_LESSON = (() => {
       }
       return { pos, ko };
     };
+    if (race >= 0) return raceErrors(s, p, race, target, run, out);
     const ends = (e, dead, what) => {
       if (!e) return;
       const gone = e.pos[target] !== hero, live = !gone && GO.bensonAlive(e.pos, n, hero).has(target);
@@ -21236,6 +21513,42 @@ const NS_LESSON = (() => {
         if (long && v) { if (e) walk(e.pos, e.ko, v[1], true); } else ends(e, kill, `正解 ${m}`);
       }
       for (const [m, v] of Object.entries(q.bad)) ends(run(pos, ko, m + v, 'X'), !kill, `はずれ ${m}`);
+    };
+    if (s.starts) for (const [m, q] of Object.entries(s.starts)) { const e = run(p.s, -1, m, 'O'); if (e) walk(e.pos, e.ko, q, true); }
+    else walk(p.s, -1, s.tree || s, !!s.tree);
+    return out;
+  }
+
+  /** 自己診断用：攻め合いの問題の手順の最後が、書いたとおり（黒が取る X・白が取る O・どちらも残る -）か */
+  function raceErrors(s, p, me, target, run, out) {
+    const result = (e) => (e.pos[target] !== 'O' ? 'X' : e.pos[me] !== 'X' ? 'O' : '-'), ends = (e, want, what) => { if (e && !want.includes(result(e))) out.push(`${what}：最後の形がちがう`); };
+    if (p.s[me] !== 'X' || p.s[target] !== 'O') return ['印の石がない'];
+    // 書いてある答えが、読み（NS_GO.raceRead）とも同じか。area ＝ この攻め合いの空いた点（そこからたどれる点もふくむ）
+    const n = p.n, home = [me, target].map((i) => GO.group(p.s, n, i)), area = new Set(home.flatMap((g) => g.libs)), away = new Set(p.outside);
+    for (const i of area) for (const j of GO.nbr(n)[i]) if (p.s[j] === '.' && !away.has(j)) area.add(j);
+    const r = { x: me, o: target, pts: [...area, ...GO.groups(p.s, n).filter((g) => !home.some((h) => h.stones.includes(g.stones[0])) && g.libs.every((i) => area.has(i))).flatMap((g) => g.stones)] };
+    const read = (pos, c, ko, want, what) => { const v = GO.raceRead(pos, n, r, c, ko); if (v !== null && !want.includes(v)) out.push(`${what}：読みとちがう（${v}）`); };
+    if (s.ask === 'status') {
+      const [m, f, vm, vf] = { me: ['X', 'X', 1, 1], first: ['X', 'O', 1, -1], foe: ['O', 'O', -1, -1], seki: ['O', 'X', 0, 0] }[s.answer];   // セキは、先に内側へ打ったほうが取られる手順を見せる
+      if (s.answer !== 'me') ends(run(p.s, -1, s.seq.me, 'X'), m, '黒が先');
+      if (s.answer !== 'foe') ends(run(p.s, -1, s.seq.foe, 'O'), f, '白が先');
+      read(p.s, 'X', -1, [vm], '黒が先'); read(p.s, 'O', -1, [vf], '白が先');
+      return out;
+    }
+    const goal = s.goal === 'seki' ? '-' : 'X', worse = goal === 'X' ? '-O' : 'O';
+    /** 黒が m に打ったあとの読み（ほかの攻め合いに打った手は、見ない） */
+    const after = (pos, ko, m, want, what) => { const a = area.has(lifeAt(n, m)) && GO.play(pos, n, lifeAt(n, m), 'X', ko); if (a && !a.illegal) read(a.s, 'O', a.ko, want, what); };
+    const walk = (pos, ko, q, long) => {
+      if (!Object.keys(q.good).length) out.push('正解がない');
+      for (const [m, v] of Object.entries(q.good)) {
+        const e = run(pos, ko, long ? m + (v ? v[0] : '') : m + v, 'X');
+        after(pos, ko, m, [goal === 'X' ? 1 : 0], `正解 ${m}`);
+        if (long && v) { if (e) walk(e.pos, e.ko, v[1], true); } else ends(e, goal, `正解 ${m}`);
+      }
+      for (const [m, v] of Object.entries(q.bad)) {
+        ends(run(pos, ko, m + v, 'X'), worse, `はずれ ${m}`);
+        after(pos, ko, m, goal === 'X' ? [-1, 0] : [-1], `はずれ ${m}`);
+      }
     };
     if (s.starts) for (const [m, q] of Object.entries(s.starts)) { const e = run(p.s, -1, m, 'O'); if (e) walk(e.pos, e.ko, q, true); }
     else walk(p.s, -1, s.tree || s, !!s.tree);
@@ -22176,5 +22489,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
 })();

@@ -7906,9 +7906,9 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 八　強くなるために ─────────────────────────────────
+  // ── 九　強くなるために ─────────────────────────────────
   const CH6 = {
-    title: '八　強くなるために',
+    title: '九　強くなるために',
     lessons: [
       {
         id: 'go.tsumego1', game: 'go', title: '詰碁（1手）',
@@ -8112,7 +8112,7 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 十　道場 ──────────────────────────────────────────
+  // ── 十一　道場 ──────────────────────────────────────────
   const LD_ALL = [LD_STRAIGHT3_LIVE, LD_STRAIGHT3_KILL, LD_BENT3_LIVE, LD_T4_KILL, LD_T4_LIVE, LD_BULKY5_KILL, LD_FALSE_KILL, LD_SEMEAI, LD_RABBIT6_KILL];
   const tsumegoBank = [];
   LD_ALL.forEach((p, i) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => {
@@ -8126,7 +8126,7 @@ const NS_DGO = (() => {
   const YE = yoseOf('go.yose-edge'), YS = yoseOf('go.sente'), YG = yoseOf('go.gyakuyose');
   const YOSE_DOJO = [YE[0], YS[1], YG[0], YE[2], YS[4], YG[2], YE[4], YS[5], YG[3], YE[6], YS[6], YG[5]].filter(Boolean);
   const CH7 = {
-    title: '十　道場',
+    title: '十一　道場',
     lessons: [
       {
         id: 'go.dojo-tsumego', game: 'go', title: '詰碁道場',
@@ -9500,7 +9500,7 @@ const NS_DGO_MID = (() => {
   go.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十一　中級へ：19路盤と布石',
+      title: '十二　中級へ：19路盤と布石',
       lessons: [
         {
           id: 'go.board19', game: 'go', title: '19路盤を見てみる', desc: '本当の碁盤でも、考え方は同じ',
@@ -9599,7 +9599,7 @@ const NS_DGO_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十二　中級へ：石の形と定石',
+      title: '十三　中級へ：石の形と定石',
       lessons: [
         {
           id: 'go.katachi', game: 'go', title: '良い形・悪い形', desc: '空き三角・ポン抜き・二目の頭・一間トビ',
@@ -11205,9 +11205,9 @@ const NS_DGO_CHUBAN = (() => {
     },
   ];
 
-  // 「八　強くなるために」のすぐ次に入れる
-  const at = go.chapters.findIndex((c) => c.title === '八　強くなるために') + 1;
-  go.chapters.splice(at, 0, { title: '九　中盤の打ち方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
+  // 「九　強くなるために」のすぐ次に入れる
+  const at = go.chapters.findIndex((c) => c.title === '九　強くなるために') + 1;
+  go.chapters.splice(at, 0, { title: '十　中盤の打ち方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return {};
 })();
 // ── js/data/mahjong-mid.js ───────────────────────────────────
@@ -17484,5 +17484,408 @@ const NS_DSHOGI_KUMI = (() => {
   // 「六　駒得の手筋」の次に入れる
   const at = shogi.chapters.findIndex((c) => c.title.startsWith('六　')) + 1;
   shogi.chapters.splice(at, 0, { title: '七　囲いと攻めの組み立て', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/data/go-seme.js ──────────────────────────────────────
+// 囲碁：攻め合い（囲まれた石どうしで、どちらが先に相手を取るか）
+//   「石の生き死に」の次に読む章。呼吸点を数える → 勝ち負けを見分ける → つめる順番 → ふやす・止める → セキ・眼 → どの攻め合いから打つか、の順に進む。
+//   どの手のあとも、最後（どちらかが取られる・セキになる）まで読み切った手順を持っている（D）。まちがえたら、それを盤の上で見せる。
+//   形は、「数えた結果」と「読み切った結果」が同じになるものだけを選んだ（わざとちがう、セキと眼の回はのぞく）。
+//   答えと手順は自作の読みのプログラムで出し、tests/lessons.mjs で、べつに書いた読みと、アプリの読み（NS_GO.raceRead）の両方とくらべている
+const NS_DGO_SEME = (() => {
+  const { go } = NS_DGO;
+
+  /**
+   * 問題の盤と手順。盤は上の段から「/」で区切る（X 黒・O 白・. 空いた点・, 問題の外・小文字 ABCの印）。view は、大きく見せる範囲 [左, 上, 右, 下]。
+   * me ＝ 攻め合いをしている黒の石、target ＝ 白の石（どちらも [左から, 上から]）。手は2文字：'ca' は左から3・上から1、'--' はパス。
+   * good＝正解の手とその続き、bad＝ほかの手と、そのあとの手順。くわしくは STEPS.glife
+   */
+  const D = {
+    nani1: { board: ',XOXX.O,,/X.OOX.O,,/,XOOXO,,,/,X...O,,,/,,XXO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [5, 3], target: [4, 3] },
+    nani2: { board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OX,,,,,/,O..X,,,,/O.XOX,,,,/,OXO.X,,,/,OXO.X,,,/,O..X,,,,', view: [0, 3, 5, 8], me: [3, 8], target: [4, 8] },
+    nani3: { ask: 'kill', board: ',O.XO.X,,/,O.XOX,,,/,,OXO.X,,/,,,OXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 3], me: [4, 2], target: [5, 2], tree: { good: { fa: ['ca', { good: { fc: 0 }, bad: {} }], fc: ['ca', { good: { fa: 0 }, bad: {} }] }, bad: { ca: 'cb', cb: 'ca' } } },
+    nani4: { board: ',,O..X,,,/,OXXO.X,,/,O.XOX,,,/,,OXOX,,,/,,,OX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 4], me: [4, 3], target: [5, 3] },
+    nani5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,X,,O,,/,,X.XO.O,/,,XOOXX.O/,,X.OXX.O/,,,XOXX.O', view: [2, 4, 8, 8], me: [6, 7], target: [5, 7], starts: { gf: { good: { df: ['hg', { good: { dh: 0 }, bad: { hh: 'hi', hi: 'hh' } }], dh: ['hg', { good: { df: 0 }, bad: { hh: 'hi', hi: 'hh' } }] }, bad: { hg: 'hhdfhi', hh: 'hgdfhi', hi: 'hgdfhh' } }, hg: { good: { df: ['gf', { good: { dh: 0 }, bad: { hh: 'hi', hi: 'hh' } }], dh: ['gf', { good: { df: 0 }, bad: { hh: 'hi', hi: 'hh' } }] }, bad: { gf: 'hhdfhi', hh: 'gfdfhi', hi: 'gfdfhh' } } } },
+    kazoe1: { board: '.X.O.X,,,/.XOOX,,,,/OXO.X,,,,/,OXX,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 3], me: [2, 2], target: [3, 2] },
+    kazoe2: { board: ',,,,,,,,,/,,,,,,OOO/,,,,,O.../,,,,O.XXX/,,,,X.OOO/,,,,,X.OX/,,,,,,XX,/,,,,,,,,,/,,,,,,,,,', view: [4, 1, 8, 6], me: [7, 4], target: [7, 5] },
+    kazoe3: { board: ',,X.OOXX./,,X.OOXX./,,,XO...O/,,,X.XOO,/,,,,X,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 4], me: [7, 1], target: [6, 1] },
+    kazoe4: { board: ',,,,,,,,,/,,,,,,,,,/,,OXX,,,,/,O...X,,,/O.XOOX,,,/O.XXO.X,,/,O.XOX,,,/,,OOX,,,,/,,,,,,,,,', view: [0, 2, 6, 7], me: [3, 5], target: [4, 5] },
+    kazoe5: { board: ',O.XO.X,,/,O.XOO.X,/,O.XOOX,,/,,O..O.X,/,,,OXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], me: [4, 2], target: [5, 2] },
+    kazoe6: { board: ',,X.OOXX./,,,XOO.XO/,,,X...XO/,,,,XXOO,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [7, 1], target: [6, 1] },
+    saki1: { board: '.OOXO,,,,/.OOX.O,,,/XXOX.O,,,/,X..O,,,,/,,XO,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], me: [4, 1], target: [3, 1] },
+    saki2: { ask: 'status', board: 'OOOO.X,,,/XXXOX,,,,/....X,,,,/OOOX,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 3], me: [2, 2], target: [2, 1], answer: 'me', seq: { me: 'eaacdc', foe: 'aceabcdc' } },
+    saki3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,OO,,,,,,/O..O,,,,,/OXXO,,,,,/OXOXX,,,,/OXOOOX,,,/O....X,,,', view: [0, 3, 5, 8], me: [2, 8], target: [3, 8], answer: 'first', seq: { me: 'cibediceei', foe: 'becicedibi' } },
+    saki4: { ask: 'status', board: ',,,X.OOXX/,,,,X.OXX/,,,,,X.../,,,,,,XOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 3], me: [8, 1], target: [7, 1], answer: 'foe', seq: { me: 'eahcfbic', foe: 'hceaic' } },
+    saki5: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,XX,,O,,/,XOOXOXO,/,XOOOXXO,/,,X....O,/,,,XXOO,,/,,,,,,,,,/,,,,,,,,,', view: [1, 2, 7, 6], me: [6, 5], target: [5, 5], answer: 'first', seq: { me: 'dfffef', foe: 'ffdfgf' } },
+    saki6: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/O,O,,,,,,/.O.O,,,,,/XOX.O,,,,/XXX.O,,,,/OOO.X,,,,/.X.X,,,,,/X,X,,,,,,', view: [0, 2, 4, 8], me: [1, 6], target: [1, 7], answer: 'me', seq: { me: 'dgadahcdch', foe: 'addgcdahdech' } },
+    soto1: { board: ',,O.XOOO./,,O.XXXO./,,,OOXXO./,,,,O.OXX/,,,,,O,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 4], me: [6, 2], target: [6, 1] },
+    soto2: { ask: 'kill', board: 'OOO.X,,,,/XXO.X,,,,/XXOX,,,,,/OXXO,,,,,/O..O,,,,,/,OO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 5], me: [1, 2], target: [1, 1], good: { da: 'bedb', db: 'beda' }, bad: { be: 'ce', ce: 'be' } },
+    soto3: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,X,X,,,,/,X.X.X,,,/,XOOOX,,,/,OXXXO,,,/,,O..O,,,', view: [1, 4, 5, 8], me: [4, 8], target: [4, 7], good: { cf: 'dief', ef: 'dicf' }, bad: { di: 'ei', ei: 'di' } },
+    soto4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/XXX,,,,,,/...X,,,,,/OOOX,,,,,/OOOX,,,,,/XXXO,,,,,/XXX.O,,,,/..OO,,,,,', view: [0, 2, 4, 8], me: [1, 7], target: [1, 6], good: { ad: 'dhbdaicd', bd: 'dhadaicd', cd: 'dhadaibd' }, bad: { dh: 'aiadbi', ai: 'dhadbi', bi: 'dhadai' } },
+    soto5: { ask: 'kill', board: ',,,,,X.../,,,,,XOOO/,,,,,OXXX/,,,,,,OX./,,,,,O.XX/,,,,,,OO./,,,,,,,,O/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], me: [8, 3], target: [8, 2], tree: { good: { ga: ['ge', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }], ha: ['ge', { good: { ga: ['if', { good: { ia: 0 }, bad: {} }], ia: ['ga', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'if', if: 'id' } }], ia: ['ge', { good: { ga: ['if', { good: { ha: 0 }, bad: {} }], ha: ['ga', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'gegaif', ge: 'ifgaid', if: 'gegaid' } } },
+    uchi1: { board: ',,,XO..O,/,,,XOXXO,/,,,XOOXO,/,,XOOXXO,/,,X.XOO,,/,,,X,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 7, 5], me: [6, 4], target: [5, 4] },
+    uchi2: { ask: 'kill', board: ',OXX.O.X,/,,OXOOX,,/,O.XOX,,,/,,OOX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], me: [4, 2], target: [5, 2], good: { ga: 'ccea' }, bad: { ea: 'cc', cc: 'ea' } },
+    uchi3: { ask: 'kill', board: ',,,,XOO.X/,,,,XOOXX/,,,X.OOXX/,,,,XXXOX/,,,,,,,O./,,,,,,,,O/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 5], me: [8, 2], target: [7, 2], good: { ec: 'ieha' }, bad: { ha: 'ie', ie: 'ha' } },
+    uchi4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,XXOO,/,,,X.OXXO/,,,,XO.X./,,,X.OXX./,,,,XXOOO/,,,,,,,,,/,,,,,,,,,', view: [3, 2, 8, 6], me: [7, 4], target: [6, 4], good: { ed: 'ieefifge', ef: 'ieedifge' }, bad: { ge: 'ieedif', ie: 'ifedge', if: 'ieedge' } },
+    uchi5: { ask: 'kill', board: '..O,,,,,,/XXXO,,,,,/.OXO,,,,,/OOOX,,,,,/..X,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 3, 5], me: [2, 2], target: [2, 3], good: { ae: 'aabebaac', be: 'aaaebaac' }, bad: { aa: 'baaeac', ba: 'acaeaa', ac: 'aaaeba' } },
+    uchi6: { ask: 'kill', board: '.XXX.O,,,/OOOXO,,,,/XOOXO,,,,/X.XO,,,,,/,X,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], me: [3, 1], target: [3, 2], tree: { good: { bd: ['ea', { good: { aa: 0 }, bad: {} }] }, bad: { aa: 'ea', ea: 'aa' } } },
+    nobi1: { board: '.OX..O,,,/.OXXa.O,,/OOXO.O,,,/.XO,O,,,,/X,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 3], target: [2, 3] },
+    nobi2: { ask: 'kill', board: '.OXOO,,,,/.OXO.O,,,/XOXX..O,,/,XOO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 1], target: [2, 1], good: { ec: 'ebaafcab' }, bad: { aa: 'ec', ab: 'ec', eb: 'ec', fc: 'ec', ed: 'ec' } },
+    nobi3: { ask: 'kill', board: ',,,,,X.../,,,,,XOOO/,,,,,OXXX/,,,,,,OX./,,,,,O.../,,,,,,O.O/,,,,,,,O,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], me: [9, 3], target: [9, 2], good: { he: 'idgagehaieia' }, bad: { ga: 'hehaid', ha: 'hegaid', ia: 'hegaid', id: 'hegaie', ge: 'hegaid', ie: 'hegaid', hf: 'hegaid' } },
+    nobi4: { ask: 'kill', board: '.OXXO,,,,/.OX..O,,,/.OXX..O,,/XXOO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 3], target: [2, 3], good: { ec: 'dbaaebacfcab' }, bad: { aa: 'ecabdb', ab: 'ecaadb', db: 'ecaaeb', eb: 'ecaadb', ac: 'ecaadb', fc: 'ecaadb', ed: 'ecaadb' } },
+    nobi5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OO,,,,/,,O..OOX,/,,O..XXOX/,,,O..XO./,,,,OOXO./,,,,,XOO.', view: [2, 3, 8, 8], me: [7, 6], target: [8, 6], good: { ef: 'eeigdfihegii' }, bad: { de: 'efigfg', ee: 'efigfg', df: 'efigfg', eg: 'efigfg', fg: 'efigeg', ig: 'efihfg', ih: 'efigfg', ii: 'efigfg' } },
+    tome1: { board: 'O,,,,,,,,/.OXXX,,,,/XXOb.X,,,/XXOOa.X,,/.OXX..X,,/O,,,XX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [2, 3], target: [3, 3] },
+    tome2: { ask: 'kill', board: ',,OXXO.../,,O.XOO../,,O.XOX.X/,,,OOX,X,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [5, 2], target: [6, 2], good: { hb: 'dbga' }, bad: { ga: 'hbhadbibdc', ha: 'dbgadc', ia: 'dbgadc', ib: 'dbgadc', hc: 'dbgadc', db: 'dc', dc: 'db' } },
+    tome3: { ask: 'kill', board: ',,,,,,O../,,,,,OXXX/,,,,,XOOO/,,,,,XXO./,,,,X..../,,,,,XX.X/,,,,,,,X,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], me: [7, 2], target: [7, 3], good: { he: 'haid' }, bad: { id: 'hegehaieia', fe: 'haidia', ge: 'haidia', ie: 'haidia', hf: 'haidia', ha: 'ia', ia: 'ha' } },
+    tome4: { ask: 'kill', board: ',,,,,,,,,/,X,,,O,,,/X.X,O.O,,/X..XOXO,,/..OOXXO,,/X.XXO.O,,/,X,,,O,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 6, 6], me: [5, 5], target: [4, 5], good: { be: 'fccd' }, bad: { cd: 'bebdfcaeff', bc: 'fccdff', bd: 'fccdff', ae: 'fccdff', bf: 'fccdff', fc: 'ff', ff: 'fc' } },
+    tome5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/OOXXX,,,,/.XO..X,,,/.XOO..X,,/.XO...X,,', view: [0, 5, 6, 8], me: [2, 9], target: [3, 9], good: { eh: 'agdgahdi' }, bad: { dg: 'ehegagfhahdiai', di: 'ehdgagegahfhai', eg: 'agdgahehai', fh: 'agdgahehai', ei: 'agdgahehai', fi: 'agdgahehai', ag: 'ahdgai', ah: 'agdgai', ai: 'agdgah' } },
+    toru1: { board: ',,,,,,,,,/X,,,,,,,,/aOOXXX,,,/OX..O.X,,/OXXOOX,,,/XOOXX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 6, 5], me: [3, 5], target: [4, 5] },
+    toru2: { ask: 'kill', board: 'XOXOO.X,,/XOXXO.X,,/X..OXX,,,/,XO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [3, 1], target: [4, 1], good: { bc: 'bafaccfb' }, bad: { fa: 'cc', fb: 'cc', cc: 'bc' } },
+    toru3: { ask: 'kill', board: ',,,,,XXX,/,,,,XOO.O/,,,,OXX.O/,,,,XOXO,/,,,X.OOX,/,,,,X.X,,/,,,,,X,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 6], me: [6, 3], target: [6, 4], good: { hb: 'fbeehcff' }, bad: { hc: 'hb', ee: 'hc', ff: 'hc' } },
+    toru4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,O,,,,/,,,X.X,,,/,,XOOX,,,/,,OXXOX,,/,O.XOOX,,/,X.OO.X,,', view: [1, 3, 6, 8], me: [4, 8], target: [5, 8], good: { ee: 'dfcichfi' }, bad: { ch: 'ci', ci: 'ch', fi: 'ch' } },
+    toru5: { ask: 'kill', board: ',,,,,,,,,/,,,,,OX,,/,,,,OXOX,/,,,O.XO.X/,,,OXXOOX/,,O.OOX.X/,,,XXX,X,/,,,,,,,,,/,,,,,,,,,', view: [2, 1, 8, 6], me: [6, 5], target: [7, 5], good: { df: 'edhdefhf' }, bad: { hd: 'ed', hf: 'ed' } },
+    seki1: { board: 'XO.XO,,,,/XO.XO,,,,/XOOXO,,,,/,XXO,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 3], me: [4, 3], target: [3, 3] },
+    seki2: { ask: 'status', seki: true, board: ',,,,,,O,,/,,,,,OXOO/,,,,,OXXX/,,,,,OX../,,,,,XOOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 5], me: [7, 4], target: [7, 5], answer: 'seki', seq: { me: 'hdid', foe: 'hdid' } },
+    seki3: { ask: 'status', seki: true, board: ',,,,,,XX./,,,,,XOOO/,,,,,OXX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 4], me: [8, 3], target: [8, 2], answer: 'first', seq: { me: 'iaidic', foe: 'idiaic' } },
+    seki4: { ask: 'status', seki: true, board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OXX,,,/,,OXOOX,,/,O.X.O.X,/,O.X.O.X,', view: [1, 5, 7, 8], me: [4, 7], target: [5, 7], answer: 'seki', seq: { me: 'ghchgiciehei', foe: 'chghcigiehei' } },
+    seki5: { ask: 'kill', board: ',,,,XO.XO/,,,XOO.XO/,,,X.OOXO/,,,,XXXO,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 3], me: [8, 3], target: [7, 3], goal: 'seki', good: { ec: '' }, bad: { ga: 'gb', gb: 'ga' } },
+    me1: { board: '.XaXO,,,,/OXXXO,,,,/OOOOX,,,,/XX.X,,,,,/,,X,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 4], me: [2, 1], target: [2, 3] },
+    me2: { ask: 'status', board: 'XO.XXXO,,/XOOX.XO,,/XOOOXXO,,/,X.XOO,,,/,,X,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [4, 2], target: [4, 3], answer: 'me', seq: { me: 'cd--ca', foe: 'cacd' } },
+    me3: { ask: 'status', board: ',,,,,XOO./,,,,,,XOO/,,,,,,OX./,,,,,OXXX/,,,,,,O.O/,,,,,,,O,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 5], me: [8, 3], target: [9, 2], answer: 'foe', seq: { me: 'iche', foe: 'he--ic' } },
+    me4: { ask: 'kill', board: ',OXX.OX,,/,OX..OX,,/,OXXXO.X,/,,OOOXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], me: [3, 1], target: [6, 2], good: { eb: 'eagc' }, bad: { gc: '', ea: 'dbgceb', db: 'eagceb' } },
+    me5: { ask: 'kill', board: '.OO,,,,,,/XXXO,,,,,/X..O,,,,,/XXOX,,,,,/.OOX,,,,,/.OX,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 3, 6], me: [1, 4], target: [3, 4], good: { cc: 'aaaf--ae' }, bad: { ae: '', af: '', aa: 'ccafae--bc', bc: 'ccafae--aa' } },
+    dore1: { ask: 'kill', board: 'OOOOaX,,,/XXXOX,,,,/....X,,,,/OOOX,,,,,/,,,,,,,,,/,,,OXX,,,/,,OXO.X,,/,OcXOX,,,/,O.XObX,,', me: [4, 8], target: [5, 8], other: [[2, 2], [2, 1]], labels: ['a', 'b', 'c'], only: true, good: { fi: 'chfg' }, bad: { ea: 'chfgci', ch: 'ci' } },
+    dore2: { ask: 'kill', board: 'XXOO.X,,,/XXObX,,,,/...X,,,,,/OOX,,,,,,/,,,,,,XOO/,,,,,Xa.c/,,,,XOOXX/,,,,XOOXX/,,,,X.OXX', me: [8, 7], target: [7, 7], other: [[2, 1], [3, 1]], swap: true, labels: ['a', 'b', 'c'], only: true, good: { gf: 'hffi' }, bad: { db: 'hfgfif', if: 'hf' } },
+    dore3: { ask: 'kill', board: ',,X.OX.O,/,,,XOX.O,/,,XcOXO,,/X,,XXO,,O/.X,,,,,O./O.X,,,OOX/OObX,O.XX/XX.O,Xa.X/XX.O,XOOO', me: [6, 2], target: [5, 2], other: [[9, 8], [9, 9], [1, 8], [1, 7]], whose: '上の', labels: ['a', 'b', 'c'], only: true, good: { dc: 'gada' }, bad: { gh: 'gadagb', cg: 'gadagb' } },
+    dore4: { board: ',,O.XXOO./,,,OOXOOX/,,,,O..X,/,,,,,OX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [6, 1], target: [7, 1] },
+    ma2: { board: ',,,,,,,,,/,,,,,,,,,/,,,,,OXX,/,,,,O..OX/,,,,OX.OX/,,,,OXXOX/,,,,O...X/,,,,,OOX,/,,,,,,,,,', view: [4, 2, 8, 7], me: [7, 6], target: [8, 6] },
+    ma3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,OXX,,/,,OO...X,/,O.XXOOX,/,,O.XOOX,/,O.XXO.X,', view: [1, 4, 7, 8], me: [5, 7], target: [6, 7], answer: 'me', seq: { me: 'ffefgfcggi', foe: 'efffcggfdhgi' } },
+    ma4: { ask: 'kill', board: ',,,,,OO../,,,,O.XXX/,,,,,OXXO/,,,,,XOOO/,,,,,X..O/,,,,,,XX./,,,,,,,,X/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], me: [7, 3], target: [7, 4], good: { ge: 'haheiaif', he: 'hageiaif', if: 'hageiahe' }, bad: { ha: 'fbgeia', ia: 'hagefb', fb: 'hageia' } },
+    ma5: { ask: 'status', board: '.OOXXXO,,/.OOXX.O,,/X...X.O,,/,XXOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [4, 1], target: [3, 1], answer: 'foe', seq: { me: 'aafbabdcbcfc', foe: 'fbaadcabfc' } },
+    ma6: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,X,,/,,,,,X.X,/,,,,XOOX,/,,,,XOXO,/,,,,XOXXO/,,,,XO..O', view: [4, 3, 8, 8], me: [7, 8], target: [6, 8], good: { ge: 'higi' }, bad: { gi: 'hi', hi: 'gi' } },
+    ma7: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/XXX,,,,,,/...X,,,,,/OOOX,,,,,/XXXO,,,,,/.XO,,,,,,/...O,,,,,/..O,,,,,,', view: [0, 2, 3, 8], me: [3, 6], target: [3, 5], good: { bh: 'agadahbdchcd' }, bad: { ad: 'bhbdag', bd: 'bhadag', cd: 'bhadag', ag: 'bhadah', ah: 'bhadag', ch: 'bhadag', ai: 'bhadag', bi: 'bhadag' } },
+    ma8: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,X,,/,,,,,X.X,/,,,,X...X/,,,,X.OX,/,,,,XOOOX/,,,,OXXXO/,,,,O..O,', view: [4, 2, 8, 8], me: [7, 8], target: [7, 7], good: { ge: 'fiff' }, bad: { ff: 'gegdfifegi', gd: 'figegi', fe: 'figegi', he: 'figegi', fi: 'gi', gi: 'fi' } },
+    ma9: { ask: 'kill', board: ',,,XO,,,,/,,X..O,,,/,XOOXXO,,/X.OXXO,,,/,XXOO.O,,/,,,XXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [5, 3], target: [4, 3], good: { fe: 'ebdbdebd' }, bad: { db: 'eb', eb: 'db', bd: 'eb' } },
+    ma10: { ask: 'status', board: ',,,,,,,,,/XXXX,,,,,/OOOOX,,,,/..OOX,,,,/XXXXO,,,,/OXOO,,,,,/,O,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 4, 6], me: [3, 5], target: [3, 4], answer: 'seki', seq: { me: 'bdad', foe: 'bdad' } },
+    ma11: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/OOO,,,,,,/XXXO,,,,,/X.XO,,,,,/XXOXX,,,,/.OOO.X,,,', view: [0, 4, 5, 8], me: [2, 8], target: [3, 8], answer: 'me', seq: { me: 'ei--ai', foe: 'aiei' } },
+    sai1: { ask: 'kill', board: '.O.XO,,,,/.OOXXO,,,/XOOXX.O,,/,XXO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [4, 3], target: [3, 3], tree: { good: { aa: ['fc', { good: { ab: ['ed', { good: { ca: 0 }, bad: {} }] }, bad: { ca: 'ed', ed: 'ca' } }], ab: ['fc', { good: { aa: ['ed', { good: { ca: 0 }, bad: {} }] }, bad: { ca: 'ed', ed: 'ca' } }] }, bad: { ca: 'fcaaed', fc: 'edaaca', ed: 'fcaaca' } } },
+    sai2: { ask: 'kill', board: ',O,,,,,,,/O.OOXX,,,/..XXO.X,,/O.OXOX,,,/,OOXO.X,,/,,,OXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [4, 5], target: [5, 5], tree: { good: { bc: ['bb', { good: { fc: ['ac', { good: { fe: 0 }, bad: {} }], fe: ['ac', { good: { fc: 0 }, bad: {} }] }, bad: { ac: 'bd', bd: 'ac' } }] }, bad: { bb: 'bc', ac: 'bc', fc: 'bc', bd: 'bc', fe: 'bc' } } },
+    sai3: { ask: 'kill', board: ',,XXOXO,,/,X.OOX.O,/,X.OXXO,,/,,XXOOX,,/,,,,X.X,,/,,,,,X,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], me: [6, 2], target: [5, 2], tree: { good: { fe: ['gb', { good: { cb: ['ed', { good: { cc: 0, fd: ['--', { good: { cc: 0, ed: ['--', { good: { cc: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }], cc: ['ed', { good: { cb: 0, fd: ['--', { good: { cb: 0, ed: ['--', { good: { cb: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }], ed: ['cc', { good: { cb: 0, fd: ['--', { good: { cb: 0 }, bad: {} }] }, bad: {} }], fd: ['cb', { good: { cc: 0, ed: ['--', { good: { cc: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: { cb: 'gb', cc: 'gb' } } },
+    sai4: { ask: 'kill', board: '.XO..X,,,/.XOO..X,,/.XO..X,,,/OOXXX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [2, 1], target: [3, 1], tree: { good: { eb: ['aa', { good: { dc: ['ab', { good: { da: 0, ac: ['aa', { good: { da: 0 }, bad: { ea: 'ab', ab: 'aa', fb: 'ab', ec: 'ab' } }] }, bad: { ea: 'ac', fb: 'ac', ec: 'ac' } }], da: ['ea', { good: { dc: ['ab', { good: { da: 0, ac: ['aa', { good: { da: 0 }, bad: { ab: 'aa', fb: 'ab', ec: 'ab' } }] }, bad: { fb: 'ac', ec: 'ac' } }] }, bad: { ab: 'acdaaa', fb: 'acdaab', ec: 'acdaab', ac: 'ab' } }] }, bad: { ea: 'acdaab', ab: 'acdaaa', fb: 'acdaab', ec: 'acdaab', ac: 'ab' } }] }, bad: { da: 'ebeaaafbacdcab', dc: 'ebdaaaeaacfbab', ea: 'aadaacebab', fb: 'aadaacebab', ec: 'aadaacebab', aa: 'abdaac', ab: 'acdaaa', ac: 'aadaab' } } },
+  };
+  /** 問題を1つ作る。rest＝問題文・ヒント・説明など */
+  const q = (id, rest) => { const { board, ...d } = D[id]; return { type: 'glife', board: board.split('/'), ...d, ...rest }; };
+  /** 数える問題（どちらの呼吸点が多いか） */
+  const cmp = (id, rest) => { const { board, ...d } = D[id]; return { type: 'gcount', what: 'cmp', board: board.split('/'), ...d, prompt: '△の黒と△の白の、攻め合いです。<strong>呼吸点が多い</strong>のは、どちらでしょう。', hint: '黒と白の呼吸点を、それぞれ数えましょう。', ...rest }; };
+  /** 図：攻め合いの石に△、呼吸点に丸（dots: false なら丸なし）。labels ＝ 文字を出す点 */
+  const zu = (id, { dots = true, labels = [], marks = {} } = {}) => {
+    const { board, view, me, target } = D[id], rows = board.split('/'), p = NS_GO.parse(rows), at = ([x, y]) => (y - 1) * p.n + x - 1, key = (i) => `${(i % p.n) + 1},${((i / p.n) | 0) + 1}`, out = { [me]: 'tri', [target]: 'tri' };
+    if (dots) for (const [v, k] of [[me, 'libX'], [target, 'libO']]) for (const i of NS_GO.group(p.s, p.n, at(v)).libs) out[key(i)] = out[key(i)] ? 'libB' : k;
+    return { board: rows, view, labels, marks: { ...out, ...marks } };
+  };
+  /** 文の中に出す、呼吸点の丸（X 黒だけ・O 白だけ・B 共通） */
+  const dot = (k) => `<svg class="gl__dot" viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="${{ X: '黒い丸', O: '白い丸', B: '半分ずつの丸' }[k]}"><circle cx="10" cy="10" r="7.5" fill="${k === 'X' ? '#15181b' : '#fff'}" stroke="${k === 'X' ? '#fff' : '#15181b'}" stroke-width="2"/>${k === 'B' ? '<path d="M10 3A7 7 0 0 0 10 17Z" fill="#15181b"/>' : ''}</svg>`;
+  /** かっこつきの丸（行の終わりで、かっこと丸が分かれないように） */
+  const maru = (k) => `<span class="nb">（${dot(k)}）</span>`;
+  /** 見分け方の表 */
+  const table = (list) => `<table class="gl__tab gl__list"><tbody>${list.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
+  const COUNT = '黒と白の呼吸点を、それぞれ数えて、くらべましょう。';
+
+  const LESSONS = [
+    // ── 1. 攻め合いとは ───────────────────────────────────
+    {
+      id: 'go.seme-nani', game: 'go', title: '攻め合いって、なに？', desc: '助かる道は、相手を先に取ること',
+      steps: [
+        {
+          type: 'teach', title: '先に取ったほうが、生き残る',
+          body: `<p>黒も白も囲まれていて、どちらにも眼がない。このままでは、どちらも生きられません。</p>
+            <p>助かる道は1つ。<strong>となりの相手を、先に取る</strong>ことです。この競争を「<strong>攻め合い（せめあい）</strong>」といいます。図では、△の黒と△の白が、攻め合いをしています。</p>
+            <p>やることは、かんたんです。相手の<strong>呼吸点</strong>（石にくっついている、空いた点）を、1つずつふさいでいきます。</p>
+            <p class="note">この章の問題では、色のうすい所につながっている石は強くて、取られないものとします。</p>`,
+          go: zu('nani1', { dots: false }),
+        },
+        {
+          type: 'gpick', groups: true, answer: [D.nani2.target], pickMark: 'ok', board: D.nani2.board.split('/'), view: D.nani2.view, marks: { [D.nani2.me]: 'tri' },
+          prompt: '△の黒は囲まれていて、眼もありません。この黒と<strong>攻め合いをしている白</strong>を、タップしてください。',
+          hint: '黒にくっついている白のうち、黒石に囲まれているほうです。色のうすい所へ出られる白は、囲まれていません。',
+          why: 'この白も囲まれていて、眼がありません。黒と白の、どちらが先に取られるかの競争です。',
+        },
+        q('nani3', { hint: '白の呼吸点は、2つ。1つずつ、ふさいでいきます。', why: '白の呼吸点を2つともふさいで、取りました。黒が取られるより、<strong>1手早かった</strong>ので、黒の勝ちです。' }),
+        {
+          type: 'quiz', prompt: '△の黒は、白に囲まれていて、眼もありません。<strong>黒が助かる道</strong>は、どれでしょう。', go: zu('nani4', { dots: false }),
+          choices: ['となりにいる△の白を、先に取る',
+            { t: 'このままにして、ほかの所に打つ', why: 'そのあいだに、白が黒の呼吸点をふさいで、取ってしまいます。' },
+            { t: '黒の呼吸点に打って、すき間をなくす', why: '自分の呼吸点がへって、もっと早く取られてしまいます。' }],
+          answer: 0,
+          why: '白を取ると、そのあとに空いた点ができます。囲みがやぶれるので、黒は助かります。',
+        },
+        q('nani5', {
+          prompt: '△の黒と△の白の、攻め合いです。白が先に打ってきます。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '白がどこに打ってきても、あわてずに、白の呼吸点をふさいでいきます。',
+          why: 'はじめの呼吸点は、黒が4つ、白が2つ。黒のほうが多かったので、白に先に打たれても、先に取れました。',
+        }),
+      ],
+    },
+    // ── 2. 数える ────────────────────────────────────────
+    {
+      id: 'go.seme-kazoe', game: 'go', title: '呼吸点を、数えくらべる', desc: '共通の呼吸点は、どちらにも数える',
+      steps: [
+        {
+          type: 'teach', title: '黒と白を、それぞれ数える',
+          body: `<p>攻め合いになったら、まず<strong>呼吸点の数</strong>をくらべます。図の丸が、呼吸点です。</p>
+            ${table([[`${dot('X')} 黒い丸`, '黒だけの呼吸点'], [`${dot('O')} 白い丸`, '白だけの呼吸点'], [`${dot('B')} 半分ずつ`, 'おたがいに<strong>共通</strong>の呼吸点']])}
+            <p>共通の呼吸点は、<strong>黒にも白にも、1つずつ</strong>数えます。図では、黒が3つ、白も3つです。</p>`,
+          go: zu('kazoe1'),
+        },
+        {
+          type: 'gpick', answer: 'libs', target: D.kazoe2.me, board: D.kazoe2.board.split('/'), view: D.kazoe2.view, marks: { [D.kazoe2.me]: 'tri' },
+          prompt: '△の黒の<strong>呼吸点</strong>を、ぜんぶタップしてください。', hint: 'つながっている黒石の、上下左右にある、空いた点です。', why: '黒の呼吸点は、4つです。',
+        },
+        {
+          type: 'gcount', what: 'libs', target: D.kazoe3.target, board: D.kazoe3.board.split('/'), view: D.kazoe3.view, marks: { [D.kazoe3.target]: 'tri' },
+          prompt: '△の白の<strong>呼吸点</strong>は、いくつでしょう。', hint: 'つながっている白石の、上下左右にある、空いた点を数えます。', why: '青い丸の所が、白の呼吸点です。',
+        },
+        cmp('kazoe4', { why: '1つちがうだけでも、攻め合いでは大きな差です。' }),
+        cmp('kazoe5', { why: '数は同じです。' }),
+        cmp('kazoe6', { hint: '黒と白の両方にくっついている点は、どちらにも1つずつ数えます。', why: `共通の呼吸点${maru('B')}は、どちらにも数えました。` }),
+      ],
+    },
+    // ── 3. 勝ち負けを見分ける ─────────────────────────────
+    {
+      id: 'go.seme-saki', game: 'go', title: '多いほうが勝ち。同じなら、先に打つほう', desc: '数えれば、打つ前に分かる',
+      steps: [
+        {
+          type: 'teach', title: '数で、勝ち負けが分かる',
+          body: `<p>黒も白も、1手で1つずつ、相手の呼吸点をふさぎます。だから、<strong>数をくらべれば</strong>、打つ前に勝ち負けが分かります。</p>
+            ${table([['黒が多い', '<strong>黒の勝ち</strong>（白が先に打っても）'], ['同じ', '<strong>先に打ったほうの勝ち</strong>'], ['白が多い', '<strong>白の勝ち</strong>（黒が先に打っても）']])}
+            <p>図は、どちらも3つ。黒が先に打てば黒の勝ち、白が先に打てば白の勝ちです。</p>`,
+          go: zu('saki1'),
+        },
+        q('saki5', { hint: COUNT, why: 'どちらも2つ。同じ数なら、先に打ったほうが、1手早く取れます。' }),
+        q('saki2', { hint: COUNT, why: '黒は3つ、白は2つ。白が先に1つふさいでも、2つと2つで、黒の番です。' }),
+        q('saki4', { hint: COUNT, why: '黒は2つ、白は3つ。黒が先に1つふさいでも、2つと2つで、白の番です。' }),
+        q('saki3', { hint: COUNT, why: 'どちらも3つ。同じ数なので、先に打ったほうの勝ちです。' }),
+        q('saki6', { hint: COUNT, why: '黒は4つ、白は3つ。<strong>1つでも多ければ</strong>、相手に先に打たれても、勝てます。' }),
+      ],
+    },
+    // ── 4. 相手の呼吸点をつめる ───────────────────────────
+    {
+      id: 'go.seme-soto', game: 'go', title: 'つめるのは、相手の呼吸点', desc: '自分の呼吸点には、打たない',
+      steps: [
+        {
+          type: 'teach', title: '自分の呼吸点に、打たない',
+          body: `<p>相手の呼吸点をふさぐことを、「<strong>つめる</strong>」といいます。攻め合いで打つのは、<strong>相手の呼吸点</strong>${maru('O')}です。</p>
+            <p>自分の呼吸点${maru('X')}に打つと、自分で自分を、取られやすくしてしまいます。</p>
+            <p>図は、どちらも3つ。${dot('O')}に打てば、黒3つ・白2つになって、黒の勝ち。${dot('X')}に打つと、黒2つ・白3つになって、黒の負けです。</p>`,
+          go: zu('soto1'),
+        },
+        q('soto2', { hint: '相手の白だけが持っている呼吸点を、1つつめます。', why: 'どちらも2つで、黒の番でした。白をつめて、黒2つ・白1つ。もう、黒の勝ちです。' }),
+        q('soto3', { hint: '白の呼吸点を、探しましょう。黒石のまわりの空いた点には、打ちません。', why: 'どちらも2つで、黒の番でした。白をつめて、黒2つ・白1つ。もう、黒の勝ちです。' }),
+        q('soto4', { hint: '白の呼吸点は、3つあります。どれをつめても、大丈夫です。', why: 'どちらも3つで、黒の番でした。白をつめて、黒3つ・白2つ。もう、黒の勝ちです。' }),
+        q('soto5', { hint: '白の呼吸点は、3つ。黒石のまわりの空いた点には、打たないようにします。', why: '自分の呼吸点には1回も打たずに、白の3つだけをつめました。1手もむだにしなければ、先に取れます。' }),
+      ],
+    },
+    // ── 5. 共通の呼吸点は、最後 ───────────────────────────
+    {
+      id: 'go.seme-uchi', game: 'go', title: '外側から先に。共通の所は、最後', desc: '共通の所に打つと、自分の数もへる',
+      steps: [
+        {
+          type: 'teach', title: '共通の所は、あとまわし',
+          body: `<p>おたがいに<strong>共通の呼吸点</strong>${maru('B')}に打つと、相手の数がへります。でも、<strong>自分の数も、1つへって</strong>しまいます。</p>
+            <p>だから、つめる順番は、こうです。</p>
+            ${table([['1番目', `外側（${dot('O')} 白だけの呼吸点）`], ['最後', `共通の所${maru('B')}`]])}
+            <p class="note">外側の呼吸点を「外ダメ（そとだめ）」、共通の呼吸点を「内ダメ（うちだめ）」といいます。「攻め合いは、外ダメから」という格言（かくげん。昔からの教え）もあります。</p>`,
+          go: zu('uchi1'),
+        },
+        q('uchi2', { hint: '黒と白の両方にくっついている点は、共通の呼吸点です。そこは、あとまわしにします。', why: '外側から、つめました。黒2つ・白1つになって、黒の勝ちです。' }),
+        q('uchi3', { hint: '白だけにくっついている、外側の点を探しましょう。', why: '外側から、つめました。共通の所は、最後まで取っておきます。' }),
+        q('uchi4', { hint: '黒石にくっついている点は、まだ打ちません。', why: '外側から、つめました。黒3つ・白2つになって、黒の勝ちです。' }),
+        q('uchi5', { hint: '白だけにくっついている、外側の点は、どこでしょう。', why: '外側から、つめました。共通の所に打っていたら、黒も2つにへって、白の番。まにあいませんでした。' }),
+        q('uchi6', { hint: '外側をつめて、さいごに共通の所へ打ちます。', why: '外側から先に、共通の所は最後。この順番なら、自分の数をへらさずに取れます。' }),
+      ],
+    },
+    // ── 6. ふやす ────────────────────────────────────────
+    {
+      id: 'go.seme-nobi', game: 'go', title: 'のびて、呼吸点をふやす', desc: '足りないときは、自分の数をふやす',
+      steps: [
+        {
+          type: 'teach', title: '足りないなら、ふやす',
+          body: `<p>図は、黒2つ・白3つ。黒が先に打っても、このまま<strong>つめるだけでは、まにあいません</strong>。</p>
+            <p>そんなときは、<strong>自分の数をふやす手</strong>を探します。空いているほうへ、石をつなげて打つことを「<strong>のびる</strong>」といいます。</p>
+            <p>Aにのびると、黒の呼吸点は<strong>2つから4つ</strong>にふえます。白の3つより多いので、つぎが白の番でも、黒の勝ちです。</p>`,
+          go: zu('nobi1', { labels: ['a'] }),
+        },
+        q('nobi2', { hint: '黒の呼吸点は、あと1つ。そこに打つと、いくつにふえるでしょう。', why: 'のびて、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('nobi3', { hint: 'つめるだけでは、1つ足りません。広いほうへ、のびましょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('nobi4', { hint: '黒の呼吸点は、2つ。どちらに打つと、たくさんふえるでしょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('nobi5', { hint: '黒2つ・白3つ。黒の数を、白より多くできる点を探しましょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。同じ1手でも、つめるより、ずっと得でした。' }),
+      ],
+    },
+    // ── 7. 止める ────────────────────────────────────────
+    {
+      id: 'go.seme-tome', game: 'go', title: 'のびられる前に、止める', desc: '相手がのびたい所から、つめる',
+      steps: [
+        {
+          type: 'teach', title: '相手がのびたい所に、先に打つ',
+          body: `<p>のびて呼吸点をふやせるのは、相手も同じです。のびられると、せっかくの数が、ひっくり返ってしまいます。</p>
+            <p>だから、つめるときは、<strong>相手がのびたい所（広いほう）から</strong>。</p>
+            <p>図の白の呼吸点は、AとBです。Aをつめれば、白はもうふやせません。Bをつめると、白はAにのびて、呼吸点がふえてしまいます。</p>`,
+          go: zu('tome1', { labels: ['a', 'b'] }),
+        },
+        q('tome2', { hint: 'もし白の番なら、どこに打ちたいでしょう。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome3', { hint: '白の呼吸点は、2つ。広いほうは、どちらでしょう。', why: '広いほうを、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome4', { hint: '白がのびると、たくさんふえる点があります。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome5', { hint: '白の呼吸点は、3つ。この中に、白がのびたい所が1つあります。', why: 'どこをつめても、へるのは1つずつ。でも、ここをつめておかないと、つぎに白がのびて、逆転されるところでした。' }),
+      ],
+    },
+    // ── 8. 取ってふやす ───────────────────────────────────
+    {
+      id: 'go.seme-toru', game: 'go', title: 'じゃまな石を取って、ふやす', desc: '取った石のあとは、呼吸点になる',
+      steps: [
+        {
+          type: 'teach', title: 'まわりの石を、取ってしまう',
+          body: `<p>数をふやす方法は、もう1つあります。黒を囲んでいる白石の中に、<strong>アタリ</strong>（あと1手で取れる形）の石があれば、<strong>取ってしまう</strong>のです。</p>
+            <p>取った石のあとは、空いた点になります。図のAに打つと、白石が2つ取れて、黒の呼吸点は<strong>1つから3つ</strong>にふえます。</p>`,
+          go: zu('toru1', { labels: ['a'] }),
+        },
+        q('toru2', { hint: '黒を囲んでいる白石の中に、アタリの石があります。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru3', { hint: '△の白は、すぐには取れません。ほかの白石の、呼吸点を見てみましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru4', { hint: '黒は、いまアタリ。取られる前に、取れる白石を探しましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru5', { hint: '呼吸点が1つしかない白石は、どれでしょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+      ],
+    },
+    // ── 9. セキ ─────────────────────────────────────────
+    {
+      id: 'go.seme-seki', game: 'go', title: 'セキ：どちらも、取れない', desc: '共通の呼吸点が2つあると、起きることがある',
+      steps: [
+        {
+          type: 'teach', title: '先に打ったほうが、取られる',
+          body: `<p>図で残っているのは、共通の呼吸点${maru('B')}が2つだけ。黒がどちらかに打つと、<strong>黒の呼吸点も、残り1つ</strong>になって、つぎに白に取られます。白が先に打っても、同じです。</p>
+            <p>だから、<strong>どちらも打てません</strong>。このまま終わりまで残って、黒も白も生きになります。これが「<strong>セキ</strong>」です。</p>
+            <p>どちらにも眼がなくて、<strong>共通の呼吸点が2つ以上</strong>あるときは、セキになることがあります。</p>`,
+          go: zu('seki1'),
+        },
+        q('seki2', { hint: 'もし黒が先に打ったら？ もし白が先に打ったら？ 頭の中で、2回ためします。', why: '残っているのは、共通の呼吸点が2つだけ。先に打ったほうが取られるので、どちらも打てません。' }),
+        q('seki3', { hint: '共通の呼吸点は、いくつありますか。', why: 'どちらも2つで、共通の呼吸点は<strong>1つだけ</strong>。セキにはなりません。先に外側をつめたほうの勝ちです。' }),
+        q('seki4', { hint: '外側をおたがいにつめていくと、さいごに何が残るでしょう。', why: 'どちらも4つ。外側をつめあうと、共通の2つだけが残ります。そこには、どちらも先に打てません。' }),
+        q('seki5', {
+          prompt: '△の黒と△の白の、攻め合いです。黒は2つ、白は3つで、もう白を取るのは、まにあいません。黒の番です。<strong>セキにして、黒が助かる手</strong>は、どこでしょう。',
+          hint: '共通の2つは、残しておきます。', tell: { ga: '共通の所に打つと、黒の呼吸点も、残り1つ。つぎに、白に取られてしまいます。', gb: '共通の所に打つと、黒の呼吸点も、残り1つ。つぎに、白に取られてしまいます。' },
+          why: '外側をつめて、残りは共通の2つだけ。白も打てないので、黒は取られません。<strong>負けそうな攻め合いでも、セキにできれば助かります</strong>。',
+        }),
+      ],
+    },
+    // ── 10. 眼 ──────────────────────────────────────────
+    {
+      id: 'go.seme-me', game: 'go', title: '眼があるほうが、強い', desc: '呼吸点が同じ数なら、眼のあるほうの勝ち',
+      steps: [
+        {
+          type: 'teach', title: '眼は、いちばん最後',
+          body: `<p>図では、黒にだけ<strong>眼</strong>（A）があります。呼吸点は、黒も白も2つずつ。でも、<strong>白が先に打っても、黒の勝ち</strong>です。</p>
+            <p>白は、眼の中（A）には、最後にしか打てません。その前に共通の所${maru('B')}へ打つと、<strong>白の呼吸点もへって</strong>、先に取られてしまうのです。</p>
+            <p>共通の呼吸点があって、片方にだけ眼があるときは、数が同じでも、<strong>眼があるほうの勝ち</strong>です。</p>
+            <p class="note">「眼あり眼なしは、カラの攻め合い」という格言があります。眼のないほうは、とても不利だ、という意味です。</p>`,
+          go: zu('me1', { labels: ['a'] }),
+        },
+        q('me2', { hint: '呼吸点の数だけでなく、眼があるかどうかも見ましょう。', why: '呼吸点は2つずつですが、眼があるのは黒だけ。白が共通の所に打つと、白の数もへって、黒に先に取られます。' }),
+        q('me3', { hint: '眼があるのは、黒ですか、白ですか。', why: '呼吸点は2つずつですが、眼があるのは白だけ。黒が先に打っても、まにあいません。' }),
+        q('me4', { hint: '外側をつめる前に、もっと強くなる手があります。', tell: { gc: '外側をつめても、共通の所が2つ残って、セキになってしまいます。' }, why: '黒に、眼が1つできました。白は共通の所に打てないので、もう黒の勝ちです。' }),
+        q('me5', { hint: 'あと1手で、黒に眼ができる所があります。', tell: { ae: '共通の所に打っても、眼がないままなので、セキになってしまいます。', af: '外側をつめても、眼がないままなので、セキになってしまいます。' }, why: '黒に、眼が1つできました。眼のない白は、もう勝てません。' }),
+      ],
+    },
+    // ── 11. どの攻め合いから打つ ───────────────────────────
+    {
+      id: 'go.seme-dore', game: 'go', title: '打つ攻め合い、打たない攻め合い', desc: '急ぐのは、まだ決まっていないほう',
+      steps: [
+        {
+          type: 'teach', title: '急いで打つのは、どれ？',
+          body: `<p>攻め合いが2つ、同時に起きることもあります。先に打つのは、<strong>まだ勝ち負けが決まっていないほう</strong>です。</p>
+            ${table([['黒が多い', 'もう勝ち。<strong>打たなくてよい</strong>'], ['同じ', '<strong>すぐに打つ</strong>'], ['白が多い', 'もう負け。<strong>打たずに、ほかの所へ</strong>']])}
+            <p>勝っている攻め合いに打つと、1手むだになります。負けている攻め合いに打つと、取られる石もふえてしまいます。</p>
+            <p class="note">白が多いときも、あきらめる前に、「のびる」「取る」「セキにする」手がないかだけ、たしかめましょう。</p>`,
+        },
+        q('dore1', {
+          prompt: '△の攻め合いと、□の攻め合いがあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '△と□を、べつべつに数えましょう。数が同じなのは、どちらですか。',
+          tell: { a: '□の攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。打たなくてよい所に打っているあいだに、△の黒を取られました。', c: 'そこは、△の黒の呼吸点です。自分で、1つへらしてしまいました。' },
+          why: '△は、どちらも2つ。先に打ったほうの勝ちなので、急ぐ所です。□は、黒3つ・白2つ。打たなくても、もう黒の勝ちです。',
+        }),
+        q('dore2', {
+          prompt: '△の攻め合いと、□の攻め合いがあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '△と□を、べつべつに数えましょう。先に打てば勝てるのは、どちらですか。',
+          tell: { b: '△の攻め合いは、黒2つ・白3つで、もうまにあいません。そのあいだに、□の黒も取られました。', c: 'そこは、□の黒の呼吸点です。自分で、1つへらしてしまいました。' },
+          why: '□は、どちらも2つ。先に打ったほうの勝ちなので、急ぐ所です。△は、黒2つ・白3つ。打っても、もうまにあいません。',
+        }),
+        {
+          type: 'quiz', go: zu('dore4', { marks: { '5,2': 'last' } }),
+          prompt: '△の攻め合いは、黒3つ・白2つで、黒が勝っていました。黒がほかの所に打ったあと、白が印のついた石を打って、いまは<strong>2つと2つ</strong>です。黒は、どうしますか。',
+          choices: ['すぐに、白の呼吸点をつめる',
+            { t: 'もう勝っているので、また、ほかの所に打つ', why: 'もう1つつめられると、黒1つ・白2つ。今度は、黒の負けになってしまいます。' },
+            { t: '黒の呼吸点に打って、守る', why: '自分の呼吸点をへらすと、もっと早く取られてしまいます。' }],
+          answer: 0,
+          why: '相手がつめてきたら、<strong>数え直します</strong>。2つと2つで、黒の番。いま打てば、まだ黒の勝ちです。',
+        },
+        q('dore3', {
+          prompt: '△の攻め合いが、3つあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '1つずつ、黒と白の数を数えましょう。もう勝っているもの、もう負けているものがあります。',
+          tell: { a: 'Aの攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。そのあいだに、上の黒を取られました。', b: 'Bの攻め合いは、黒2つ・白3つで、もうまにあいません。そのあいだに、上の黒も取られました。' },
+          why: 'Cの攻め合いだけが、2つと2つ。先に打ったほうの勝ちです。Aは黒3つ・白2つで、もう勝ち。Bは黒2つ・白3つで、もうまにあいません。',
+        }),
+      ],
+    },
+    // ── 12. 総復習 ───────────────────────────────────────
+    {
+      id: 'go.seme-matome', game: 'go', title: '総復習（10問）', desc: '数える・つめる・ふやす・止める',
+      steps: [
+        {
+          type: 'teach', title: '攻め合いの、考え方',
+          body: `${table([['数える', '共通の呼吸点は、どちらにも1つずつ'], ['くらべる', '多いほうの勝ち。同じなら、先に打ったほうの勝ち'], ['つめる', '外側から先に。相手がのびたい所から'], ['足りない', 'のびる・まわりの石を取る・セキにする'], ['眼がある', '共通の呼吸点があれば、同じ数でも、眼のあるほうの勝ち']])}
+            <p>ここからは、いろいろな向きの問題を10問。レッスンの順番とは関係なく出てきます。</p>`,
+        },
+        cmp('ma2', { hint: '共通の呼吸点は、黒にも白にも数えます。', why: '白が先に打っても、黒の勝ちです。' }),
+        q('ma3', { hint: COUNT, why: '黒は4つ、白は3つ。黒のほうが多いので、白が先に打っても、黒の勝ちです。' }),
+        q('ma4', { hint: '白だけの呼吸点を、つめます。', why: 'どちらも3つで、黒の番でした。白をつめて、黒3つ・白2つ。もう、黒の勝ちです。' }),
+        q('ma7', { hint: 'つめるだけでは、1つ足りません。黒の数をふやせる所は、ありませんか。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('ma5', { hint: COUNT, why: '黒は3つ、白は4つ。黒が先に打っても、まにあいません。' }),
+        q('ma6', { hint: '共通の所は、最後です。', why: '外側から、つめました。黒2つ・白1つになって、黒の勝ちです。' }),
+        q('ma9', { hint: '黒は、いまアタリ。まわりの白石の、呼吸点を見てみましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('ma10', { seki: true, hint: '残っている呼吸点は、だれのものですか。', why: '残っているのは、共通の呼吸点が2つだけ。先に打ったほうが取られるので、どちらも打てません。' }),
+        q('ma8', { hint: 'もし白の番なら、どこに打ちたいでしょう。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('ma11', { seki: true, hint: '眼があるのは、どちらですか。', why: '呼吸点は2つずつですが、眼があるのは黒だけ。白が共通の所に打つと、白の数もへって、黒に先に取られます。' }),
+      ],
+    },
+    // ── 13. 最後まで ─────────────────────────────────────
+    {
+      id: 'go.seme-saigo', game: 'go', title: '最後まで打ちきる', desc: '白の抵抗を受けて、白をぜんぶ取る',
+      steps: [
+        {
+          type: 'teach', title: '1手打つたびに、数え直す',
+          body: `<p>最後は、白を取るまで、自分で打つ問題です。白も、いちばんねばる手で、応えてきます。</p>
+            <p>1手ごとに、<strong>黒と白の呼吸点の数</strong>が、盤の下に出ます。「<strong>いま、どちらが多い？</strong>」と、たしかめながら打ちましょう。</p>
+            <p>まちがえても、その手のすぐ前から、やり直せます。</p>`,
+        },
+        q('sai1', { hint: '外側から先に。共通の所は、最後です。', why: '外側をつめてから、さいごに共通の所。順番を守って、白を取りました。' }),
+        q('sai2', { hint: ['まず、のびて、黒の数をふやします。', '黒のほうが多くなったら、白の呼吸点をつめます。'], why: 'のびて数をふやしてから、白をつめました。足りないときは「ふやす → つめる」の順です。' }),
+        q('sai3', { hint: ['黒は、アタリです。まわりに、取れる白石がありませんか。', '黒の数がふえたら、白の呼吸点をつめます。'], why: 'まわりの白石を取って、数をふやしてから、つめました。' }),
+        q('sai4', { hint: ['まず、白がのびたい所を止めます。', 'つぎは、残っている白の呼吸点をつめます。'], why: '広いほうを止めてから、残りをつめました。これで、この章は終わりです。対局でも、石がぶつかったら、まず呼吸点を数えてみてください。' }),
+      ],
+    },
+    // ── 14. 対局 ────────────────────────────────────────
+    {
+      id: 'go.seme-jissen', game: 'go', title: '攻め合いから始まる碁を、打ってみる', desc: '攻め合いに勝って、最後まで',
+      steps: [
+        {
+          type: 'teach', title: '左上で、攻め合いが起きています',
+          body: `<p>仕上げに、攻め合いから始まる碁を、終わりまで打ってみましょう。あなたは黒で、いま、黒の番です。</p>
+            <p>左上の、△の黒と△の白が、攻め合いをしています。呼吸点は、<strong>どちらも3つ</strong>。だれが先に打つかで、決まります。</p>
+            <p>攻め合いに勝つと、白石を6つ取れて、大きくリードします。そのあとは、<strong>弱い石 → 大きい所</strong>の順に、打っていきましょう。</p>
+            <p class="note">盤の下に、△の攻め合いの、いまの呼吸点の数が出ます。コーチも、攻め合いを読んで、気づいたことを教えてくれます。</p>`,
+          go: { board: NS_PLAY.GO_SETUPS.seme9.setup.split('/'), marks: Object.fromEntries(NS_PLAY.GO_SETUPS.seme9.race.map((v) => [v, 'tri'])), coords: true },
+        },
+        { type: 'play', variant: 'seme9', prompt: 'あなたは黒です。左上の、△の攻め合いから始まります。終局したとき、地とアゲハマの合計が多いほうが勝ちです（白にコミ6目半）。' },
+      ],
+    },
+  ];
+
+  const at = go.chapters.findIndex((c) => c.title === '七　石の生き死に') + 1;
+  go.chapters.splice(at, 0, { title: '八　攻め合い', lessons: LESSONS });
   return { lessons: LESSONS };
 })();
