@@ -390,13 +390,13 @@ const NS_WORDS = (() => {
         W('暗刻', 'アンコ', '鳴かずに、自分で引いてそろえた刻子。ポンで作った刻子は、明刻（ミンコ）です。', { a: ['明刻'], l: 'mahjong.fu-dojo' }),
         W('対子', 'トイツ', '同じ牌2枚の組。', { a: ['トイツ'], l: 'mahjong.chiitoi', f: pai(['', '55s']) }),
         W('雀頭', 'ジャントウ', 'アガリの形に1つだけいる、同じ牌2枚の組。頭（あたま）とも言います。', { a: ['アタマ', '頭'], l: 'mahjong.shape', f: pai(['面子が4つ', '123m 456p 789s 777p'], ['雀頭', '55s']) }),
-        W('ターツ', '', 'あと1枚で、面子になる2枚。', { l: 'mahjong.tartsu', f: pai(['2か5で完成', '34p'], ['4で完成', '35s'], ['3で完成', '12m']) }),
-        W('孤立牌', 'こりつはい', 'ほかの牌とつながっていない、1枚だけの牌。', { l: 'mahjong.efficiency' }),
+        W('ターツ', '', 'あと1枚で、面子になる2枚。「タネ」とも言います。', { a: ['タネ'], l: 'mahjong.tartsu', f: pai(['2か5で完成', '34p'], ['4で完成', '35s'], ['3で完成', '12m']) }),
+        W('孤立牌', 'こりつはい', 'ほかの牌とつながっていない、1枚だけの牌。レッスンでは「ひとりの牌」と呼んでいます。', { a: ['ひとりの牌'], l: 'mahjong.kiru-hitori', f: 'mahjong.kiru-hitori#0', c: '「ひとり」の東が、孤立牌です。' }),
         W('テンパイ', '', 'あと1枚で、アガれる形。', { l: 'mahjong.tenpai', f: 'mahjong.tenpai#0', c: '6索か9索で、アガリです。' }),
         W('ノーテン', '', 'テンパイしていないこと。', { l: 'mahjong.rules4' }),
         W('シャンテン', '', 'テンパイまで、あと何枚か。1シャンテンなら、あと1枚でテンパイです。', { l: 'mahjong.pat-nanikiru' }),
-        W('受け入れ', 'うけいれ', '引くと、手が前へ進む牌のこと。種類が多いほど、早くそろいます。', { l: 'mahjong.efficiency' }),
-        W('5ブロック', 'ごブロック', '手を「面子4つと雀頭1つ」の、5つのかたまりで考えること。', { a: ['ブロック'], l: 'mahjong.blocks' }),
+        W('受け入れ', 'うけいれ', '引くと、手が前へ進む牌のこと。枚数が多いほど、早くそろいます。', { l: 'mahjong.kiru-kazu' }),
+        W('5ブロック', 'ごブロック', '手を「面子4つと雀頭1つ」の、5つのかたまりで考えること。できた組・タネ・頭を、1つずつ数えます。', { a: ['ブロック', 'かたまり'], l: 'mahjong.kiru-itsutsu', f: 'mahjong.kiru-muttsu#0', c: 'この手は、かたまりが6つ。1つ多い形です。' }),
         W('牌効率', 'はいこうりつ', 'なるべく早くアガリへ近づく、牌の切り方。', { l: 'mahjong.efficiency' }),
         W('何切る', 'なにきる', '14枚の手から、どれを切るかを考える問題。', { l: 'mahjong.nanikiru' }),
         W('国士無双', 'こくしむそう', '1・9・字牌の13種類を全部集めて、どれか1つを2枚にする役。役満です。', { a: ['国士'], l: 'mahjong.rules4', f: pai(['', '19m 19p 19s 東南西北 白發中中']) }),
@@ -547,7 +547,7 @@ const NS_WORDS = (() => {
   function dress(root, game, skip = []) {
     if (!root || !LIST[game] || NS_SETTINGS.settings.get('words') === false) return;
     const seen = new Set(skip), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
-    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('button, a, svg, label, .word')) nodes.push(walk.currentNode);
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('button, a, svg, label, .word, .kr__g')) nodes.push(walk.currentNode);
     for (const n of nodes) {
       const hits = find(game, n.data, seen);
       if (!hits.length) continue;

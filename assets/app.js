@@ -1841,6 +1841,8 @@ const NS_APP = (async () => {
           else if (st.ask === 'han') { const r = L.ykRows(st, st.win), n = r.length ? r.reduce((a, x) => a + x[1], L.ykDora(st, st.win)) : 0; if (!st.opts.includes(n)) mjFails.push(`${at}：答えの${n}翻が、選択肢にない`); }
           else if (st.ask === 'pinfu') { if (L.ykPinfu(st, st.win).length > 1) mjFails.push(`${at}：足りない条件が2つ以上ある`); }
         }
+        // 何を切る？の問題：牌の枚数と、答えがはっきり決まるか（答えは、手の牌から計算する）
+        if (st.type === 'kiru') { mj++; for (const e of NS_LESSON.kiruErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
         if (st.type === 'discard' && st.tiles) {
           mj++;
           if (st.tiles.length !== (st.sets || 4) * 3 + 2) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);

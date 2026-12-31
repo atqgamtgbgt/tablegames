@@ -6721,12 +6721,12 @@ const COACH_FACTORY = () => {
       lines.push({
         kind: 'shanten',
         what: `${M.tileName(tile)}切りは、アガリまでの距離が1つ遠くなる切り方です。`,
-        why: `${M.tileName(tile)}は、手の中の組（またはその候補）に使われていました。`
+        why: `${krRole(hand, tile, sets).text}`
           + `${M.tileName(best.tile)}を切っていれば${best.shanten === 0 ? 'テンパイのまま保てました' : `テンパイまであと${best.shanten}枚の状態を保てました`}。`,
         better: { tile: best.tile, label: `${M.tileName(best.tile)}切り`,
           reason: `${best.kinds}種${best.tiles}枚を受け入れます。` },
         lesson: '切る前に、その牌が「もう組の一部になっていないか」を確かめる。組を壊す切り方がいちばん大きな損です。',
-        d: { tile: M.tileName(tile) },
+        link: krLesson(hand, mine, best, sets), d: { tile: M.tileName(tile) },
       });
     } else if (best.tiles - mine.tiles >= 4) {
       level = 'miss';
@@ -6739,7 +6739,7 @@ const COACH_FACTORY = () => {
         better: { tile: best.tile, label: `${M.tileName(best.tile)}切り`,
           reason: `${best.kinds}種${best.tiles}枚を受け入れます。` },
         lesson: '両面（34のような形）は最後まで残す。切るなら孤立した牌か、端の形から。',
-        d: { diff: best.tiles - mine.tiles, best: M.tileName(best.tile) },
+        link: krLesson(hand, mine, best, sets), d: { diff: best.tiles - mine.tiles, best: M.tileName(best.tile) },
       });
     } else {
       const tied = mine.tiles === best.tiles && mine.tile !== best.tile;
@@ -6820,6 +6820,126 @@ const COACH_FACTORY = () => {
       }
       return true;
     });
+  }
+
+  // ── 麻雀：手を「組・タネ・頭・ひとりの牌」のかたまりに分ける（レッスン「何を切る？の基本」・かたまりナビ・コーチの理由で使う） ──
+  const KR_JA = { set: '組', ryan: '両面', kan: 'カンチャン', pen: 'ペンチャン', pair: '頭', one: 'ひとり' };
+  /** タネの強さ（分け方が何通りもあるとき、強い形が多く残る分け方を選ぶ） */
+  const KR_V = { set: 0, ryan: 8, kan: 4, pen: 3.5, pair: 3, one: 0 };
+  const krMemo = new Map();
+  /** 1色ぶんの枚数 c の分け方：'組の数,タネの数,頭の数' → いちばん強い形が残る分け方 { v, list } */
+  function krSuit(c) {
+    const key = c.join(''), hit = krMemo.get(key), n = c.length;
+    if (hit) return hit;
+    const out = new Map(), i = c.findIndex((x) => x > 0);
+    if (i < 0) out.set('0,0,0', { v: 0, list: [] });
+    else {
+      const use = (at, kind, v = KR_V[kind]) => {
+        const d = [...c];
+        for (const k of at) if (--d[k] < 0) return;
+        for (const [k0, r] of krSuit(d)) {
+          const [m, t, p] = k0.split(',').map(Number), k = [m + (kind === 'set'), t + /ryan|kan|pen/.test(kind), p + (kind === 'pair')].join(','), w = r.v + v;
+          if (!out.has(k) || out.get(k).v < w - 1e-9) out.set(k, { v: w, list: [{ kind, at }, ...r.list] });
+        }
+      };
+      use([i, i, i], 'set', 0.1);
+      if (n === 9) {
+        if (i < 7) use([i, i + 1, i + 2], 'set');
+        if (i < 8) use([i, i + 1], i === 0 || i === 7 ? 'pen' : 'ryan');
+        if (i < 7) use([i, i + 2], 'kan');
+      }
+      use([i, i], 'pair');
+      use([i], 'one');
+    }
+    if (krMemo.size > 20000) krMemo.clear();
+    krMemo.set(key, out);
+    return out;
+  }
+  /**
+   * 手をかたまりに分ける。返り値は、牌の順の [{ kind, tiles, plus }]。
+   *   kind … set 組・ryan 両面・kan カンチャン・pen ペンチャン・pair 頭（同じ牌2枚）・one ひとりの牌
+   *   plus … かたまりにくっついている、余分な牌の数（334 なら「両面」に1枚、3456 なら「組」に1枚）
+   * テンパイにいちばん近くなる分け方のうち、強いタネが残るものを選ぶ。sets＝あと作る組の数（鳴いた組をのぞく）
+   */
+  function kiruSplit(tiles, sets = 4) {
+    const c = M.toCounts(tiles.map(M.norm));
+    let now = [{ m: 0, t: 0, p: 0, v: 0, list: [] }];
+    for (const [base, n] of [[0, 9], [9, 9], [18, 9], [27, 7]]) {
+      const next = new Map();
+      for (const a of now) {
+        for (const [k, r] of krSuit(c.slice(base, base + n))) {
+          const [m, t, p] = k.split(',').map(Number), x = { m: a.m + m, t: a.t + t, p: a.p + p, v: a.v + r.v, list: [...a.list, ...r.list.map((b) => ({ ...b, at: b.at.map((i) => i + base) }))] }, id = `${x.m},${x.t},${x.p}`;
+          if (!next.has(id) || next.get(id).v < x.v - 1e-9) next.set(id, x);
+        }
+      }
+      now = [...next.values()];
+    }
+    const far = (x) => { const m = Math.min(x.m, sets), h = x.p ? 1 : 0; return sets * 2 - m * 2 - Math.min(x.t + x.p - h, sets - m) - h; };
+    const best = now.sort((a, b) => far(a) - far(b) || b.m - a.m || b.v - a.v || (b.t + b.p) - (a.t + a.p))[0];
+    const blocks = best.list.map((b) => ({ kind: b.kind, tiles: b.at.map(M.fromIndex), plus: 0 }));
+    // ほかとつながっている1枚は、そのかたまりにくっつける（334 の3・135 の1や5・3456 の3や6）
+    const near = (a, b) => a[0] === b[0] && (a === b || (a[0] !== 'z' && Math.abs(a[1] - b[1]) <= 2)), RANK = ['ryan', 'kan', 'pen', 'pair', 'set'];
+    for (const o of blocks.filter((b) => b.kind === 'one')) {
+      const to = RANK.map((k) => blocks.find((b) => b.kind === k && b.tiles.some((t) => near(t, o.tiles[0])))).find(Boolean);
+      if (to) { to.tiles = M.sortTiles([...to.tiles, ...o.tiles]); to.plus++; blocks.splice(blocks.indexOf(o), 1); }
+    }
+    return blocks.sort((a, b) => M.toIndex(a.tiles[0]) - M.toIndex(b.tiles[0]) || b.tiles.length - a.tiles.length);
+  }
+  /** かたまりの名前。pairs＝手の中の「同じ牌2枚」の数（2つ以上なら、どれが頭になるかは、まだ決まっていない）。plain＝両面・カンチャンなどを、まとめて「タネ」と呼ぶ */
+  const krName = (b, pairs = 1, plain = false) => {
+    if (plain && /ryan|kan|pen/.test(b.kind)) return `タネ${b.plus ? `＋${b.plus}枚` : ''}`;
+    if (b.kind === 'kan' && b.plus === 1 && b.tiles[2][1] - b.tiles[1][1] === 2 && b.tiles[1][1] - b.tiles[0][1] === 2) return 'カンチャン2つ';
+    return `${b.kind === 'pair' && pairs > 1 ? '同じ牌2枚' : KR_JA[b.kind]}${b.plus ? `＋${b.plus}枚` : ''}`;
+  };
+  /** 牌の並びの読み方：3筒4筒 → 「34筒」、中中 → 「中が2枚」 */
+  const krSay = (tiles) => {
+    const l = M.sortTiles(tiles.map(M.norm)), s = l[0][0];
+    if (s === 'z') return l.length > 1 ? `${M.tileName(l[0])}${l.length}枚` : M.tileName(l[0]);
+    return `${l.map((t) => t[1]).join('')}${{ m: '萬', p: '筒', s: '索' }[s]}`;
+  };
+  /** かたまりが組になる（1枚ふえて、組が1つできる）牌。頭なら、3枚目 */
+  function krNeed(b) {
+    const s = b.tiles[0][0], cnt = (t) => b.tiles.filter((x) => x === t).length, num = b.tiles.map((t) => Number(t[1]));
+    return M.ALL_TILES.filter((t) => t[0] === s && (cnt(t) >= 2 || (s !== 'z' && [[-2, -1], [-1, 1], [1, 2]].some((d) => d.every((k) => num.includes(Number(t[1]) + k))))));
+  }
+  /**
+   * その牌の、手の中での役目（切ったら、何がなくなるか）。切ってよい牌の名前は言わない。
+   * 返り値 { b: その牌が入っているかたまり, text }。sets＝あと作る組の数
+   */
+  function krRole(hand, tile, sets = 4) {
+    const nm = M.tileName, t0 = M.norm(tile), ja = { m: '萬', p: '筒', s: '索' }, less = [...hand]; less.splice(less.indexOf(tile), 1);
+    const blocks = kiruSplit(hand, sets), after = kiruSplit(less, sets), num = (list, k) => list.filter((x) => x.kind === k).length, ORDER = ['one', 'pen', 'kan', 'pair', 'ryan', 'set'];
+    const mine = blocks.filter((x) => x.tiles.includes(t0)).sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind)), b = mine[0], say = krSay(b.tiles), need = krNeed(b), names = need.map(nm);
+    const out = (text, x = b) => ({ b: x, text });
+    if (b.kind === 'one') {
+      if (M.isHonor(t0)) return out(`${nm(t0)}は、ひとりの牌です。`);
+      return out(`${nm(t0)}は、ひとりの牌です。でも、となりの牌（${[-2, -1, 1, 2].map((d) => Number(t0[1]) + d).filter((n) => n >= 1 && n <= 9).join('・')}${ja[t0[0]]}）を引くと、タネになります。`);
+    }
+    // 組が1つへる
+    if (num(after, 'set') < num(blocks, 'set')) { const x = mine.find((q) => q.kind === 'set') || b, m = x.plus ? krSay(x.tiles) : say; return out(x.plus ? `${m}には、できた組が入っています。${nm(t0)}を切ると、組がくずれます。` : `${nm(t0)}は、もうできている組（${krSay(x.tiles)}）の1枚です。切ると、組がくずれます。`, x); }
+    // 同じ牌2枚が、ほかにもあるか（334 の33 も数える。その2枚も、頭にできるから）
+    const pairs = M.toCounts(hand.map(M.norm)).filter((n) => n === 2).length, two = M.isHonor(t0) ? `${nm(t0)}の2枚` : say;
+    if (b.kind === 'pair' && !b.plus) return out(pairs === 1 ? `${two}は、たった1つの頭です。くずすと、頭がなくなります。` : `${two}は、頭になる組です。${nm(t0)}をもう1枚引けば、3枚の組にもなります。`);
+    if (b.kind === 'set' && b.plus) return out(`${say}は、できた組に、${b.plus}枚くっついた形です。となりの牌を引くと、すぐにタネになります。`);
+    if (b.kind === 'set') {
+      // 34567 のように、組とタネがつながっている形：切っても組は残るが、タネがへる
+      const n = Number(t0[1]), same = [...new Set(hand.map(M.norm).filter((x) => x[0] === t0[0]).map((x) => Number(x[1])))]; let lo = n, hi = n;
+      while (same.includes(lo - 1)) lo--; while (same.includes(hi + 1)) hi++;
+      const run = krSay(hand.map(M.norm).filter((x) => x[0] === t0[0] && x[1] >= lo && x[1] <= hi)), seeds = (l) => num(l, 'ryan') + num(l, 'kan') + num(l, 'pen');
+      return out(`${run}は、つながった形です。${nm(t0)}を切ると、${seeds(after) < seeds(blocks) ? 'タネが1つへります' : num(after, 'pair') < num(blocks, 'pair') ? '頭になる組がへります' : '待てる牌がへります'}。`);
+    }
+    if (b.plus) return out(`${say}は、${names.join('・')}の、${names.length === 2 ? 'どちら' : 'どれ'}が来ても組になる形です。1枚へらすと、待てる牌がへります。`);
+    return out(`${say}は、${names.join('か')}が来れば組になる、${KR_JA[b.kind]}のタネです。${b.kind === 'ryan' ? 'いちばん強いタネなので、残します。' : ''}`);
+  }
+  /** 切りまちがいの種類ごとの、練習できるレッスン。mine・best＝切った牌と、いちばん良い牌の結果（ukeire の1行） */
+  function krLesson(hand, mine, best, sets = 4) {
+    const { b } = krRole(hand, mine.tile, sets), blocks = kiruSplit(hand, sets).filter((x) => x.kind !== 'one').length + 4 - sets;
+    if (mine.shanten <= 0) return '#/mahjong/mahjong.kiru-tenpai';                                         // 待ちの選び方
+    if (mine.shanten > best.shanten) return b.kind === 'pair' ? '#/mahjong/mahjong.kiru-atama' : '#/mahjong/mahjong.kiru-hitori';   // 頭や、組・タネをくずした
+    if (b.kind === 'one') return '#/mahjong/mahjong.kiru-jun';                                             // ひとりの牌の順番
+    if (b.plus) return b.kind === 'set' ? '#/mahjong/mahjong.kiru-tonari' : '#/mahjong/mahjong.kiru-nokosu';
+    if (isolated(hand).includes(M.norm(best.tile))) return '#/mahjong/mahjong.kiru-hitori';
+    return blocks > 5 ? '#/mahjong/mahjong.kiru-muttsu' : '#/mahjong/mahjong.kiru-kazu';
   }
 
   /**
@@ -6936,7 +7056,7 @@ const COACH_FACTORY = () => {
     gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gyose: '終わりは、大きいすき間から閉じる', gsemeai: '攻め合いは、呼吸点を数えてから打つ', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
-  const MJ_LINK = { shanten: 'mahjong.efficiency', narrow: 'mahjong.nanikiru', push: 'mahjong.mamori-kimeru',
+  const MJ_LINK = { shanten: 'mahjong.kiru-hitori', narrow: 'mahjong.kiru-kazu', push: 'mahjong.mamori-kimeru',
     dealin: 'mahjong.mamori-genbutsu', value: 'mahjong.yk-han', riichi: 'mahjong.riichi',
     nakiyaku: 'mahjong.naki-yakunashi', agarimiss: 'mahjong.pat-tamen', agarirasu: 'mahjong.allast' };
   const lessonFor = (game, kind) => (game === 'mahjong' ? MJ_LINK[kind] : LESSON_LINK[game]?.[kind]) || null;
@@ -7105,7 +7225,7 @@ const COACH_FACTORY = () => {
     return { text, mood, arrows: key === 'fork' || key === 'hits' ? (good.arrows || []) : [], kind: 'good' };
   }
 
-  return { recommend, whyGood, moveText, THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, gainOfMove, readingLines, discardRoutes, swapGain, mateRun, withMateRun };
+  return { recommend, whyGood, moveText, THEME_JA, talk, evalPosition, KIND_JA, lessonFor, attackers, realAttackers, hanging, freeCaptures, forks, ukeire, tiedWithBest, suggestBetter, explainMove, explainDiscard, moveMarks, isolated, kiruSplit, krName, krSay, krNeed, krRole, krLesson, gainOfMove, readingLines, discardRoutes, swapGain, mateRun, withMateRun };
 };
 const NS_COACH = COACH_FACTORY();
 
@@ -16452,7 +16572,7 @@ const NS_PLAY4 = (() => {
     return g;
   }
 
-  function playFour(ctx, { renderTiles, tileFace, ykName, ykShape }) {
+  function playFour(ctx, { renderTiles, tileFace, ykName, ykShape, krShape }) {
     const s = ctx.step;
     const rule = { naki: false, kan: false, aka: !!settings.get('aka'), ...(s.rule || {}) };
     const ME = 0;
@@ -16530,7 +16650,9 @@ const NS_PLAY4 = (() => {
     //   役を押すと「めざす役」になり、めざす形の例が出る（もう一度押すと取り消し）
     const navi = s.yakuNavi ? el('div', 'yknavi') : null;
     let aim = null;
-    ctx.mount.append(table, handWrap, status, ...(navi ? [navi] : []), bar, coachBox, recapBox);
+    // かたまりナビ（s.kiruNavi）：いまの手を、組・タネ・頭・ひとりの牌に分けて、かたまりがいくつあるかを、1枚引くたびに数え直す。どれを切るかは言わない
+    const krNavi = s.kiruNavi ? el('div', 'yknavi') : null;
+    ctx.mount.append(table, handWrap, status, ...(navi ? [navi] : []), ...(krNavi ? [krNavi] : []), bar, coachBox, recapBox);
     // 「この対局、おかしいかも」の文に入れる、いまの場（自分から見えるものだけ）
     ctx.trace?.(() => {
       const T = NS_TILES.tilesText, of = (a) => a.map((x) => (typeof x === 'string' ? x : x.t || x.tile)).filter(Boolean);
@@ -16541,7 +16663,20 @@ const NS_PLAY4 = (() => {
     /** 役を決めずに、いちばん近いあがりの形（3枚の組4つと頭か、2枚の組7つ）。リーチだけであがるときの近さ */
     const anyPlan = (tiles) => { const a = naviPlan('any', tiles), b = naviPlan('chiitoi', tiles); return b && b.need < a.need ? b : a; };
     const naviFar = (n) => (n <= 0 ? '完成' : `あと${n}枚`);
+    function paintKiru() {
+      krNavi.innerHTML = '';
+      if (game.phase === 'end') return;
+      const head = (t) => krNavi.appendChild(el('p', 'yknavi__h', `<b>かたまりナビ</b>${t}`));
+      if (game.riichi[ME]) { head('リーチ中です。あがり牌が出るのを待ちます。'); return; }
+      const mine = game.turn === ME && !!game.drawn, tiles = [...game.hands[ME], ...(mine ? [game.drawn] : [])], open = game.melds[ME].length, blocks = K.kiruSplit(tiles, game.setsNeeded(ME));
+      const lone = blocks.filter((b) => b.kind === 'one').length, n = blocks.length - lone + open;
+      const say = n < 5 ? `あと${5 - n}つ足りません。${lone ? 'ひとりの牌のうち、育ちにくい牌から切ります。' : ''}`
+        : n > 5 ? `${n - 5}つ多いです。${lone ? 'まず、ひとりの牌から切ります。' : '弱いタネを、1つ外します。'}` : `ちょうどいい数です。${lone ? 'ひとりの牌から切ります。' : mine ? 'くっついた1枚か、弱いタネの中から選びます。' : ''}`;
+      head(`かたまりは<b class="krnavi__n">${n}つ</b>。${mine && game.canTsumo(ME) ? '形がそろいました。' : say}`);
+      krNavi.insertAdjacentHTML('beforeend', krShape(blocks));
+    }
     function paintNavi() {
+      if (krNavi) paintKiru();
       if (!navi) return;
       navi.innerHTML = '';
       if (game.phase === 'end') return;
@@ -16695,6 +16830,9 @@ const NS_PLAY4 = (() => {
         if (d !== 'short' && l.why) p.push(`<span>${l.why}</span>`);
         if (d !== 'short' && l.better) p.push(`<span class="coach__better">こうすれば：${l.better.label} — ${l.better.reason}</span>`);
         if (d === 'deep' && l.lesson) p.push(`<span class="coach__lesson">${l.lesson}</span>`);
+        // レッスンへのリンク：1局だけの練習（s.links）のときだけ出す（4人打ちは、画面をはなれると、とちゅうの局が消えるため）
+        const to = l.link || (l.kind !== 'good' && K.lessonFor('mahjong', l.kind) ? `#/mahjong/${K.lessonFor('mahjong', l.kind)}` : '');
+        if (d !== 'short' && s.links && to) p.push(`<a class="coach__link" href="${to}">関連するレッスンで練習する →</a>`);
         return `<div class="coach__line">${p.join('')}</div>`;
       }).join('');
       if (review.replay) {
@@ -16933,9 +17071,9 @@ const NS_PLAY4 = (() => {
       }
       const threats = riichiPlayers(game, ME);
       if (game.kuikae?.p === ME) tell(`鳴いた直後は、喰い替えになる牌（${game.kuikae.ban.map(M.tileName).join('・')}）は切れません。薄くなっている牌です。`);
-      else if (navi && game.canTsumo(ME)) tell('あがれます！ 下の「ツモ！」を押してください。');
+      else if ((navi || krNavi) && game.canTsumo(ME)) tell('あがれます！ 下の「ツモ！」を押してください。');
       else if (game.riichi[ME]) tell('リーチ中です。ツモった牌をそのまま切ります（あがれるときはツモ）。');
-      else if (navi && rOpts.length && !threats.length) tell('テンパイです。下の「リーチ」を押せます。押さないなら、切る牌を選んでください。');
+      else if ((navi || krNavi) && rOpts.length && !threats.length) tell('テンパイです。下の「リーチ」を押せます。押さないなら、切る牌を選んでください。');
       else tell(threats.length
         ? `${threats.map((p) => game.seatJa(p) + '家').join('と')}がリーチ中。切る牌を選んでください。`
         : '切る牌を選んでください。');
@@ -18078,7 +18216,7 @@ const NS_LESSON = (() => {
   };
 
   /** 4人打ち */
-  STEPS.play4 = (ctx) => playFour(ctx, { renderTiles, tileFace, ykName, ykShape });
+  STEPS.play4 = (ctx) => playFour(ctx, { renderTiles, tileFace, ykName, ykShape, krShape });
 
   // --- 麻雀 ---------------------------------------------------------------
 
@@ -22059,6 +22197,193 @@ const NS_LESSON = (() => {
     buttons();
   };
 
+  // ── 麻雀：何を切る？の基本 ─────────────────────────────────
+  //    手を「組・タネ・頭・ひとりの牌」のかたまりに分けて見せる。答えの牌・手が進む牌の枚数・まちがいの理由は、教材には書かずに、どれも手の牌から計算する
+  const { kiruSplit, krName, krSay, krNeed, krRole } = K;
+  /** かたまりに分けた形を見せる（名前つき）。mark＝印をつける牌 { 牌: 'ok'・'ng' } */
+  function krShape(blocks, { mark = {}, plain = false } = {}) {
+    const pairs = blocks.filter((b) => b.kind === 'pair').length, left = { ...mark };
+    return `<span class="kr__shape" role="img" aria-label="${blocks.map((b) => `${krName(b, pairs, plain)} ${b.tiles.map(M.tileName).join('')}`).join('、')}">${blocks.map((b) => `<span class="kr__g" data-k="${b.kind}"><span class="kr__ts">${b.tiles.map((t) => {
+      const m = left[t]; if (m) delete left[t];
+      return `<span class="tile"${m ? ` data-s="${m}"` : ''}>${tileFace(t)}</span>`;
+    }).join('')}</span><small>${krName(b, pairs, plain)}</small></span>`).join('')}</span>`;
+  }
+  /** 手が進む牌の一覧（牌の絵と、残りの枚数）。have＝見えている牌（自分の手と、場の牌） */
+  const krLeft = (t, have) => Math.max(0, 4 - have.filter((x) => M.norm(x) === t).length);
+  const krAccept = (list, have) => `<span class="kr__acc" role="img" aria-label="${list.map((t) => `${M.tileName(t)}が${krLeft(t, have)}枚`).join('、')}">${list.map((t) => `<span class="kr__a"><span class="tile">${tileFace(t)}</span><i>×${krLeft(t, have)}</i></span>`).join('')}</span>`;
+  /** 「ひとりの牌」ではない理由（どの牌とつながっているか） */
+  function krLink(hand, tile) {
+    const { b } = krRole(hand, tile), say = krSay(b.tiles);
+    if (b.kind === 'set') return b.plus ? `${say}と、つながっています。` : `${say}の組の1枚です。`;
+    if (b.kind === 'pair' && !b.plus) return '同じ牌が、2枚あります。頭になる組です。';
+    return `${say}は、${krNeed(b).map(M.tileName).join('か')}が来れば組になります。`;
+  }
+  /**
+   * 切り方ごとの、あがったときの翻の平均（リーチしたとき。ドラもふくむ）。
+   * 手が進む牌を引く → 手が進む牌がいちばん多く残る牌を切る、をテンパイまでくり返して、待っている牌の残りの枚数で平均をとる
+   */
+  function krValue(s, tiles) {
+    const table = (h, gone) => { const t = K.ukeire(M.sortTiles(h), 4, gone); return t.filter((r) => r.shanten === t[0].shanten && r.tiles === t[0].tiles); }, less = (h, t) => { const r = [...h]; r.splice(r.indexOf(t), 1); return r; };
+    const mean = (rest, row, gone) => {
+      let sum = 0, n = 0;
+      for (const t of row.accept) {
+        const w = krLeft(t, [...rest, ...gone]);
+        if (!w) continue;
+        const q = { hand: rest, seat: s.seat, round: s.round, riichi: true, dora: s.dora };
+        const v = row.shanten <= 0 ? ykRows(q, t).reduce((a, r) => a + r[1], 0) + ykDora(q, t) : Math.max(...table([...rest, t], gone).map((r) => mean(less([...rest, t], r.tile), r, [...gone, r.tile])));
+        sum += w * v; n += w;
+      }
+      return n ? sum / n : 0;
+    };
+    const rows = K.ukeire(M.sortTiles(s.hand), 4, s.seen || []);
+    return Object.fromEntries(tiles.map((t) => [t, mean(less(s.hand, t), rows.find((r) => r.tile === t), [...(s.seen || []), t])]));
+  }
+  /** 切る牌ごとの結果。best＝正解の牌（テンパイまでの枚数がいちばん少なく、手が進む牌がいちばん多い） */
+  const krTable = (s) => { const rows = K.ukeire(M.sortTiles(s.hand), 4, s.seen || []), top = rows[0]; return { rows, best: rows.filter((r) => r.shanten === top.shanten && r.tiles === top.tiles).map((r) => r.tile), top }; };
+
+  /** 2枚の形を組にする牌と、その残りの枚数。have＝見えている牌（その2枚もふくむ） */
+  const krMakes = (shape, have) => { const need = krNeed({ kind: 'ryan', tiles: M.sortTiles(shape), plus: 0 }); return { need, n: need.reduce((a, t) => a + krLeft(t, have), 0) }; };
+  /** high の正解：手が進む牌の枚数が同じ切り方のうち、翻の平均がいちばん高いもの */
+  const krHigh = (value) => { const top = Math.max(...Object.values(value)); return Object.keys(value).filter((t) => value[t] > top - 0.05); };
+  /** 自己診断用：牌の枚数と、答えがはっきり決まるか */
+  function kiruErrors(s) {
+    const out = [], hand = s.hand ? M.sortTiles(s.hand) : [], say = (t) => out.push(t), one = (list) => list.length === 1;
+    if (M.toCounts([...hand, ...(s.shape || []), ...(s.have || []), ...(s.seen || [])]).some((n) => n > 4)) say('同じ牌が5枚ある');
+    if (hand.length && hand.length !== 14) say('手が14枚ではない');
+    if (s.ask === 'single' && !K.isolated(hand).length) say('ひとりの牌がない');
+    if (s.ask === 'blocks' && !s.opts.includes(kiruSplit(hand).filter((b) => b.kind !== 'one').length)) say('答えの数が、選択肢にない');
+    if (s.ask === 'count' && !s.opts.includes(krMakes(s.shape, [...s.shape, ...(s.have || []), ...(s.seen || [])]).n)) say('答えの枚数が、選択肢にない');
+    if (s.ask === 'best' || s.ask === 'weak') { const v = s.shapes.map((x) => krMakes(x, [...x, ...(s.seen || [])]).n), top = (s.ask === 'best' ? Math.max : Math.min)(...v); if (!one(v.filter((n) => n === top))) say('正解が1つに決まらない'); }
+    if (s.ask === 'cut' || s.ask === 'high') {
+      const { rows, best, top } = krTable(s), next = rows.find((r) => !best.includes(r.tile)), right = s.ask === 'high' ? krHigh(krValue(s, best)) : best;
+      if (!next || (next.shanten === top.shanten && top.tiles - next.tiles < 3)) say('2番目の切り方との差が小さい');
+      if (s.ask === 'high' && right.length === best.length) say('高さに差がない');
+      if (Object.keys(s.misses || {}).some((t) => !hand.includes(t) || right.includes(t))) say('はずれの説明が、はずれの牌に合わない');
+    }
+    return out;
+  }
+
+  /**
+   * 何を切る？の問題。ask で聞くことが変わる：
+   *   single … ひとりの牌（どこにもつながっていない牌）を、全部タップする
+   *   blocks … かたまりがいくつあるかを、opts から選ぶ
+   *   cut    … 14枚から1枚切る。手が進む牌がいちばん多く残る牌が正解（同じなら、どれでも）。seen＝場に見えている牌
+   *   high   … 手が進む牌の枚数が同じ切り方のうち、あがったときに高くなるものが正解（value＝{ 牌: 翻の平均 } は、手から計算する）
+   *   count  … この形（shape）を組にする牌が何枚あるかを、opts から選ぶ。have＝ほかに持っている牌
+   *   best・weak … shapes の中から、いちばん強い・弱いタネを選ぶ
+   */
+  STEPS.kiru = (ctx) => {
+    const s = ctx.step, ask = s.ask, nm = M.tileName, hand = s.hand ? M.sortTiles(s.hand) : [], cut = ask === 'cut' || ask === 'high', seen = [...hand, ...(s.seen || [])];
+    ctx.prompt(s.prompt || {
+      single: 'どこにもつながっていない<strong>ひとりの牌</strong>を、全部タップしてください。', blocks: '組・タネ・頭を数えると、<strong class="nb">かたまり</strong>は、全部で<span class="nb">いくつありますか？</span>', cut: '早くあがるために、<strong>1枚切る</strong>なら、どれですか？',
+      high: '早くあがるために、1枚切るなら、どれですか？<br>手が進む牌の枚数が同じなら、<strong>点が高くなるほう</strong>を残します。',
+      count: 'この2枚を<strong>組（3枚）にする牌</strong>は、<span class="nb">何枚ありますか？</span>', best: '<strong>いちばん強いタネ</strong>（組になりやすい2枚）は、どれですか？', weak: '<strong>いちばん弱いタネ</strong>（組になりにくい2枚）は、どれですか？',
+    }[ask]);
+    const chips = [...(s.seat || s.round ? [`${nm(s.round || 'z1')}場`, `あなたは${nm(s.seat || 'z2')}家`] : []), ...(s.dora ? [`ドラ ${ykMini(s.dora)}`] : [])];
+    if (chips.length) { const info = el('div', 'nk__info'); info.innerHTML = chips.map((x) => `<span>${x}</span>`).join(''); ctx.mount.appendChild(info); }
+    if (s.seen) { const v = el('div', 'kr__seen'); v.innerHTML = `<span class="note">場に見えている牌</span><span class="nk__t">${M.sortTiles(s.seen).map((t) => ykMini(t)).join('')}</span>`; ctx.mount.appendChild(v); }
+    const shapeOf = (tiles) => krShape(kiruSplit(tiles), { plain: !!s.plain });
+    const tap = cut || ask === 'single', wrap = el('div', `mjhand ${tap ? 'mr__hand mr__pick' : `nk__hand${hand.length > 9 ? ' yk__two' : ''}`}`), row = el('div');
+    if (hand.length) { wrap.appendChild(row); ctx.mount.appendChild(wrap); }
+    const paint = (states = {}, onPick = null, tiles = hand) => renderTiles(row, tiles, { disabled: !onPick, onPick, states });
+    let misses = 0, reveal = null;
+    const tell = (html, kind) => { ctx.say(html, kind); showBelow(ctx); };
+    const miss = () => { misses++; ctx.miss(); buttons(); };
+    const buttons = () => ctx.actions([
+      ...(s.hint ? [{ label: 'ヒント', variant: 'ghost', onClick: () => { ctx.miss(); tell(`<b>ヒント</b>${s.hint}`); } }] : []),
+      ...(reveal && misses >= 2 ? [{ label: '答えを見る', variant: 'ghost', onClick: () => { ctx.miss(); reveal(); } }] : []),
+    ]);
+    const hintLine = () => (s.hint ? `<span class="note kr__hint">ヒント：${s.hint}</span>` : ''), names = (list) => list.map((t) => `<span class="nb">${nm(t)}</span>`).join('・');
+    const won = (html, head = 'その通り') => { ctx.solved(`<b>${head}</b>${s.why || ''}${html}`); showBelow(ctx); };
+    const cap = (t) => `<span class="yk__cap">${t}</span>`;
+    /** 選択肢のボタンを並べる。items＝[{ key, html }]、onPick(key, ボタン) */
+    const choices = (items, onPick, cls = '') => {
+      const box = el('div', `choices ${cls}`);
+      ctx.mount.appendChild(box);
+      for (const it of items) {
+        const b = el('button', 'choice', it.html);
+        b.addEventListener('click', () => { if (!ctx.isSolved()) onPick(it.key, b); });
+        box.appendChild(b);
+      }
+      return { box, stop: () => box.querySelectorAll('.choice').forEach((x) => (x.disabled = true)) };
+    };
+    const no = (b) => { b.dataset.s = 'ng'; b.disabled = true; miss(); };
+    const states = {}, markAll = (t, v) => hand.forEach((x, k) => { if (x === t) states[k] = v; });
+
+    if (ask === 'single') {
+      const want = new Set(K.isolated(hand)), left = new Set(want), end = () => { paint(states); won(`${cap('かたまりに分けると、こうなります。')}${shapeOf(hand)}`, 'そろいました'); };
+      const pick = (i, t) => {
+        if (ctx.isSolved() || states[i]) return;
+        if (!want.has(t)) { markAll(t, 'ng'); miss(); paint(states, pick); tell(`<b>${nm(t)}は、つながっています</b>${s.misses?.[t] || krLink(hand, t)}`, 'ng'); return; }
+        markAll(t, 'ok'); left.delete(t); paint(states, pick);
+        if (left.size) tell(`<b>そうです</b>${nm(t)}は、どこにもつながっていません。ほかにもあります。`); else end();
+      };
+      reveal = () => tell(`<b>のこりは「${[...left].map(nm).join('・')}」です</b>タップしてみてください。`);
+      paint({}, pick);
+    }
+
+    if (ask === 'blocks') {
+      paint();
+      const blocks = kiruSplit(hand).filter((b) => b.kind !== 'one'), shape = shapeOf(hand), SAY = (n) => (n < 5 ? '足りない' : n > 5 ? '多い' : 'ちょうど');
+      const { stop } = choices(s.opts.map((n) => ({ key: n, html: `${n}つ<small>${SAY(n)}</small>` })), (n, b) => {
+        if (n === blocks.length) { b.dataset.s = 'ok'; stop(); won(shape); return; }
+        no(b);
+        tell(`<b>もう一度、数えてみましょう</b>${misses < 2 ? s.hint || '組・タネ・頭を、左から1つずつ数えます。ひとりの牌は、数えません。' : `かたまりに分けると、こうなります。ひとりの牌は、数えません。${shape}`}`, 'ng');
+      }, 'yk__opts kr__three');
+    }
+
+    if (cut) {
+      const { rows, best, top } = krTable(s), of = (t) => rows.find((r) => r.tile === t), tried = [], value = ask === 'high' ? krValue(s, best) : null, answers = value ? krHigh(value) : best;
+      const right = (t) => answers.includes(t), goal = M.sortTiles(best.filter(right)), without = (t) => { const r = [...hand]; r.splice(r.indexOf(t), 1); return r; };
+      const far = (n) => (n <= 0 ? 'テンパイ' : `あと${n}枚`), sum = (r) => `${r.shanten <= 0 ? '待っている牌' : '手が進む牌'}は、残り<b>${r.tiles}枚</b>`;
+      /** くらべる表：正解・自分がためした牌・そのつぎに良い切り方 */
+      const table = () => {
+        const list = [...new Set([goal[0], ...tried, ...rows.filter((r) => !right(r.tile)).map((r) => r.tile)])].slice(0, Math.max(3, tried.length + 1)).map(of).sort((a, b) => a.shanten - b.shanten || b.tiles - a.tiles);
+        return `<table class="yk__t kr__t"><thead><tr><th class="nb">切る牌</th>${value ? '' : '<td>テンパイまで</td>'}<td>${top.shanten <= 0 ? '待っている牌' : '手が進む牌'}</td>${value ? '<td>高さの平均</td>' : ''}</tr></thead><tbody>${list.map((r) => `<tr${right(r.tile) ? ' class="on"' : ''}><th scope="row">${names(right(r.tile) ? goal : [r.tile])}</th>${value ? '' : `<td>${far(r.shanten)}</td>`}<td>${r.shanten > top.shanten ? '1歩遠い' : `${r.tiles}枚`}</td>${value ? `<td>${value[r.tile] === undefined ? '' : `${value[r.tile].toFixed(1)}翻`}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+      };
+      const pick = (i, t) => {
+        if (ctx.isSolved() || states[i] === 'ng') return;
+        const r = of(t), rest = without(t);
+        if (right(t)) {
+          paint({}, null, rest);
+          won(`${cap('切ったあとの手')}${shapeOf(rest)}${cap(sum(r))}${krAccept(r.accept, seen)}${table()}`);
+          return;
+        }
+        markAll(t, 'ng'); if (!tried.includes(t)) tried.push(t);
+        miss(); paint(states, pick);
+        const own = s.misses?.[t], why = own || (r.shanten <= 0 ? `待つのは、${r.accept.map(nm).join('と')}だけです。` : krRole(hand, t).text);
+        if (best.includes(t)) tell(`<b>枚数は同じですが、もっと高くなる切り方があります</b>${own || `${nm(t)}を切ると、あがったときの平均は${value[t].toFixed(1)}翻です。`}${hintLine()}`, 'ng');
+        else if (r.shanten > top.shanten) tell(`<b>${nm(t)}を切ると、${top.shanten <= 0 ? 'テンパイしません' : 'テンパイが1歩遠くなります'}</b>${why}${hintLine()}`, 'ng');
+        else tell(`<b>${nm(t)}を切ると、${r.shanten <= 0 ? '待っている牌' : '手が進む牌'}は${r.tiles}枚です</b>${why}もっと多く残せる切り方があります。${r.kinds > 8 ? '' : krAccept(r.accept, seen)}${hintLine()}`, 'ng');
+      };
+      reveal = () => { hand.forEach((x, k) => { if (goal.includes(x)) states[k] = 'ok'; }); paint(states, pick); tell(`<b>答えは「${goal.map(nm).join('・')}」です</b>緑の印の牌を、切ってみてください。`); };
+      paint({}, pick);
+    }
+
+    if (ask === 'count') {
+      const have = [...s.shape, ...(s.have || []), ...(s.seen || [])], { need, n } = krMakes(s.shape, have);
+      const fig = el('div', 'kr__big'); fig.innerHTML = `<span class="kr__ts">${M.sortTiles(s.shape).map((t) => ykMini(t)).join('')}</span>${s.have ? `<span class="note">ほかに、手の中にある牌</span><span class="nk__t">${M.sortTiles(s.have).map((t) => ykMini(t)).join('')}</span>` : ''}`;
+      ctx.mount.appendChild(fig);
+      const { stop } = choices(s.opts.map((k) => ({ key: k, html: `${k}枚` })), (k, btn) => {
+        if (k === n) { btn.dataset.s = 'ok'; stop(); won(`${cap(`組にする牌は、<b>${n}枚</b>`)}${krAccept(need, have)}`); return; }
+        no(btn);
+        tell(`<b>${k}枚では、ありません</b>${s.misses?.[k] || (misses < 2 ? s.hint : `組にする牌は、${need.map(nm).join('と')}です。残りは、${need.map((t) => `${nm(t)}が${krLeft(t, have)}枚`).join('、')}です。`)}`, 'ng');
+      }, 'yk__opts kr__three');
+    }
+
+    if (ask === 'best' || ask === 'weak') {
+      const all = s.shapes.map((sh) => krMakes(sh, [...sh, ...(s.seen || [])])), want = (ask === 'best' ? Math.max : Math.min)(...all.map((x) => x.n));
+      const { box, stop } = choices(s.shapes.map((sh, k) => ({ key: k, html: `<span class="kr__ts">${M.sortTiles(sh).map((t) => ykMini(t)).join('')}</span>` })), (k, btn) => {
+        const x = all[k], note = (b, y) => { if (!b.querySelector('small')) b.insertAdjacentHTML('beforeend', `<small>${y.need[0][0] === 'z' ? nm(y.need[0]) : `${y.need.map((t) => t[1]).join('・')}${nm(y.need[0]).slice(1)}`}<br><b>${y.n}枚</b></small>`); };
+        note(btn, x);
+        if (x.n === want) { btn.dataset.s = 'ok'; stop(); [...box.children].forEach((b, i) => note(b, all[i])); won(''); return; }
+        no(btn);
+        tell(`<b>もっと${ask === 'best' ? '強い' : '弱い'}タネがあります</b>${krSay(s.shapes[k])}を組にする牌は、${x.need.map(nm).join('と')}の${s.seen ? '残り' : ''}${x.n}枚です。${hintLine()}`, 'ng');
+      }, 'kr__shapes');
+    }
+    buttons();
+  };
+
   // --- キング＋ポーンの終盤を勝ちきる（相手は勝敗表で最善の守り） ---------------
   STEPS.kpkplay = (ctx) => {
     const s = ctx.step;
@@ -22469,12 +22794,13 @@ const NS_LESSON = (() => {
   }
 
   /** 説明カードの図（盤・碁盤・牌）を描く。用語集でも、同じ図を使う */
-  function showFigure(host, game, { board, go, tiles, tileStates, groups }) {
+  function showFigure(host, game, { board, go, tiles, tileStates, groups, kiru, plain }) {
     const add = (cls) => { const d = el('div', cls); host.appendChild(d); return d; }, ctx = { lesson: { game }, boardHost: add };
     if (board) mountStaticBoard(ctx, board);
     if (go) mountGoStatic(ctx, go);
     if (tiles) renderTiles(add(), tiles, { disabled: true, states: tileStates });
     if (groups) add('yk__big').innerHTML = ykShape({ sets: groups, pair: null });
+    if (kiru) add('kr__fig').innerHTML = krShape(kiruSplit(kiru), { plain });   // かたまりの名前をつけて見せる
   }
 
   function mountStaticBoard(ctx, spec) {
@@ -22489,5 +22815,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, krLink, krTable, krValue, krLeft, kiruErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
 })();

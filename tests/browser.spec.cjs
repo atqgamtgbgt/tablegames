@@ -211,6 +211,82 @@ test('Yaku problems show the hand in groups with its han, and the yaku guide fol
   await expect(counted).toHaveCount(14);
 });
 
+test('What to discard: lone tiles are tapped, a wrong discard says what is lost, seen tiles are subtracted, and the block guide follows the hand in a game', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), tile = (t) => page.locator(`.stage .tile[data-t="${t}"]:not([disabled])`).first(), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const names = page.locator('.stage .feedback .kr__g small');
+
+  // ひとりの牌を、全部タップする → かたまりに分けた形が出る
+  await open(page, 'mahjong/mahjong.kiru-wakeru/4');
+  await tile('m6').click();
+  await expect(said).toContainText('6萬は、つながっています');
+  await expect(said).toContainText('456萬の組の1枚です。');
+  await tile('m9').click();
+  await expect(said).toContainText('ほかにもあります');
+  await tile('z2').click();
+  await expect(said).toContainText('そろいました');
+  await expect(names).toHaveText(['組', 'ひとり', '組', '頭', 'タネ', 'タネ', 'ひとり']);
+
+  // 1枚切る：1回目のまちがいでは、答えの牌を言わない。2回まちがえると「答えを見る」が出る
+  await open(page, 'mahjong/mahjong.kiru-muttsu/2');
+  await tile('m6').click();
+  await expect(said).toContainText('6萬を切ると、手が進む牌は12枚です');
+  await expect(said).toContainText('67萬は、5萬か8萬が来れば組になる、両面のタネです。');
+  await expect(said).not.toContainText(/[89]索/);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await tile('p3').click();
+  await expect(said).toContainText('テンパイが1歩遠くなります');
+  await expect(said).toContainText('3筒は、もうできている組（345筒）の1枚です。');
+  await button('答えを見る').click();
+  await expect(said).toContainText('答えは「8索・9索」です');
+  await tile('s9').click();
+  await expect(said).toContainText('その通り');
+  await expect(said).toContainText('手が進む牌は、残り16枚');
+  await expect(page.locator('.kr__a i')).toHaveText(['×4', '×4', '×4', '×4']);
+  await expect(page.locator('.kr__t tbody tr.on')).toContainText('8索・9索');
+  await expect(page.locator('.kr__t tbody tr', { hasText: '3筒' })).toContainText('1歩遠い');
+  await expect(page.locator('.mjhand .tile')).toHaveCount(13);
+
+  // 場に見えている牌は、引いて数える → かたまりの数 → 枚数が同じなら、高くなるほう
+  await open(page, 'mahjong/mahjong.kiru-nokori/2');
+  await choice('8枚').click();
+  await expect(said).toContainText('8枚では、ありません');
+  await choice('5枚').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.kr__a i')).toHaveText(['×2', '×3']);
+  await open(page, 'mahjong/mahjong.kiru-itsutsu/3');
+  await choice('5つ').click();
+  await expect(said).toContainText('もう一度、数えてみましょう');
+  await choice('6つ').click();
+  await expect(said).toContainText('組が2つ、タネが3つ、頭が1つで、6つ。');
+  await open(page, 'mahjong/mahjong.kiru-takai/2');
+  await tile('m3').click();
+  await expect(said).toContainText('枚数は同じですが、もっと高くなる切り方があります');
+  await tile('p1').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.kr__t tbody tr.on')).toContainText('2.3翻');
+
+  // 対局：かたまりナビは、手の牌を全部、かたまりに分けて出す。1枚切るたびに数え直す。まちがえると、コーチが理由と、レッスンへのリンクを出す
+  const stage = page.locator('.stage'), hand = page.locator('.mjhand .tile[data-i]:not([disabled])'), navi = page.locator('.yknavi');
+  await open(page, 'mahjong/mahjong.kiru-game/2');
+  await expect(hand).toHaveCount(14, { timeout: 20000 });
+  const check = async () => {
+    const [shown, tiles, n] = await page.evaluate(() => [document.querySelectorAll('.yknavi .tile').length, [...document.querySelectorAll('.mjhand .tile[data-i]')].map((x) => x.dataset.t), Number(document.querySelector('.krnavi__n').textContent.replace('つ', ''))]);
+    const want = await page.evaluate((t) => NS_COACH.kiruSplit(t).filter((b) => b.kind !== 'one').length, tiles);
+    expect([shown, n]).toEqual([tiles.length, want]);
+  };
+  await check();
+  await expect(navi).toContainText('かたまりナビ');
+  // いちばん悪い切り方をすると、コーチが、この章のレッスンをすすめる
+  const worst = await page.evaluate(() => { const t = [...document.querySelectorAll('.mjhand .tile[data-i]')].map((x) => x.dataset.t), rows = NS_COACH.ukeire(t, 4); return rows[rows.length - 1].tile; });
+  await tile(worst).click();
+  await expect(stage.locator('a[href*="mahjong.kiru-"]').first()).toBeVisible({ timeout: 20000 });
+  await expect(hand).toHaveCount(14, { timeout: 30000 });
+  await check();
+  await open(page, 'mahjong/mahjong.kiru-game/3');
+  await expect(hand).toHaveCount(14, { timeout: 20000 });
+  await expect(navi).toHaveCount(0);
+});
+
 test('A wrong move in a Go life-and-death problem is played out on the board, then the position comes back', async ({ page }) => {
   const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), eyes = page.locator('.goban text', { hasText: '眼' }), stones = page.locator('.goban circle[r="46.5"]');
   // 'ca' は、左から3・上から1の点（9路盤）
