@@ -9,6 +9,7 @@
 //   ・将棋「駒得の手筋」の答えが、エンジンの読みでもいちばん得か。続きのある問題は、相手の応手と次の答えが指せるか
 //   ・将棋「玉の守り方」の答えなら、5手先まで詰まされないか。ほかの手は全部、相手に詰まされるところまで見せられるか
 //   ・将棋「1手詰め」の詰む手が、答えの1つだけか（アプリのルールと、ここに書いた別の数え方の、2通りで確かめる）。まちがいのあとに見せる相手の手が、良い手か。説明に出てくる駒とマスが、盤と合っているか
+//   ・将棋「3手詰め」の1手目が、答えの1つだけか（アプリのルールと、別の数え方の、2通りで。相手が残りの駒を全部持っていても）。どの受けにも、とどめが書いてあるか。まちがいのあとに見せる受けと、説明の駒・マス・持ち駒が、盤と合っているか。3手詰めのある終盤からの対局も調べる
 //   ・将棋「合駒のある3手詰め」の詰む初手が、1つだけか。相手がどの駒をどこに打って防いでも、次の1手で詰むか（アプリのルールは使わない）
 //   ・将棋「囲いと攻めの組み立て」の答えが、問題の文の条件に合って損をしない手の全部か（利きと取り合いは、ここで数え直す）。まちがいの手1つずつへのひとことが本当で、見せる相手の手が良い手か。15手のあとの点検が、正しく数えるか
 //   ・麻雀「何を切る？の基本」の答え・手が進む牌・残りの枚数・点の高さを、アプリの受け入れの計算を使わずに（あがりの形まで、足りない牌を数えて）確かめる。2番目の切り方と、はっきり差があるか。切った牌1つずつへのひとことと、説明の中の数が本当か
@@ -30,8 +31,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, kachi: NS_DCHESS_KACHI.lessons, open: NS_DCHESS_HAJIME.lessons, openScore: NS_PLAY.openScore, kumi: NS_DSHOGI_KUMI.lessons, kumiScore: NS_PLAY.kumiScore, KXK: NS_KXK, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, yakuCourse: NS_DMAHJONG_YAKU.lessons, kiru: NS_DMAHJONG_KIRU.lessons, ykTool: NS_LESSON, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, seme: NS_DGO_SEME.lessons, raceWhy: NS_LESSON.raceWhy, lifeErrors: NS_LESSON.lifeErrors, endErrors: NS_LESSON.endErrors, tsumi: NS_DSHOGI_TSUMI.lessons, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF, similar: NS_SIMILAR };`, box);
-const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, kachi, open, openScore, kumi, kumiScore, KXK, wazaTool, riichiMamori, yakuCourse, kiru, ykTool, reachScene, P4, iki, seme, raceWhy, lifeErrors, endErrors, tsumi, shuban, shubanStart, toKIF, similar } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, kachi: NS_DCHESS_KACHI.lessons, open: NS_DCHESS_HAJIME.lessons, openScore: NS_PLAY.openScore, kumi: NS_DSHOGI_KUMI.lessons, kumiScore: NS_PLAY.kumiScore, KXK: NS_KXK, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, yakuCourse: NS_DMAHJONG_YAKU.lessons, kiru: NS_DMAHJONG_KIRU.lessons, ykTool: NS_LESSON, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, seme: NS_DGO_SEME.lessons, raceWhy: NS_LESSON.raceWhy, lifeErrors: NS_LESSON.lifeErrors, endErrors: NS_LESSON.endErrors, tsumi: NS_DSHOGI_TSUMI.lessons, san: NS_DSHOGI_SAN.lessons, sanEnds: NS_PLAY.SHUBAN.shuban3.list, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF, similar: NS_SIMILAR };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, kachi, open, openScore, kumi, kumiScore, KXK, wazaTool, riichiMamori, yakuCourse, kiru, ykTool, reachScene, P4, iki, seme, raceWhy, lifeErrors, endErrors, tsumi, san, sanEnds, shuban, shubanStart, toKIF, similar } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -50,7 +51,7 @@ let notes = 0;
 {
   const strip = (t) => String(t || '').replace(/<[^>]+>/g, ''), NUM_OF = (i) => kanji(i + 1), used = new Set();
   // 「何の話か」が文のままでは出てこないもの：両方のレッスンに出てくるはずの言葉
-  const KEY = { 'chess.routine': '取られ 守', 'chess.discovered': 'ディスカバード 後ろの駒', 'chess.defense': '逃げ 取', 'chess.pat-support': 'クイーン キング 守', 'chess.endgame-rook': 'ルーク 向かい合', 'shogi.check': '詰み 逃げ', 'shogi.pat-atama': '金 詰', 'shogi.pat-shiri': '金 詰', 'shogi.pat-hara': '金 詰', 'shogi.pat-ryu': '竜 詰', 'shogi.pat-kei': '桂 詰', 'go.territory': '囲んだ 目', 'go.end': 'アゲハマ',
+  const KEY = { 'chess.routine': '取られ 守', 'chess.discovered': 'ディスカバード 後ろの駒', 'chess.defense': '逃げ 取', 'chess.pat-support': 'クイーン キング 守', 'chess.endgame-rook': 'ルーク 向かい合', 'shogi.check': '詰み 逃げ', 'shogi.pat-atama': '金 詰', 'shogi.pat-shiri': '金 詰', 'shogi.pat-hara': '金 詰', 'shogi.pat-ryu': '竜 詰', 'shogi.pat-kei': '桂 詰', 'shogi.dojo-3': '王手 逃げ', 'go.territory': '囲んだ 目', 'go.end': 'アゲハマ',
     'mahjong.nanikiru': '切 タネ', 'mahjong.tartsu': '弱い 外', 'mahjong.naki': '役牌 鳴', 'mahjong.betaori': '安全 降り', 'mahjong.situation': 'トップ リーチ', 'mahjong.pat-nanikiru': 'テンパイ 孤立|ひとり', 'mahjong.judge': '役牌 鳴', 'mahjong.oshihiki2': 'オーラス トップ' };
   /** レッスンの文ぜんぶ（題名・説明・問題文・解説） */
   const textOf = (l) => strip([l.title, l.desc, ...l.steps.flatMap((x) => [x.title, x.body, x.prompt, x.why, x.hint, ...(x.choices || []).map((c) => (typeof c === 'string' ? c : Object.values(c).join()))])].join('／'));
@@ -166,6 +167,8 @@ let wordCount = 0, wordFigs = 0;
   const mated = (p) => S.isMate({ board: { ...p }, hands: { b: {}, w: {} }, turn: 'w' }, S.BIG);
   for (const w of ['詰み', '支え', '頭金', '腹金', '尻金', '打ち歩詰め']) assert.ok(mated(pos('shogi', w)), `図：${w}`);
   assert.ok(mated({ ...pos('shogi', '詰めろ'), 22: 'G' }) && !hits(pos('shogi', '詰めろ'), '21', S.BIG).length, '図：詰めろ');
+  { const { 43: gold, ...rest } = pos('shogi', '開き王手'); assert.ok(gold === 'G' && hits({ ...rest, 43: gold }, '31', S.BIG).join() === '35' && !hits({ ...rest, 33: gold }, '31', S.BIG).length, '図：開き王手（3三の金がどくと、飛車の王手）'); }
+  assert.ok(pos('shogi', '捨て駒')[41] === 'G' && /^\d1 \d1 \d1$/.test(marked('shogi', '下段', 'target')), '図：捨て駒・下段');
   assert.equal(Object.keys(pos('shogi', '両王手')).filter((q) => ['47', '53'].includes(q) && S.pseudoMoves(pos('shogi', '両王手'), q, S.BIG).includes('59')).length, 2, '図：両王手');
   for (const w of ['両取り', '割り打ちの銀', 'ふんどしの桂', '王手飛車', '十字飛車']) { const f = board('shogi', w), from = f.arrows[0].from; assert.ok(f.arrows.length === 2 && f.arrows.every((a) => a.from === from && S.pseudoMoves(f.position, from, S.BIG).includes(a.to) && S.colorOf(f.position[a.to]) === 'w'), `図：${w}`); }
   assert.ok(marked('shogi', '二歩', 'ng') === '32 33 35' && pos('shogi', '二歩')[34] === 'P', '図：二歩');
@@ -1498,7 +1501,7 @@ for (const [w, ok] of [[{}, true], [{ G: 1 }, false]]) {
 
 // ── 将棋「合駒のある3手詰め」 ──
 // 相手は残りの駒を全部持つ。どう防がれても（合駒をふくむ）次の1手で詰む初手が、1つだけか。アプリのルールは使わずに、上の表だけで調べる
-let aigoma = 0, aigomaReplies = 0;
+let aigoma = 0, aigomaReplies = 0, byHand = null;   // byHand＝アプリのルールを使わない読み（下の「3手詰め」でも使う）
 {
   const less = (b, q) => { const { [q]: _, ...o } = b; return o; }, safe = (b, k) => !seenBy(b, kingAt(b, k), k === 'K').length, dead = (k, r, white) => { const d = white ? 10 - r : r; return ('PL'.includes(k) && d === 1) || (k === 'N' && d <= 2); };
   /** 先手の王手ぜんぶ：[手の名前, 盤, 残りの持ち駒, 言い方] */
@@ -1510,7 +1513,7 @@ let aigoma = 0, aigomaReplies = 0;
       if (p[0] === '+' || !dead(p, +to[1], false)) add(q + to, { ...less(b, q), [to]: p }, h, `${jpOf(to)}${NAME[p]}`);
       if (p[0] !== '+' && !'GK'.includes(p) && (+to[1] <= 3 || +q[1] <= 3)) add(`${q}${to}+`, { ...less(b, q), [to]: `+${p}` }, h, `${jpOf(to)}${NAME[p]}成`);
     }
-    for (const [k, n] of Object.entries(hands.b)) if (n) for (let f = 1; f <= 9; f++) for (let r = 1; r <= 9; r++) { const to = `${f}${r}`; if (b[to] || dead(k, r, false) || k === 'P') continue; const h = { ...hands.b, [k]: n - 1 }; if (!h[k]) delete h[k]; add(`*${k}${to}`, { ...b, [to]: k }, h, `${jpOf(to)}${NAME[k]}打`); }
+    for (const [k, n] of Object.entries(hands.b)) if (n) for (let f = 1; f <= 9; f++) for (let r = 1; r <= 9; r++) { const to = `${f}${r}`; if (b[to] || dead(k, r, false) || (k === 'P' && (Object.keys(b).some((q) => q[0] === to[0] && b[q] === 'P') || matedByHand({ ...b, [to]: 'P' })))) continue; const h = { ...hands.b, [k]: n - 1 }; if (!h[k]) delete h[k]; add(`*${k}${to}`, { ...b, [to]: k }, h, `${jpOf(to)}${NAME[k]}打`); }
     return out;
   };
   /** 王手の防ぎ方ぜんぶ：[どう防いだか, 盤]。逃げる・王手の駒を取る・間に入れる（持ち駒 w のどれでも） */
@@ -1523,6 +1526,7 @@ let aigoma = 0, aigomaReplies = 0;
     for (const to of gap) for (const [kind, n] of Object.entries(w)) if (n && !dead(kind, +to[1], true) && !(kind === 'P' && Object.keys(b).some((q) => q[0] === to[0] && b[q] === 'p'))) add(`${kind}*${to}`, { ...b, [to]: kind.toLowerCase() });
     return out;
   };
+  byHand = { checksBy, guards };
   const l = games.find((g) => g.id === 'shogi').chapters.flatMap((c) => c.lessons).find((x) => x.id === 'shogi.dojo-aigoma'), WHOLE = { P: 18, L: 4, N: 4, S: 4, G: 4, B: 2, R: 2, K: 2 }, shapes = new Set();
   l.steps.forEach((s, i) => {
     if (s.type === 'teach') return;
@@ -1543,6 +1547,104 @@ let aigoma = 0, aigomaReplies = 0;
     }
   });
   assert.equal(aigoma, 8, '合駒のある3手詰め：問題の数');
+}
+
+// ── 将棋「3手詰め」 ──
+// 3手で詰む1手目が、書いてある1つだけか。アプリのルールと、上の表（アプリのルールを使わない数え方）の、2通りで確かめる。相手が残りの駒を全部持っていても、同じ1手目で詰むか
+let sanProblems = 0, sanReplies = 0, sanShown = 0;
+{
+  const { checksBy, guards } = byHand, { tsumeSay, tsume3Errors, spotAnswer: found } = wazaTool, sanIds = new Set(san.map((l) => l.id)), seen = new Map(), all = (t) => String(t || '').replace(/<[^>]+>/g, '');
+  const put = (st, id) => { for (const x of [shapeOf1(st.board, st.hands), shapeOf1(mirror(st.board), st.hands)]) seen.set(x, id); };
+  for (const c of games.find((g) => g.id === 'shogi').chapters) for (const l of c.lessons) if (!sanIds.has(l.id)) l.steps.forEach((s, i) => { if (s.state?.board) put(s.state, `${l.id} ${i + 1}番目`); });
+  /** 盤にも、こちらの持ち駒にもない、残りの駒ぜんぶ */
+  const rest = (st) => { const n = { ...MAX }; delete n.K; for (const p of Object.values(st.board)) if (bare(p) !== 'K') n[bare(p)]--; for (const [k, m] of Object.entries(st.hands.b)) n[k] -= m; return n; };
+  /** 3手で詰む1手目ぜんぶ（表だけで）。w ＝ 相手の持ち駒 */
+  const firsts = (st, w) => checksBy(st).filter(([, n, h]) => guards(n, w).every(([, m]) => { sanReplies++; return matesByHand({ board: m, hands: { b: h } }).length; })).map((x) => x[0]);
+  const step = (st, key, id) => { const m = S.allLegalMoves(st, BIG).find((x) => moveKey(x) === key); assert.ok(m, `${id}：${key} が指せない`); return m && S.applyMove(st, m, BIG); };
+  for (const l of san) l.steps.forEach((s, i) => {
+    const id = `${l.id} ${i + 1}番目`, pic = s.board?.position;
+    if (s.type === 'play') { assert.ok(s.variant === 'shuban3' && s.goals.includes('shogi.tsume'), `${id}：対局の種類`); return; }
+    if (pic && s.type === 'teach') {
+      // 図：王手をかけたところ。逃げられるマス（点線）と、ふさがっているマス（×）が、盤と合っているか。矢印が、駒の動きと合うか
+      const at = (m) => Object.keys(s.board.marks).filter((q) => s.board.marks[q] === m).sort().join(' '), k = S.findKing(pic, 'w'), free = S.legalMovesFrom({ ...W0, board: pic }, k, BIG).map((m) => m.to).sort();
+      const shut = eyes(pic, k).filter((q) => !free.includes(q) && !(pic[q] && isW(pic[q])) && at('last') !== q).sort();
+      assert.deepEqual([S.inCheck(pic, 'w', BIG), at('target'), at('kiki')], [true, free.join(' '), shut.join(' ')], `${id}：図の、逃げ道と、ふさがっているマス`);
+      for (const a of s.board.arrows) assert.ok(eyes(pic, a.from).includes(a.to), `${id}：矢印 ${a.from}→${a.to} が、駒の動きと合わない`);
+      sayRight(id, s.body, [pic]);
+    }
+    if (s.type === 'teach') return;
+    sanProblems++;
+    const words = [s.prompt, s.hint, s.hint2, s.why, ...(s.also || []).map((x) => x[2])].map(all);
+    assert.ok(!/さっき|いま見つけた|今度は|こんどは|前の問題|上の図|undefined/.test(words.join()), `${id}：1問だけ出すと、意味が通らない文がある`);
+    if (s.type === 'quiz') return assert.ok(s.choices[s.answer] && s.choices.every((c, k) => k === s.answer || c.why) && s.why, `${id}：答えの番号か、まちがいの理由がない`);
+    if (s.type === 'targets') {
+      const free = S.legalMovesFrom({ ...W0, board: s.board }, s.from, BIG).map((m) => m.to);
+      assert.ok(s.board[s.from] === 'k' && s.prompt.includes(`（${jpOf(s.from)}）`) && S.inCheck(s.board, 'w', BIG) && free.length > 1, `${id}：王手をかけられた玉の、逃げ道が2つ以上ない`);
+      assert.deepEqual([...all(s.why).split('。')[0].matchAll(/[1-9][一二三四五六七八九]/g)].map((x) => sqOf(x[0])).sort(), [...free].sort(), `${id}：説明の逃げ道`);
+      return sayRight(id, s.why, [s.board]);
+    }
+    if (s.type === 'spots') {
+      const b = s.state.board, k = S.findKing(b, 'w'), want = []; for (let f = 1; f <= 9; f++) for (let r = 1; r <= 9; r++) { const q = `${f}${r}`; if (!b[q] && eyes({ ...b, [q]: s.drop }, q).includes(k)) want.push(q); }
+      assert.ok(s.rule === 'ote' && s.state.hands.b[s.drop] && s.prompt.includes(`（${jpOf(k)}）`) && want.length > 2, `${id}：王手になるマス`);
+      return assert.deepEqual([...found(s, BIG)].sort(), want.sort(), `${id}：王手になるマスの答え`);
+    }
+    assert.equal(s.type, 'tsume3', `${id}：問題の種類`);
+    const st = s.state; lint(id, st); assert.ok(!S.inCheck(st.board, 'b', BIG) && !S.inCheck(st.board, 'w', BIG) && !Object.keys(st.hands.w).length, `${id}：はじめから王手か、相手の持ち駒がある`);
+    for (const x of [shapeOf1(st.board, st.hands), shapeOf1(mirror(st.board), st.hands)]) assert.ok(!seen.has(x), `${id}：${seen.get(x)}と同じ形`); put(st, id);
+    assert.equal(matesByHand(st).length + S.findMateIn1(st, BIG).length, 0, `${id}：1手で詰んでしまう`);
+    assert.deepEqual([...tsume3Errors(s)], [], `${id}：アプリのルールでの点検`);
+    assert.deepEqual(firsts(st, {}), [s.line[0]], `${id}：3手で詰む1手目（相手の持ち駒なし）`); assert.ok(firsts(st, rest(st)).includes(s.line[0]), `${id}：相手が駒を持っていると、詰まない`);
+    // 相手の受けは、書いてあるか、書いてあるどれかと同じとどめで詰む
+    const mid = step(st, s.line[0], id), ways = [[s.line[1], s.line[2], s.hint2], ...(s.also || [])], boards = [st.board, mid.board], names = S.allLegalMoves(mid, BIG).map(moveKey), endings = new Set(ways.map((x) => x[1]));
+    for (const [r, end, tip] of ways) {
+      const z = step(mid, r, id), won = step(z, end, id), to = moveKey(S.allLegalMoves(z, BIG).find((m) => moveKey(m) === end)).replace(/^\*.|\+$/g, '').slice(-2);
+      boards.push(z.board, won.board); assert.ok(matedByHand(won.board), `${id}：${r} のあと、${end} で詰まない`);
+      assert.ok(tip && !all(tip).includes(jpOf(to)), `${id}：とどめのヒントがないか、答えのマス（${jpOf(to)}）を言っている`);
+    }
+    for (const r of names) { const z = step(mid, r, id); assert.ok(ways.some(([x]) => x === r) || S.findMateIn1(z, BIG).some((m) => endings.has(moveKey(m))), `${id}：受け ${r} の詰まし方が、どこにも書いてない`); }
+    // 文章：何手詰めか・持ち駒の枚数・駒の名前とマス・ヒントで1手目のマスを言っていないか
+    const first = s.line[0].replace(/^\*.|\+$/g, '').slice(-2), hold = all(s.prompt).match(/持ち駒は、(.+?)。/);
+    assert.ok(/3手で詰まして|とどめの1手を指して、詰まして/.test(all(s.prompt)) && s.why && (s.given ? !s.hint : s.hint), `${id}：問題文・ヒント・説明`);
+    if (!s.given) assert.ok(!all(s.prompt + s.hint).includes(jpOf(first)), `${id}：ヒントか問題文で、1手目のマス（${jpOf(first)}）を言っている`);
+    if (hold) assert.deepEqual(Object.fromEntries((hold[1].match(/^(.+)が([12])枚$/) ? [[RegExp.$1, +RegExp.$2]] : hold[1].split('と').map((x) => [x, 1])).map(([k, m]) => [PIECES[k], m]).sort()), Object.fromEntries(Object.entries(st.hands.b).sort()), `${id}：問題文の持ち駒「${hold[1]}」`);
+    if (/持ち駒はありません/.test(all(s.prompt))) assert.equal(Object.keys(st.hands.b).length, 0, `${id}：持ち駒がある`);
+    sayRight(id, words.join('／'), boards);
+    if (/銀の王手だけでも、4通り/.test(all(s.prompt))) assert.equal(checksBy({ board: st.board, hands: { b: { S: 1 } } }).filter(([k]) => k[0] === '*').length, 4, `${id}：銀の王手の数`);
+    // 「先に4二へ打つと、5二へ逃げられます」：とどめの駒を先に打つと、ほんとうに、そこへ逃げられるか
+    for (const [, a, b2] of all(s.why).matchAll(/先に(?:([1-9][一二三四五六七八九])へ|金を)打つと、([1-9][一二三四五六七八九])へ逃げられます/g)) { const [, kind, sq] = s.line[2].match(/^\*(.)(..)$/); if (a) assert.equal(sqOf(a), sq, `${id}：「先に${a}へ」`); assert.ok(guards({ ...st.board, [sq]: kind }, {}).some(([how]) => how === `玉${sqOf(b2)}`), `${id}：${b2}へは逃げられない`); }
+    // まちがいの1手目・とどめへの説明：指せて、詰まない手か。「金を先に使うと、とどめが銀だけに」は、残る駒が本当にその駒だけか
+    for (const [k, from] of [['misses', st], ['misses2', step(mid, s.line[1], id)]]) for (const [m, t] of Object.entries(s[k] || {})) {
+      const n = step(from, m, id); assert.ok(m !== s.line[k === 'misses' ? 0 : 2] && !S.isMate(n, BIG), `${id}：説明のある手 ${m} が、正解`); sayRight(id, t, [from.board, n.board]);
+      const only = all(t).match(/(?:とどめが|とどめに使う駒が、)(銀|飛車)だけ/); if (only) assert.deepEqual(Object.keys(n.hands.b), [PIECES[only[1]]], `${id}：${m} のあとに残る駒`);
+    }
+    // 詰まない王手のあとに見せる、相手の受け：指せる手で、次の1手では詰まないか。その言い方が、盤と合っているか
+    for (const [from, right] of [[st, s.line[0]], ...ways.map(([r, end]) => [step(mid, r, id), end])]) for (const m of S.allLegalMoves(from, BIG)) {
+      const n = S.applyMove(from, m, BIG); if (moveKey(m) === right || !S.inCheck(n.board, 'w', BIG) || S.isMate(n, BIG)) continue;
+      sanShown++;
+      const d = checkWays(n, BIG), r = tsumeReply({}, m, n, BIG, d), list = [...d.run, ...d.take, ...d.block], open = (x) => !S.findMateIn1(S.applyMove(n, x, BIG), BIG).length, [head, body] = tsumeSay(n, r, d);
+      assert.ok(list.includes(r) && (open(r) || !list.some(open)) && (from !== st || open(r)), `${id}：${moveKey(m)} のあとに見せる ${moveKey(r)}`);
+      assert.ok(head && !/undefined/.test(body), `${id}：${moveKey(m)} のひとこと`); sayRight(id, body, [n.board]);
+      if (/支えている駒がない/.test(body)) assert.equal(seenBy(Object.fromEntries(Object.entries(n.board).filter(([q]) => q !== d.king)), r.to, false).length, 0, `${id}：${moveKey(m)} は、支えがある`);
+    }
+  });
+  // ヒントや説明の文を直しても、復習の記録が切れないか
+  const reword = (s) => (s.type === 'tsume3' ? { ...s, hint: 'あ', hint2: 'い', why: 'う', misses: {}, misses2: {}, replies: {}, replies2: {}, also: s.also?.map(([r, end]) => [r, end, 'え']) } : s);
+  for (const l of san) assert.deepEqual([...wazaTool.stepKeys({ ...l, steps: l.steps.map(reword) })], [...wazaTool.stepKeys(l)], `${l.id}：文を直すと、復習の記録が切れる`);
+  assert.deepEqual([san.length, sanProblems, san.at(-1).steps.at(-1).variant], [14, 71, 'shuban3'], '3手詰め：レッスンと問題の数');
+  // 3手詰めのある終盤から始まる対局：駒が40枚で、1手では詰まず、3手で詰む1手目が1つだけ。こちらの玉は、すぐには詰まされない
+  sanEnds.forEach((x, i) => {
+    const st = shubanStart(i, { list: sanEnds, key: '' }), id = `3手詰めのある終盤の${i + 1}番目（${x.foe}）`, n = {}; lint(id, st);
+    for (const k of [...Object.values(st.board).map(S.baseOf), ...['b', 'w'].flatMap((c) => Object.entries(st.hands[c]).flatMap(([k, m]) => Array(m).fill(k)))]) n[k] = (n[k] || 0) + 1;
+    assert.deepEqual(Object.entries(n).sort(), Object.entries({ ...MAX, K: 2 }).sort(), `${id}：駒の枚数`);
+    assert.ok(!S.inCheck(st.board, 'b', BIG) && !matedIn(st, 1) && matedIn(st, 3) && !matedIn({ ...st, turn: 'w' }, 1) && !matedIn({ ...st, turn: 'w' }, 3), `${id}：詰みの手数`);
+    const good = firsts(st, st.hands.w); assert.equal(good.length, 1, `${id}：3手で詰む1手目 ${good}`);
+    // 見のがすと、コーチが「3手詰めがありました」と言って、「1手目の見つけ方」のレッスンをすすめる。見つけると、ほめる
+    const talk = (m) => { const after = S.applyMove(st, m, BIG); return K.explainMove('shogi', st.board, after.board, m.drop ? { from: null, to: m.to, drop: m.drop } : m, 'b', BIG, { hands: st.hands, onlyDeep: !!m.drop, search: { before: st, after }, tellMate: true }); };
+    const moves = S.allLegalMoves(st, BIG), quiet = moves.find((m) => m.from && 'P' === st.board[m.from] && !S.findMateIn1(S.applyMove(st, m, BIG), BIG).length), miss = talk(quiet).lines.find((l) => l.kind === 'missedmate');
+    assert.ok(miss && miss.d.n === 3 && /3手詰めがありました/.test(miss.what) && miss.link === '#/shogi/shogi.san-sagasu', `${id}：見のがしたときのコーチ ${JSON.stringify(miss && [miss.what, miss.link])}`);
+    assert.ok(!talk(moves.find((m) => moveKey(m) === good[0])).lines.some((l) => !['good', 'goal', 'tip'].includes(l.kind)), `${id}：正しい1手目を、コーチが悪く言う`);
+  });
+  assert.ok(sanEnds.length === 4 && new Set(sanEnds.map((x) => x.foe)).size === 4, '3手詰めのある終盤の数');
 }
 
 // ── 将棋「囲いと攻めの組み立て」 ──
@@ -2272,4 +2374,4 @@ assert.deepEqual([owari.length, owProblems, owGames], [13, 61, 2], 'レッスン
   assert.deepEqual([0, 21].map((k) => { const [l] = GO.endgameReview(fin, k, z).lines; return `${l.what} ${l.why.slice(0, 5)}`; }), ['自分の地の中に打ちました 空いた点が', '白の地の中に打ちました 助からない'], '終わった局面の、講評の文');
 }
 
-console.log(`PASS: chapter order, lesson ids, ${notes} notes between similar lessons, ${wordCount} words (${wordFigs} figures checked against the rules), ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${kachiProblems} chess winning-endgame problems (${kachiSpots} positions and ${kachiWrong} wrong moves checked against an exact table), ${openProblems} chess first-ten-moves problems (${openReplies} replies and ${openNotes} comments on wrong moves checked), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${kiruProblems} mahjong what-to-discard problems (smallest margin ${kiruGap} tiles, ${kiruRoles} comments on discards checked), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${aigoma} shogi three-move mates with interpositions (${aigomaReplies} defences read), ${kumiProblems} shogi castle-and-attack problems (${kumiReplies} replies and ${kumiNotes} comments on wrong moves checked), ${mamoriProblems} mahjong riichi-defence problems, ${ykProblems} mahjong yaku problems (${Object.entries(ykAsks).map(([k, n]) => `${k} ${n}`).join(', ')}), ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${raceProblems} go capture-race problems (${raceMovesRead} readings, ${raceNotes} numbers and comments checked), ${goProblems} go middle-game problems (${goRead} read by the engine), ${owProblems} go finishing and counting problems (${owRead} endgames read two ways)`);
+console.log(`PASS: chapter order, lesson ids, ${notes} notes between similar lessons, ${wordCount} words (${wordFigs} figures checked against the rules), ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${kachiProblems} chess winning-endgame problems (${kachiSpots} positions and ${kachiWrong} wrong moves checked against an exact table), ${openProblems} chess first-ten-moves problems (${openReplies} replies and ${openNotes} comments on wrong moves checked), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${kiruProblems} mahjong what-to-discard problems (smallest margin ${kiruGap} tiles, ${kiruRoles} comments on discards checked), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${aigoma} shogi three-move mates with interpositions (${aigomaReplies} defences read), ${sanProblems} shogi mate-in-three problems (${sanReplies} defences read, ${sanShown} replies shown after wrong checks), ${kumiProblems} shogi castle-and-attack problems (${kumiReplies} replies and ${kumiNotes} comments on wrong moves checked), ${mamoriProblems} mahjong riichi-defence problems, ${ykProblems} mahjong yaku problems (${Object.entries(ykAsks).map(([k, n]) => `${k} ${n}`).join(', ')}), ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${raceProblems} go capture-race problems (${raceMovesRead} readings, ${raceNotes} numbers and comments checked), ${goProblems} go middle-game problems (${goRead} read by the engine), ${owProblems} go finishing and counting problems (${owRead} endgames read two ways)`);

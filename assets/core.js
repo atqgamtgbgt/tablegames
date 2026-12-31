@@ -5921,7 +5921,7 @@ const COACH_FACTORY = () => {
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', slow: 'shogi.hisshi1' },
   };
   const withLinks = (game, rv) => {
-    for (const l of rv.lines) if (!l.link && LESSON_LINK[game]?.[l.kind]) l.link = `#/${game}/${LESSON_LINK[game][l.kind]}`;
+    for (const l of rv.lines) if (!l.link && LESSON_LINK[game]?.[l.kind]) l.link = `#/${game}/${game === 'shogi' && l.kind === 'missedmate' && l.d?.n === 3 ? 'shogi.san-sagasu' : LESSON_LINK[game][l.kind]}`;
     return rv;
   };
 
@@ -6376,6 +6376,11 @@ const COACH_FACTORY = () => {
       return { level: 'ok', read, lines: [{ kind: 'good', sq: move.to, what: `もう、どう指しても${chess ? 'チェックメイト' : '詰み'}を防げない局面でした。`,
         why: 'この手が悪かったのではありません。対局のあとの振り返りで、もっと前の手を見直しましょう。', better: null, lesson: '', marks: {}, d: {} }] };
     }
+    /** 詰みの見のがし。better ＝ 詰む初手 */
+    const missedLine = (better) => ({ kind: 'missedmate', sq: better.to,
+      what: chess ? `ここは${(bestPlies + 1) / 2}手でチェックメイトする手順がありました（初手 ${better.label}）。` : `ここは${bestPlies}手詰めがありました（初手 ${better.label}）。`,
+      why: '詰みがある局面では、駒得よりも詰みが優先です。', better, lesson: '自分の番が来たら、まず「王手になる手」から探します。',
+      marks: { ...(better.from ? { [better.from]: 'sel' } : {}), [better.to]: 'ok' }, arrows: better.from ? [{ from: better.from, to: better.to, c: 'ok' }] : [], d: { n: bestPlies } });
     // 詰みの指摘：1手詰めの見逃しは、勝ちが続いていても伝える
     let mateLines = rv.lines.filter((l) => l.kind === 'allowmate' || (l.kind === 'missedmate' && (l.d?.n === 1 || !read.mate)));
     const foePlies = mine.score < -MATE_AT ? 30000 + mine.score - 1 : 0;
@@ -6387,6 +6392,8 @@ const COACH_FACTORY = () => {
         lesson: `指す前に「相手の${chess ? 'チェック' : '王手'}になる手」を全部見る習慣をつけると、ほとんど防げます。`,
         marks: { ...(r.from ? { [r.from]: 'hint' } : {}), [r.to]: 'ng' }, arrows: [{ from: r.from || null, to: r.to, c: 'ng' }], d: { n: foePlies } });
     }
+    // 3手詰めをさがす対局（info.tellMate）では、大きく勝っていても、3手詰めの見のがしを伝える
+    if (info.tellMate && bestPlies === 3 && !read.mate && !mateLines.length) return { level: 'miss', read, lines: [missedLine(asBetter(game, pos, best, ctx))] };
     if (read.mate && !mateLines.length) {
       return { ...withMateRun(game, { ...rv, lines: [] }, move, Math.max(1, (minePlies - 1) / 2), E.inCheck(after, E.foe(color), ctx)), read };
     }
@@ -6427,12 +6434,8 @@ const COACH_FACTORY = () => {
     // 「この駒が取られる」という形の説明は、読んだ損の大きさと合うときだけ使う（1点の歩の話で4点の損は説明できない）
     const fits = hang && Math.abs(hang.d.loss - (gBest >= 2 ? lost : n)) <= Math.max(1, hang.d.loss * 0.35);
     let line;
-    if (bestPlies && mine.score < MATE_AT) {
-      line = { kind: 'missedmate', sq: better.to,
-        what: chess ? `ここは${(bestPlies + 1) / 2}手でチェックメイトする手順がありました（初手 ${better.label}）。` : `ここは${bestPlies}手詰めがありました（初手 ${better.label}）。`,
-        why: '詰みがある局面では、駒得よりも詰みが優先です。', better, lesson: '自分の番が来たら、まず「王手になる手」から探します。',
-        marks: { ...(better.from ? { [better.from]: 'sel' } : {}), [better.to]: 'ok' }, arrows: okArrow, d: { n: bestPlies } };
-    } else if (fits && !away && (hitSq === hang.sq || (!hitSq && gMine < 0))) line = { ...hang, better };
+    if (bestPlies && mine.score < MATE_AT) line = missedLine(better);
+    else if (fits && !away && (hitSq === hang.sq || (!hitSq && gMine < 0))) line = { ...hang, better };
     else if (hitSq && gMine < 0 && !away) {
       const took = ab[hitSq], by = ab[reply.from], back = mine.pv[2] && mine.pv[2].to === hitSq, some = E.value(took) + gMine >= 1;
       line = { kind: 'deep', sq: hitSq,
@@ -7365,14 +7368,14 @@ const THINK_TASKS_FACTORY = () => {
     },
 
     /** 将棋：自分が指した手の講評（持ち駒を打つ手も読む） */
-    shogiReview({ beforeState, state, mv, shape, win }) {
+    shogiReview({ beforeState, state, mv, shape, win, tellMate }) {
       const missed = win ? [] : S.findMateIn1(beforeState, shape);
       const allows = win ? [] : S.findMateIn1(state, shape);
       // 3手以上の詰みは、強い読み（explainMove の中）が見つける
       const missedMate = missed[0], missedMateN = 1, allowsMate = allows[0];
       let allowsMateN = 1;
       const info = { mate: win, missedMate, missedMateN, allowsMate, allowsMateN, hands: beforeState.hands,
-        search: { before: beforeState, after: state } };
+        search: { before: beforeState, after: state }, tellMate };
       // 打つ手は形の講評をせず、1手詰めと読みの講評だけにする
       let rv = mv.from
         ? K.explainMove('shogi', beforeState.board, state.board, mv, beforeState.turn || 'b', shape, info)
@@ -8984,7 +8987,7 @@ const NS_STORE = (() => {
   const LEVEL_UP = { easy: 'normal', normal: 'hard', hard: 'expert', expert: 'max', max: 'max' };
   const LEVEL_DOWN = { max: 'expert', expert: 'hard', hard: 'normal', normal: 'easy', easy: 'easy' };
   /** 「じどう」の、はじめの強さ。ここにない盤は「ふつう」から（将棋の「終盤から始まる対局」は、1手詰めを習ったばかりの人が指す） */
-  const FIRST_LEVEL = { shuban: 'easy' }, firstLevel = (variant) => own(FIRST_LEVEL, variant) || 'normal';
+  const FIRST_LEVEL = { shuban: 'easy', shuban3: 'easy' }, firstLevel = (variant) => own(FIRST_LEVEL, variant) || 'normal';
   /** 持ち点の計算で、相手の強さをどのくらいの持ち点とみなすか（目安） */
   const AI_RATING = { easy: 700, normal: 1000, hard: 1300, expert: 1600, max: 1900 };
   const RATING_K = 32;
@@ -12362,7 +12365,7 @@ const NS_PLAY = (() => {
   /** 盤の種類の名前（成績の内訳に使う） */
   const VARIANT_JA = {
     chess: { pawns: 'ポーンゲーム', mini: '4×4の盤', full: '本物の盤', drill_rr: 'ルーク2枚のドリル', drill_q: 'クイーンのドリル', drill_r: 'ルーク1枚のドリル', lucena: 'ルーセナ', open10: 'はじめの10手から' },
-    shogi: { mini: '3×4の盤', gogo: '5五将棋', big: '本将棋', big_ch: '駒落ちチャレンジ', shuban: '終盤から', kumi: 'はじめの15手から', drill_kin: '金3枚のドリル', drill_hisha: '飛車2枚のドリル', drill_ryu: '竜と金のドリル' },
+    shogi: { mini: '3×4の盤', gogo: '5五将棋', big: '本将棋', big_ch: '駒落ちチャレンジ', shuban: '終盤から', shuban3: '3手詰めのある終盤から', kumi: 'はじめの15手から', drill_kin: '金3枚のドリル', drill_hisha: '飛車2枚のドリル', drill_ryu: '竜と金のドリル' },
     go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', chuban9: '9路盤（中盤から）', owari9: '9路盤（終わりの練習）', seme9: '9路盤（攻め合いの練習）',
       nine_ch: '9路の置き碁チャレンジ', thirteen_ch: '13路の置き碁チャレンジ' },
   };
@@ -13071,10 +13074,19 @@ const NS_PLAY = (() => {
     { foe: '矢倉（やぐら）', at: '4+R2nl/6sk1/7pp/4pppN1/9/2PPPP3/PPSG2B2/1KG6/LN7 RB2GSN2Ps2l5p' },
     { foe: '舟囲い（ふながこい）', at: '3+R2snl/6k2/5pppp/9/9/3P5/4PPPPP/1B2G1SK1/5G1NL RB2G2SP2n2l7p' },
   ];
-  const SHUBAN_KEY = 'shogiShuban.next';
+  /** はじめから3手詰めがある局面（shuban3）。1手詰めはなく、3手で詰む1手目は1つだけ。見のがしても、そのまま対局が続く */
+  const SHOGI_SHUBAN3 = [
+    { foe: '舟囲い（ふながこい）', at: '4+R1snl/4g1k2/6ppp/4p4/6N2/9/4PPPPP/4G1SK1/5G1NL RBG2SL3Pbnl6p' },
+    { foe: '美濃囲い（みのがこい）', at: 'ln4+R2/1ks1g4/ppp1p4/9/3S5/2P2P3/PP1PP4/2K1G4/LNSG5 R2BGN3Psn2l5p' },
+    { foe: '穴熊（あなぐま）', at: '7nk/5+R1sl/6ppp/5p3/8N/2P6/PP1PP4/2K1G4/LNSG5 RB2GSL3Pbsnl6p' },
+    { foe: '矢倉（やぐら）', at: '4+R2nl/6gk1/4+P2pp/4pppN1/9/2PP5/PPSG5/1KG6/LN7 R2BGSL3P2snl5p' },
+  ];
+  /** 終盤から始まる対局の種類。key ＝ 次に出す局面の番号を、この端末に覚えておく名前 */
+  const SHUBAN = { shuban: { list: SHOGI_SHUBAN, key: 'shogiShuban.next' }, shuban3: { list: SHOGI_SHUBAN3, key: 'shogiShuban3.next' } };
+  const shubanNo = (set) => (settings.get(set.key) || 0) % set.list.length;
   /** いまの番号の開始局面。i がなければ、この端末に記録した番号 */
-  function shubanStart(i = settings.get(SHUBAN_KEY) || 0) {
-    const [rows, hand] = SHOGI_SHUBAN[i % SHOGI_SHUBAN.length].at.split(' '), board = {}, hands = { b: {}, w: {} };
+  function shubanStart(i, set = SHUBAN.shuban) {
+    const [rows, hand] = set.list[(i ?? shubanNo(set)) % set.list.length].at.split(' '), board = {}, hands = { b: {}, w: {} };
     rows.split('/').forEach((row, r) => { let f = 9; for (const c of row.match(/\+?[a-z]|\d/gi)) { if (/\d/.test(c)) f -= Number(c); else board[`${f--}${r + 1}`] = c; } });
     for (const [, n, c] of hand.matchAll(/(\d*)([a-z])/gi)) hands[/[A-Z]/.test(c) ? 'b' : 'w'][c.toUpperCase()] = Number(n || 1);
     return { board, hands, turn: 'b' };
@@ -13082,7 +13094,7 @@ const NS_PLAY = (() => {
 
   function playShogi(ctx, { Board, renderHand, S }) {
     const s = ctx.step;
-    const variant = s.variant || 'mini', shuban = variant === 'shuban';   // 終盤から始まる対局
+    const variant = s.variant || 'mini', shuban = SHUBAN[variant] || null;   // 終盤から始まる対局
     const ten = variant === 'kumi' ? 15 : 0;   // はじめの15手だけを指して、囲いと攻めの組み立てを点検する練習。そのまま続けて指せる
     const drill = SHOGI_DRILLS[variant] || null;
     const shape = drill ? S.BIG : variant === 'mini' ? S.MINI : variant === 'gogo' ? S.GOGO : S.BIG;
@@ -13092,7 +13104,7 @@ const NS_PLAY = (() => {
     let gameHc = null;   // この局の手合い（挑戦で次の段階に進んでも、棋譜と記録はこの局のまま）
     const stageName = () => (stage >= 0 ? KOMAOCHI[stage].name : '平手');
     const start = challenge ? () => komaochiStart(stageName())
-      : drill ? drill.make : variant === 'mini' ? S.startMini : variant === 'gogo' ? S.startGogo : shuban ? () => shubanStart() : S.startBig;
+      : drill ? drill.make : variant === 'mini' ? S.startMini : variant === 'gogo' ? S.startGogo : shuban ? () => shubanStart(shubanNo(shuban), shuban) : S.startBig;
     const depth = variant === 'big' || ten || shuban || drill ? 2 : 3;
 
     const setPrompt = () => ctx.prompt(s.prompt || drill?.prompt || (ten ? `あなたは先手（手前）です。<strong>はじめの${ten}手</strong>で、飛車の場所を決めて、玉を囲い、攻めの駒を前へ出してください。${ten}手たったら、5つの仕事ができたかを点検します。` : challenge && stageName() !== '平手'
@@ -13193,7 +13205,7 @@ const NS_PLAY = (() => {
         th = { kind: 'mate', answers: [m.to],
           text: `注意：相手は次に${m.drop ? `${jp(m.to)}への駒打ち` : `${jp(m.from)}→${jp(m.to)}`}で詰ませる狙いがあります。`,
           marks: { ...(m.from ? { [m.from]: 'hint' } : {}), [m.to]: 'ng' } };
-      } else {
+      } else if (!S.findMateIn1(state, shape).length) {   // いま詰ませられるなら、取られそうな駒の話はしない（詰みが先）
         const h = K.hanging('shogi', state.board, 'b', shape)[0];
         if (h && h.loss >= 3) th = { kind: 'hang', answers: [h.sq],
           text: `注意：${jp(h.sq)}の${h.name}が、${jp(h.by.from)}の${h.by.name}に狙われています。`,
@@ -13296,7 +13308,7 @@ const NS_PLAY = (() => {
       quiz.clear(); predict.clear(); predictMsg = null; lastMarks = {};
       ctx.clear(); coach.clear(); paint(); paintHands();
       const hi = talker.hello();
-      coach.say(shuban ? { text: `相手の玉は、${SHOGI_SHUBAN[(settings.get(SHUBAN_KEY) || 0) % SHOGI_SHUBAN.length].foe}がくずれた形です。まず、逃げ道を数えてみましょう。`, mood: 'happy' } : hi);
+      coach.say(shuban ? { text: `相手の玉は、${shuban.list[shubanNo(shuban)].foe}がくずれた形です。${variant === 'shuban3' ? 'この局面には、3手詰めがあります。1手目をさがしてみましょう。' : 'まず、逃げ道を数えてみましょう。'}`, mood: 'happy' } : hi);
       tell(state.turn === 'b' ? 'あなたの番です。駒か持ち駒をタップしてください。' : '上手（相手）から指します。');
       paintActions();
       if (!resume && state.turn === 'w') aiTurn();   // 駒落ちは上手から
@@ -13359,7 +13371,7 @@ const NS_PLAY = (() => {
       }
       resultSaved = true;
       level.refresh();
-      if (shuban && lastResult === 'win') settings.set(SHUBAN_KEY, ((settings.get(SHUBAN_KEY) || 0) + 1) % SHOGI_SHUBAN.length);   // 「もう一局」は、次の局面から
+      if (shuban && lastResult === 'win') settings.set(shuban.key, (shubanNo(shuban) + 1) % shuban.list.length);   // 「もう一局」は、次の局面から
       if (r === 'lose:limit') {
         ctx.miss();
         ctx.say('<b>手数が尽きました</b>詰ませきれませんでした。まず玉の逃げ道を数え、逃げ道をふさいでから王手をかけるのが順番です。もう一度どうぞ。', 'ng');
@@ -13476,7 +13488,7 @@ const NS_PLAY = (() => {
       const myTok = ++token;
       if (!r) tell('講評を考えています…');
       // 詰みの見逃し・相手の詰み・取り合いの読み（持ち駒を打つ手も含む）は別スレッドで
-      const review = await NS_THINK.run('shogiReview', [{ beforeState, state, mv, shape, win: r === 'win' }],
+      const review = await NS_THINK.run('shogiReview', [{ beforeState, state, mv, shape, win: r === 'win', tellMate: variant === 'shuban3' }],
         10000, () => ({ rv: { level: 'ok', lines: [] } }));   // 時間切れなら、この手の講評は出さずに進める
       if (myTok !== token || !ctx.alive()) return;
       const { missedMate, missedMateN, rv } = review;
@@ -16466,7 +16478,7 @@ const NS_PLAY = (() => {
     }
   }
 
-  return { dress, CHESS_SETUPS, openScore, kumiScore, GO_SETUPS, SHOGI_SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
+  return { dress, CHESS_SETUPS, openScore, kumiScore, GO_SETUPS, SHOGI_SHUBAN, SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
     mjLog: { readMahjongLog, reviewMahjongGame, tenhouUrlInfo }, coachFace: faceSVG, recordText };
 })();
 
@@ -17615,8 +17627,8 @@ const NS_LESSON = (() => {
   //    解説・ヒントなど「問題の中身ではない文章」はIDの計算に入れない。誤字を直したり
   //    ヒントを書き足したりしても、その問題の復習の記録が別物にならないようにするため。
   const TEXT_ONLY = new Set(['hint', 'why', 'wrong', 'note', 'notes', 'doneMsg', 'next', 'misses', 'gentle', 'practice', 'lines', 'arrow', 'pct', 'odds',
-    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view', 'show', 'aim', 'threat', 'replies', 'other', 'not']);
-  const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : v));
+    'good', 'bad', 'fuzzy', 'tree', 'starts', 'seq', 'tell', 'view', 'show', 'aim', 'threat', 'replies', 'other', 'not', 'hint2', 'misses2', 'replies2']);
+  const keyBody = (st) => JSON.stringify(st, (k, v) => (TEXT_ONLY.has(k) ? undefined : k === 'also' && v ? v.map((x) => x.slice(0, 2)) : v));   // also＝[相手の受け, とどめ, ヒントの文]
   /** 「自分の悪手から」に、同じ問題を2つ入れないための見分け方。盤や牌があればその並び、なければ問題の中身ぜんぶで比べる */
   const mistakeSig = (st) => (st.board || st.state || st.tiles ? JSON.stringify(st.board || st.state || st.tiles) : keyBody(st));
   const KEY_CACHE = new WeakMap();
@@ -18904,6 +18916,7 @@ const NS_LESSON = (() => {
    * 将棋の、さがす問題の答え。side ＝ さがす側（なければ手前）
    *   guard … 玉のそば（2マス以内）にいる金と銀／crowd … at のマスに集まっている駒（前の駒のうしろから届く、飛車・角・香も数える）
    *   safe … from の駒が動けて、相手に取られないマス
+   *   ote … 持ち駒 drop を打つと、王手になるマス
    */
   function shogiSpots(s, shape) {
     const b = s.state.board, side = s.side || 'b', mine = (bd) => Object.keys(bd).filter((q) => S.colorOf(bd[q]) === side), hits = (bd, q, t) => S.pseudoMoves(bd, q, shape, { anyColor: true }).includes(t);
@@ -18913,6 +18926,7 @@ const NS_LESSON = (() => {
       for (let more = true; more;) { const now = mine(bd).filter((q) => q !== s.at && S.baseOf(bd[q]) !== 'K' && hits(bd, q, s.at)); more = now.length > 0; for (const q of now) { out.push(q); delete bd[q]; } }
       return out;
     }
+    if (s.rule === 'ote') return S.legalDrops(s.state, s.drop, shape).filter((to) => S.inCheck({ ...b, [to]: s.drop }, 'w', shape));
     const foe = S.opponent(side);
     return [...new Set(S.legalMovesFrom({ ...s.state, turn: side }, s.from, shape).map((m) => m.to))].filter((to) => {
       const { [s.from]: p, ...rest } = b, next = { ...rest, [to]: p };
@@ -18923,7 +18937,7 @@ const NS_LESSON = (() => {
   STEPS.spots = (ctx) => {
     const s = ctx.step, sg = !!s.state, { board, opts } = boardSpec(ctx, s), b = sg ? s.state.board : s.board, answer = spotAnswer(s, opts), picked = new Set(), base = { ...(s.marks || {}), ...(s.from ? { [s.from]: 'sel' } : {}) };
     const E = sg ? S : C, side = s.side || (sg ? 'b' : 'w'), at = sg ? jpSq : (q) => q, tail = sg ? '' : ' ';   // マスの書き方：将棋は「2八の銀」、チェスは「b1 のナイト」
-    const squares = ['mid', 'aim', 'safe'].includes(s.rule), unit = squares ? 'か所' : '枚', kind = (q) => E.kindOf(b[q]), nm = (q) => E.PIECE_JA[kind(q)], named = (q) => `${at(q)}${tail}の${nm(q)}`;
+    const squares = ['mid', 'aim', 'safe', 'ote'].includes(s.rule), unit = squares ? 'か所' : '枚', kind = (q) => E.kindOf(b[q]), nm = (q) => E.PIECE_JA[kind(q)], named = (q) => `${at(q)}${tail}の${nm(q)}`;
     const marks = (all) => ({ ...base, ...Object.fromEntries((all ? answer : [...picked].filter((q) => answer.includes(q))).map((q) => [q, 'ok'])) });
     ctx.prompt(s.prompt);
     board.setPosition(b, marks());
@@ -18934,6 +18948,7 @@ const NS_LESSON = (() => {
       opens: () => (kind(q) === 'P' ? 'そのポーンが動いても、ビショップの道は開きません。' : 'さがすのは、ポーンです。'), road: () => `その${nm(q)}の道は、まだ開いていません。`,
       guard: () => (!'GS'.includes(S.baseOf(b[q])) ? 'さがすのは、金と銀です。' : `その${nm(q)}は、玉から${farFrom(q, S.findKing(b, side))}マスはなれています。`),
       crowd: () => `その${nm(q)}は、${at(s.at)}に届いていません。`,
+      ote: () => (b[q] ? 'そこには、もう駒がいます。' : `そこに${S.PIECE_JA[s.drop]}を打っても、玉に利きが届きません。`),
       safe: () => {
         if (!S.legalMovesFrom({ ...s.state, turn: side }, s.from, S.BIG).some((m) => m.to === q)) return `${named(s.from)}は、そこへは動けません。`;
         const { [s.from]: p, ...rest } = b, next = { ...rest, [q]: p }, by = Object.keys(next).find((x) => S.colorOf(next[x]) !== side && S.pseudoMoves(next, x, S.BIG, { anyColor: true }).includes(q));
@@ -18943,7 +18958,7 @@ const NS_LESSON = (() => {
     const done = (head) => {
       board.onPick = null;
       board.setPosition(b, marks(true));
-      const lines = { aim: () => answer.map((to) => ({ from: s.from, to, c: 'ok' })), hit: () => answer.map((from) => ({ from, to: s.at, c: 'ng' })), crowd: () => answer.map((from) => ({ from, to: s.at, c: s.side === 'w' ? 'ng' : 'ok' })), safe: () => answer.map((to) => ({ from: s.from, to, c: 'ok' })) }[s.rule];
+      const lines = { aim: () => answer.map((to) => ({ from: s.from, to, c: 'ok' })), hit: () => answer.map((from) => ({ from, to: s.at, c: 'ng' })), crowd: () => answer.map((from) => ({ from, to: s.at, c: s.side === 'w' ? 'ng' : 'ok' })), safe: () => answer.map((to) => ({ from: s.from, to, c: 'ok' })), ote: () => answer.map((from) => ({ from, to: S.findKing(b, 'w'), c: 'ok' })) }[s.rule];
       if (lines) board.flash(lines());
       ctx.solved(`<b>${head}</b>${squares ? answer.map(at).join('・') : answer.map(named).join(`と${tail}`)}です。${s.why || ''}`);
     };
@@ -19928,6 +19943,236 @@ const NS_LESSON = (() => {
       } },
     ]);
   };
+
+  // ── 将棋：3手詰め（やさしい練習） ─────────────────────────────
+
+  /** 局面 st で指せる手の中から、書き方（moveKey）が同じものをさがす。なければ null */
+  const moveOf = (st, key, shape) => S.allLegalMoves(st, shape).find((m) => moveKey(m) === key) || null;
+  /** 指し手の名前。1つ前の手と同じマスで取ったときは「同玉」のように書く */
+  const teName = (st, m, prev) => {
+    const who = st.turn === 'b' ? '▲' : '△', t = S.moveLabel(st, m, S.BIG);
+    return who + (prev && !m.drop && m.to === prev.to ? `同${t.slice(2)}` : t);
+  };
+  /** 王手をされた相手が、どう受けたか。d ＝ checkWays の結果 */
+  const ukeSay = (st, r, d) => {
+    const at = (q) => jpPiece({ from: q, name: S.PIECE_JA[S.kindOf(st.board[q])] }), one = (list) => list.some((m) => moveKey(m) === moveKey(r));
+    if (one(d.take)) return r.from === d.king ? '玉で、王手の駒を取りました。' : `${at(r.from)}で、王手の駒を取りました。`;
+    if (one(d.run)) return `玉が、${st.board[r.to] ? `${at(r.to)}を取りながら` : `${jpSq(r.to)}へ`}逃げました。`;
+    return `${r.drop ? `${jpSq(r.to)}に${S.PIECE_JA[r.drop]}を打って` : `${at(r.from)}が動いて`}、王手を止めました。`;
+  };
+  /** 3手詰めの問題の、受け方の一覧 [[相手の手, とどめ], …]。1つ目が本線で、あとは also に書いたもの */
+  const waysOf = (s) => [[s.line[1], s.line[2]], ...(s.also || [])];
+  /**
+   * 3手詰めを、1手ずつ進める問題（自分 → 相手 → 自分）。1手目の答えは1つだけ。
+   *   line … ['*G23', '2221', '*G22']＝1手目・相手の受け・とどめ（書き方は moveKey）。とどめは、詰めばどの手でも正解
+   *   also … 相手の、ほかの受け方 [['2231', '*G32', 'とどめのヒント'], …]。1つ詰ませたあとに、続けて詰ます
+   *   given … 1手目と相手の受けは、盤の上で見せる。とどめの1手だけを考える
+   *   hint・hint2 … 1手目のヒント・とどめのヒント／why … 全部詰ませたあとの説明／lead … 1手目が正解のときの、ひとこと
+   *   misses・replies … まちがいの1手目への説明と、見せる相手の手／misses2・replies2 … とどめのまちがいの分（書き方は1手詰めと同じ）
+   */
+  STEPS.tsume3 = (ctx) => {
+    const s = ctx.step, ways = waysOf(s), strip = el('ol', 'te3');
+    ctx.prompt(s.prompt);
+    strip.setAttribute('aria-label', '3手の流れ');
+    ctx.mount.appendChild(strip);
+    const drawFoe = foeHand(ctx, s), { board, shape } = boardSpec(ctx, s), handHost = el('div', 'hand');
+    ctx.mount.appendChild(handHost);
+    const first = moveOf(s.state, s.line[0], shape), mid = S.applyMove(s.state, first, shape), last = (m) => ({ ...(m.from ? { [m.from]: 'last' } : {}), [m.to]: 'last' });
+    const nameOf = (k) => { const r = moveOf(mid, ways[k][0], shape); return [teName(s.state, first), teName(mid, r, first)]; };
+    let st = s.state, base = {}, phase = 1, way = 0, names = [];   // phase＝いま何手目を考えているか（1か3）
+    let from = null, dropKind = null, busy = false, back = null, tries = 0, shown = null, box = null, token = 0;
+
+    /** 3コマの帯。いま考えている手に「？」を出す */
+    const drawStrip = () => {
+      strip.innerHTML = ['あなた', '相手', 'あなた'].map((who, i) => {
+        const now = i + 1 === phase && !names[i];
+        return `<li data-s="${names[i] ? 'done' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><small>${i + 1}手目 ${who}</small><b>${names[i] ? keepSq('shogi', names[i]) : now ? '？' : '・'}</b></li>`;
+      }).join('');
+    };
+    const paint = (extra = {}) => { board.setPosition(st.board, { ...base, ...extra }); if (shown) board.flash(shown); };
+    const paintHand = () => renderHand(handHost, st.hands.b, {
+      label: 'あなたの持ち駒', order: S.HAND_ORDER, selected: dropKind,
+      onPick: (k) => {
+        if (busy || back || box || ctx.isSolved()) return;
+        dropKind = dropKind === k ? null : k; from = null;
+        paint(dropKind ? Object.fromEntries(S.legalDrops(st, dropKind, shape).map((t) => [t, 'move'])) : {}); paintHand();
+      },
+    });
+    /** 盤と、おたがいの持ち駒を、局面に合わせて出す（操作は受け付けない） */
+    const show = (pos, marks) => { board.setPosition(pos.board, marks); drawFoe(pos); renderHand(handHost, pos.hands.b, { label: 'あなたの持ち駒', order: S.HAND_ORDER }); };
+    const sound = (pos, m) => (pos.board[m.to] ? sfx.capture('shogi') : sfx.place('shogi'));
+    /** ms ミリ秒後に続ける。画面を離れた・とばした・別の動きが始まったときは、何もしない */
+    const later = (ms, fn) => { const my = ++token; setTimeout(() => { if (my === token && ctx.alive() && !ctx.isSolved()) fn(); }, ms); };
+    /** いまの局面で、自分の手を待つ */
+    const wait = () => { busy = false; from = null; dropKind = null; box?.remove(); box = null; drawFoe(st); paint(); paintHand(); drawStrip(); buttons(); };
+    /** 見せた盤のまま止めて、「もう一度」か盤のタップで、考える局面に戻す */
+    const hold = () => {
+      const since = Date.now();
+      back = (tapped) => { if (tapped && Date.now() - since < 500) return; back = null; ctx.clear(); wait(); };
+      ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: () => back?.() }]);
+    };
+
+    /** 1手目が指された盤から、相手が k 番目の受け方をするところを見せて、とどめを待つ */
+    const reply = (k, lead = '') => {
+      const r = moveOf(mid, ways[k][0], shape), d = checkWays(mid, shape), say = ukeSay(mid, r, d);
+      way = k; phase = 3; tries = 0; shown = null;
+      names = nameOf(k);
+      sound(mid, r);
+      st = S.applyMove(mid, r, shape); base = last(r);
+      ctx.say(`<b>相手は、${names[1]}</b>${lead}${say}<strong>とどめの1手</strong>は？`);
+      wait();
+      showBelow(ctx);
+    };
+    /** 1手目を見せる。そのあと、相手が受ける */
+    const playFirst = (k, wait1) => {
+      names = [nameOf(k)[0]]; phase = 2; busy = true;
+      show(mid, last(first)); sound(s.state, first); drawStrip();
+      later(wait1, () => reply(k));
+    };
+    /** いま考えている手のヒント。ほかの受け方には、also の3つ目に書いたものを使う */
+    const tipOf = () => (phase === 1 ? s.hint : way ? ways[way][2] : s.hint2);
+
+    const commit = (move) => {
+      const next = S.applyMove(st, move, shape);
+      box?.remove(); box = null; from = null; dropKind = null; shown = null; busy = true;
+      if (phase === 1 && moveKey(move) === s.line[0]) {
+        ctx.actions([]);
+        ctx.say(`<b>その手です</b>${s.lead || '相手の番です。どう受けるでしょう。'}`, 'ok');
+        return playFirst(0, 1300);
+      }
+      sound(st, move);
+      show(next, last(move));
+      if (phase === 3 && S.isMate(next, shape)) return won(move, next);
+      wrong(move, next);
+    };
+    const won = (move, next) => {
+      names[2] = teName(st, move, moveOf(mid, ways[way][0], shape));
+      drawStrip();
+      showTsumi(board, next, move.to, shape);
+      const more = way + 1 < ways.length;
+      if (!more) {
+        board.onPick = null;
+        ctx.solved(`<b>詰みです</b>${s.why || ''}`, [{ label: '手順をもう一度見る', variant: 'ghost', onClick: replay }]);
+        return showBelow(ctx);
+      }
+      sfx.correct();
+      ctx.say(`<b>詰みです</b>でも、相手には、<strong>ほかの受け方</strong>もあります。そちらも詰むか、確かめましょう。`, 'ok');
+      back = () => { back = null; ctx.actions([]); playFirst(way + 1, 900); ctx.say('<b>べつの受け方です</b>同じ1手目のあと、相手がちがう手を指します。'); };
+      ctx.actions([{ label: 'ほかの受け方も、詰ます', variant: 'tone', onClick: () => back?.() }]);
+      showBelow(ctx);
+    };
+    const wrong = (move, next) => {
+      const one = phase === 1, own = (one ? s.misses : s.misses2)?.[moveKey(move)], tip = tipOf(), hint = tip ? `<span class="note">ヒント：${tip}</span>` : '';
+      ctx.miss();
+      tries++;
+      if (!S.inCheck(next.board, next.turn, shape)) {
+        ctx.say(`<b>王手になっていません</b>${own || `${S.PIECE_JA[S.kindOf(next.board[move.to])]}の利きが、玉に届いていません。${one ? '3手詰めでは、1手目も王手です。' : ''}`}${hint && `<br>${hint}`}`, 'ng');
+        hold();
+        return showBelow(ctx);
+      }
+      ctx.actions([]);
+      ctx.say(one ? '<b>王手です。相手の番になりました</b>どう受けるか、盤を見ていてください。' : '<b>王手です。でも、まだ詰みではありません</b>相手がどう受けるか、盤を見ていてください。');
+      later(1000, () => {
+        const d = checkWays(next, shape), r = tsumeReply({ replies: one ? s.replies : s.replies2 }, move, next, shape, d), [head, body] = tsumeSay(next, r, d), pos = S.applyMove(next, r, shape);
+        sound(next, r);
+        show(pos, last(r));
+        board.flash([{ from: r.from || null, to: r.to, c: 'ng' }]);
+        ctx.say(`<b>${head}</b>${body}${one ? '<strong>ここからは、次の1手で詰みません。</strong>' : ''}${own ? `<br>${own}` : ''}${one ? '' : condRow(d)}${hint && `${one ? '<br>' : ''}${hint}`}`, 'ng');
+        hold();
+        showBelow(ctx);
+      });
+    };
+    /** 解いたあと：はじめの形から、3手を続けて見せる */
+    const replay = () => {
+      const steps = [[s.state, {}, []]], line = [first, moveOf(mid, ways[0][0], shape)];
+      let pos = s.state;
+      for (const m of line) { const n = teName(pos, m, m === line[1] ? first : null); pos = S.applyMove(pos, m, shape); steps.push([pos, last(m), [...steps.at(-1)[2], n]]); }
+      const end = moveOf(pos, ways[0][1], shape);
+      steps.push([S.applyMove(pos, end, shape), last(end), [...steps.at(-1)[2], teName(pos, end, line[1])]]);
+      const my = ++token;
+      steps.forEach(([p, marks, nm], i) => setTimeout(() => {
+        if (my !== token || !ctx.alive()) return;
+        show(p, marks); names = nm; phase = 0; drawStrip();
+        if (i) sfx.place('shogi');
+        if (i === 3) showTsumi(board, p, end.to, shape);
+      }, i * 1000));
+    };
+
+    /** 成るか、成らないかを聞く */
+    const askNari = (to, up, plain) => {
+      const mfrom = from;
+      box = el('div', 'actions');
+      box.setAttribute('role', 'group'); box.setAttribute('aria-label', '成りますか');
+      const add = (label, cls, fn) => { const b = el('button', `btn ${cls} btn--sm`, label); b.addEventListener('click', () => { if (box && !ctx.isSolved()) fn(); }); box.appendChild(b); return b; };
+      box.appendChild(el('span', 'note', '成りますか？'));
+      const yes = add('成る', 'btn--tone', () => commit(up));
+      add('成らない', 'btn--ghost', () => commit(plain));
+      add('やめる', 'btn--ghost', () => { box.remove(); box = null; from = null; paint(); });
+      ctx.mount.appendChild(box);
+      paint({ [mfrom]: 'sel', [to]: 'move' });
+      yes.focus();
+    };
+    board.onPick = (sq) => {
+      if (ctx.isSolved() || busy && !back) return;
+      if (back) return phase === 3 && names[2] ? undefined : back(true);
+      const b = st.board, mine = (x) => b[x] && S.colorOf(b[x]) === 'b';
+      if (box) { box.remove(); box = null; from = null; return paint(); }
+      if (dropKind) {
+        if (S.legalDrops(st, dropKind, shape).includes(sq)) return commit({ drop: dropKind, to: sq });
+        if (!mine(sq)) { const foul = foulDrop(st, dropKind, sq, shape); if (foul) { ctx.say(foul); showBelow(ctx); } return; }
+        dropKind = null; paintHand();
+      }
+      const moves = (x) => S.legalMovesFrom(st, x, shape), pick = (x) => { from = x; paint(K.moveMarks('shogi', b, x, [...new Set(moves(x).map((m) => m.to))], 'b', shape, { showMoves: settings.get('showMoves'), warnUnsafe: false, showThreat: settings.get('showThreat') })); };
+      if (from === null) return mine(sq) ? pick(sq) : undefined;
+      if (sq === from) { from = null; return paint(); }
+      const list = moves(from).filter((m) => m.to === sq);
+      if (!list.length) return mine(sq) ? pick(sq) : undefined;
+      const up = list.find((m) => m.promote), plain = list.find((m) => !m.promote);
+      return up && plain ? askNari(sq, up, plain) : commit(list[0]);
+    };
+
+    /** ヒント：いま玉が逃げられるマスに、点線の印を付ける */
+    const showRuns = () => {
+      const foeSt = { ...st, turn: 'w' }, king = S.findKing(st.board, 'w'), to = [...new Set(S.legalMovesFrom(foeSt, king, shape).map((m) => m.to))], tip = tipOf();
+      ctx.miss();
+      box?.remove(); box = null; from = null; dropKind = null;
+      paint(Object.fromEntries(to.map((q) => [q, 'target']))); paintHand();
+      ctx.say(`<b>ヒント</b>${tip || (phase === 3 ? '玉の逃げ道を、王手をしながら、全部ふさぎます。' : '')}<br><span class="note">${to.length ? '青い点線は、いま玉が逃げられるマスです。' : 'いま、玉が逃げられるマスはありません。'}</span>`);
+      showBelow(ctx);
+    };
+    const reveal = () => {
+      const m = moveOf(st, phase === 1 ? s.line[0] : ways[way][1], shape), keep = m.from && !m.promote && S.canPromote(st.board[m.from], m.from, m.to, shape) ? '（成らない）' : '';
+      ctx.miss();
+      box?.remove(); box = null; from = null; dropKind = null;
+      shown = [{ from: m.from || null, to: m.to, c: 'ok' }];
+      paint(); paintHand();
+      ctx.say(`<b>答えは「${K.moveText('shogi', st, m, shape)}${keep}」です</b>緑の矢印のとおりに、盤で指してみてください。`);
+      showBelow(ctx);
+    };
+    // 2回まちがえたら、答えも見られるようにする
+    const buttons = () => ctx.actions([{ label: 'ヒント', variant: 'ghost', onClick: () => !busy && !back && showRuns() },
+      ...(tries >= 2 ? [{ label: '答えを見る', variant: 'ghost', onClick: () => !busy && !back && reveal() }] : [])]);
+
+    if (s.given) phase = 0;   // 1手目を考えない問題では、はじめの「？」を出さない
+    wait();
+    if (s.given) { ctx.actions([]); busy = true; later(900, () => playFirst(0, 1200)); }
+  };
+  /** 自己診断・テスト用：3手詰めの問題が、盤のルールに合っているか。だめなところを文の配列で返す */
+  function tsume3Errors(s) {
+    const out = [], shape = s.shape || S.BIG, st = s.state, first = moveOf(st, s.line[0], shape);
+    if (!first) return [`1手目 ${s.line[0]} が指せない`];
+    if (S.findMateIn1(st, shape).length) out.push('1手で詰んでしまう');
+    const wins = S.allLegalMoves(st, shape).filter((m) => { const n = S.applyMove(st, m, shape); return S.inCheck(n.board, n.turn, shape) && S.allLegalMoves(n, shape).every((r) => S.findMateIn1(S.applyMove(n, r, shape), shape).length); });
+    if (wins.map(moveKey).join() !== s.line[0]) out.push(`3手で詰む1手目が ${wins.map(moveKey).join('・') || 'ない'}`);
+    const mid = S.applyMove(st, first, shape), all = S.allLegalMoves(mid, shape).map(moveKey), keys = waysOf(s).map(([r]) => r);
+    if (new Set(keys).size !== keys.length) out.push('同じ受け方が、2回書いてある');
+    for (const [r, m] of waysOf(s)) {
+      if (!all.includes(r)) { out.push(`相手の受け ${r} が指せない`); continue; }
+      const wonBy = S.findMateIn1(S.applyMove(mid, moveOf(mid, r, shape), shape), shape).map(moveKey);
+      if (!wonBy.includes(m)) out.push(`${r} のあと、${m} では詰まない`);
+    }
+    return out;
+  }
 
   const NAKI_FROM = { kami: '上家（左の人）', toi: '対面（正面の人）', shimo: '下家（右の人）' };
   /** その牌に対して選べる鳴きを全部（チーは上家からだけ）。最後は「鳴かない」 */
@@ -22821,5 +23066,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, krLink, krTable, krValue, krLeft, kiruErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, tsume3Errors, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, krLink, krTable, krValue, krLeft, kiruErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
 })();

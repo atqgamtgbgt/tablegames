@@ -1799,6 +1799,19 @@ const NS_APP = (async () => {
     }
     section('将棋の1手詰めの、詰む手が1つだけ', !tmFails.length, tms, tmFails);
 
+    // 2-3b. 将棋の3手詰め（1手ずつ進める問題）：3手で詰む1手目が1つだけか。書いてある相手の受けと、とどめが、盤のルールに合っているか
+    prog.textContent = '3手詰めの検算中…';
+    await breathe();
+    const sanFails = [];
+    let sans = 0;
+    for (const l of flat(GAMES.shogi)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'tsume3') continue;
+      sans++;
+      for (const e of NS_LESSON.tsume3Errors(st)) sanFails.push(`${l.id} #${i}：${e}`);
+      if (sans % 3 === 0) await breathe();
+    }
+    section('将棋の3手詰めの、1手目が1つだけ', !sanFails.length, sans, sanFails);
+
     // 将棋「囲いと攻めの組み立て」：さがす問題の答えがあるか。正解・相手の応手・つづきの正解・まちがいのあとに見せる手が、本当に指せるか
     const kmFails = [];
     let kms = 0;
