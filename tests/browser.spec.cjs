@@ -146,6 +146,63 @@ test('A risky tile against riichi is explained, and folding works in the drill a
   await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
 });
 
+test('Players who have called: the yaku is read, safe tiles are tapped, the real hand is shown, and every discard is reviewed in the practice game', async ({ page }) => {
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), said = page.locator('.stage .feedback'), choice = (t) => page.locator('.stage .choice', { hasText: t }), ok = page.getByRole('button', { name: 'わかった' }), truth = page.locator('.stage .fr__truth');
+  // 鳴いた組と捨て牌から、役を読む。解くと、その人の本当の手が出る
+  await open(page, 'mahjong/mahjong.fuuro-yaku');
+  await ok.click();
+  await expect(page.locator('.stage .fr__li')).toHaveCount(4);
+  await ok.click(); await ok.click();
+  await expect(page.locator('.stage .mr__row[data-r]')).toHaveCount(1);
+  await expect(truth).toHaveCount(0);
+  await choice('タンヤオ').click();
+  await expect(said).toContainText('發が入っています');
+  await choice('役牌').click();
+  await expect(said).toContainText('その通り');
+  await expect(truth).toContainText('3筒・6筒待ちのテンパイでした');
+  await expect(truth.locator('.tile')).toHaveCount(4);
+
+  // 現物と、いま通った牌：ちがう牌には、当たる形を見せる。解くと、当たりやすさの数字が出る
+  await open(page, 'mahjong/mahjong.fuuro-genbutsu');
+  await ok.click();
+  await tile('p8').click();
+  await expect(said).toContainText('8筒は、100％安全ではありません');
+  await expect(said).toContainText('下家の捨て牌に、8筒はありません');
+  await tile('m5').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.mr .is-proof')).toHaveCount(1);
+  await expect(page.locator('.mr__hand .mr__p')).toHaveCount(14);
+
+  // ホンイツ：危ない牌を、ぜんぶ選ぶ
+  await open(page, 'mahjong/mahjong.fuuro-iro');
+  await ok.click();
+  await tile('m5').click();
+  await expect(said).toContainText('5萬は、当たりにくい牌です');
+  await expect(said).toContainText('索子と字牌を集めているので');
+  await tile('s4').click();
+  await expect(said).toContainText('あと1種類');
+  await tile('s6').click();
+  await expect(said).toContainText('その通り');
+
+  // 押すか、降りるか：打ってみた結果の表が出る
+  await open(page, 'mahjong/mahjong.fuuro-kimeru');
+  await ok.click();
+  await choice('降りる').click();
+  await expect(said).toContainText('相手は安い手です');
+  await choice('押す').click();
+  await expect(page.locator('.stage .feedback .nk__sim')).toContainText('1局の');
+
+  // 鳴いた人がいるところから打つ：ヒントは安全な牌をすすめて、切るたびに講評が出る
+  await open(page, 'mahjong/mahjong.fuuro-game');
+  await ok.click();
+  await expect(page.locator('.stage')).toContainText('切る牌を選んでください。');
+  await expect(page.locator('.stage .mjhand .tile[data-s="safe"]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(page.locator('.stage .coach')).toContainText('100%当たりません');
+  await page.locator('.stage .mjhand .tile[data-s="ok"]').last().click();
+  await expect(page.locator('.stage .coach')).toContainText(/100%当たりません/);
+});
+
 test('Yaku problems show the hand in groups with its han, and the yaku guide follows the hand in a game', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const said = page.locator('.stage .feedback'), next = () => page.getByRole('button', { name: '次へ' }).click();

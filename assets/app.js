@@ -1870,6 +1870,8 @@ const NS_APP = (async () => {
           else if (ask === 'all') { if (!kinds.every((t) => ans.includes(t) === sc.sure(t))) mjFails.push(`${l.id} #${i}：100％安全な牌と答えが合わない`); }
           else if (ask === 'push') { if (!(st.odds[st.answer][2] > st.odds[st.answer === 'push' ? 'fold' : 'push'][2])) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`); }
         }
+        // 鳴いた人への守り方：牌の枚数・読みと答え・当たりやすさの数字（または、打ってみた結果）が合っているか
+        if (st.type === 'fuuro') { mj++; for (const e of NS_LESSON.fuuroErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
         if (st.type === 'yk') {
           // 役の問題：牌の枚数と、正解が1つに決まるか（役・翻・あと何枚かは、手の牌から計算する）
           mj++;
