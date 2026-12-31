@@ -562,6 +562,7 @@ const NS_DCHESS = (() => {
       },
       {
         title: '三　指してみる',
+        goal: { to: '最後まで1局指せます', done: '最後まで1局、指せるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'chess.pawngame', game: 'chess', title: 'ポーンゲーム',
@@ -1091,7 +1092,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '七　もっと強くなる',
+        title: '九　もっと強くなる',
         lessons: [
           {
             id: 'chess.calc', game: 'chess', title: '三手の読み',
@@ -1328,7 +1329,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '八　詰みの型',
+        title: '十　詰みの型',
         lessons: [
           {
             id: 'chess.pat-back', game: 'chess', title: 'バックランクメイト',
@@ -1514,7 +1515,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '九　タクティクスの型',
+        title: '十一　タクティクスの型',
         lessons: [
           {
             id: 'chess.tac-fork', game: 'chess', title: '両取り（フォーク）',
@@ -1591,7 +1592,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '十　もっと深いタクティクス',
+        title: '十二　もっと深いタクティクス',
         lessons: [
           {
             id: 'chess.tac-double', game: 'chess', title: '両王手',
@@ -1694,7 +1695,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '十一　序盤と終盤の基本',
+        title: '十三　序盤と終盤の基本',
         lessons: [
           {
             id: 'chess.openings', game: 'chess', title: 'よく使われる序盤',
@@ -1800,7 +1801,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '十二　罠と詰みの型（上級）',
+        title: '十四　罠と詰みの型（上級）',
         lessons: [
           {
             id: 'chess.traps', game: 'chess', title: '序盤の罠',
@@ -1872,7 +1873,7 @@ const NS_DCHESS = (() => {
         ],
       },
       {
-        title: '十三　中盤とルーク終盤',
+        title: '十五　中盤とルーク終盤',
         lessons: [
           {
             id: 'chess.middlegame', game: 'chess', title: '中盤の考え方',
@@ -2456,6 +2457,7 @@ const NS_DSHOGI = (() => {
       },
       {
         title: '四　指してみる',
+        goal: { to: '本将棋を1局指せます', done: '本将棋を1局、指せるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'shogi.mini', game: 'shogi', title: 'ミニ将棋（3×4）',
@@ -2796,7 +2798,7 @@ const NS_DSHOGI = (() => {
               {
                 type: 'teach', title: '棒銀の形',
                 body: `<p>やることは<strong>飛車の前に銀を持っていく</strong>、それだけです。</p>
-                  <p>具体的には、2筋（飛車のいる筋）に向かって銀を 3九 → 2八 → 2七 → 2六 と上げていきます。
+                  <p>具体的には、2筋（飛車のいる筋）に向かって銀を 3九 → 3八 → 2七 → 2六 と上げていきます。
                   そして飛車と銀の2枚で、相手の2筋を叩く。</p>
                   <p>なぜ強いかというと、<strong>1点に2枚が集中する</strong>からです。
                   守る側が1枚しか置いていなければ、そこは必ず破れます。</p>
@@ -2907,7 +2909,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '九　もっと強くなる',
+        title: '十　もっと強くなる',
         lessons: [
           {
             id: 'shogi.calc', game: 'shogi', title: '三手の読み',
@@ -3166,7 +3168,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十　詰みの型',
+        title: '十一　詰みの型',
         lessons: [
           {
             id: 'shogi.pat-atama', game: 'shogi', title: '頭金',
@@ -3355,7 +3357,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十一　5手詰め',
+        title: '十二　5手詰め',
         lessons: [
           {
             id: 'shogi.tsume5', game: 'shogi', title: '5手詰め',
@@ -3380,7 +3382,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十二　7手詰めと必至',
+        title: '十三　7手詰めと必至',
         lessons: [
           {
             id: 'shogi.tsume7', game: 'shogi', title: '7手詰め',
@@ -3439,7 +3441,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十三　手筋・詰めろ・囲いの崩し',
+        title: '十四　手筋・詰めろ・囲いの崩し',
         lessons: [
           {
             id: 'shogi.tesuji-fu', game: 'shogi', title: '歩の手筋ドリル',
@@ -3572,7 +3574,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十四　戦法入門',
+        title: '十五　戦法入門',
         lessons: [
           {
             id: 'shogi.senpo', game: 'shogi', title: '棒銀と四間飛車',
@@ -3604,7 +3606,7 @@ const NS_DSHOGI = (() => {
         ],
       },
       {
-        title: '十五　受けと終盤の速度',
+        title: '十六　受けと終盤の速度',
         lessons: [
           {
             id: 'shogi.uke2', game: 'shogi', title: '受けの手筋：合駒',
@@ -4931,7 +4933,7 @@ const NS_DSHOGI_MAMORI = (() => {
 
   // 「六　駒得の手筋」の次に入れる
   const at = shogi.chapters.findIndex((c) => c.title.startsWith('六　')) + 1;
-  shogi.chapters.splice(at, 0, { title: '七　玉の守り方', lessons: LESSONS });
+  shogi.chapters.splice(at, 0, { title: '八　玉の守り方', lessons: LESSONS });
   return { lessons: LESSONS, pos, mv, show };
 })();
 
@@ -5502,8 +5504,8 @@ const NS_DSHOGI_TSUMI = (() => {
   ];
 
   // 「七　玉の守り方」の次に入れる
-  const at = shogi.chapters.findIndex((c) => c.title.startsWith('七　')) + 1;
-  shogi.chapters.splice(at, 0, { title: '八　1手詰め', lessons: LESSONS });
+  const at = shogi.chapters.findIndex((c) => c.title.startsWith('八　')) + 1;
+  shogi.chapters.splice(at, 0, { title: '九　1手詰め', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -5956,7 +5958,8 @@ const NS_DMAHJONG = (() => {
                   <p>4面子1雀頭には、タネは<u>4つと雀頭1つ</u>あれば足ります。
                   5つも6つもあると、逆に牌が足りなくなる。このときは<strong>いちばん弱いタネを外します</strong>。</p>
                   <p>弱い順は、<u>辺張（12や89）→ 嵌張（1_3）→ 双ポン → 両面</u>。
-                  12を持っていて3を待つより、34を持って2と5を待つ方が倍広いからです。</p>`,
+                  12を持っていて3を待つより、34を持って2と5を待つ方が倍広いからです。</p>
+                  <p>1つずつゆっくり練習したいときは、あとの章「何を切る？の基本」へどうぞ。</p>`,
               },
               { type: 'discard', sets: 4, prompt: '14枚です。1枚切ってください。' },
               { type: 'discard', sets: 4 },
@@ -6173,6 +6176,7 @@ const NS_DMAHJONG = (() => {
       },
       {
         title: '七　4人で打つ',
+        goal: { to: '4人の卓で1局打てます', done: '4人の卓で1局、打てるようになりました' },   // 一覧で、この章の後ろに出す目安
         lessons: [
           {
             id: 'mahjong.table', game: 'mahjong', title: '卓につく',
@@ -6443,7 +6447,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十一　もっと強くなる',
+        title: '十二　もっと強くなる',
         lessons: [
           {
             id: 'mahjong.blocks', game: 'mahjong', title: '5ブロックで考える',
@@ -6639,7 +6643,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十二　形の型',
+        title: '十三　形の型',
         lessons: [
           {
             id: 'mahjong.pat-tamen', game: 'mahjong', title: '多面待ちの型',
@@ -6756,7 +6760,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十三　点数状況の押し引き',
+        title: '十四　点数状況の押し引き',
         lessons: [
           {
             id: 'mahjong.situation-push', game: 'mahjong', title: '点数状況で変わる押し引き',
@@ -6833,7 +6837,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十四　役・読み・点数を広げる',
+        title: '十五　役・読み・点数を広げる',
         lessons: [
           {
             id: 'mahjong.yaku-more', game: 'mahjong', title: 'よく出る役を増やす',
@@ -7032,7 +7036,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十五　リーチ・鳴き・読みの判断',
+        title: '十六　リーチ・鳴き・読みの判断',
         lessons: [
           {
             id: 'mahjong.judge', game: 'mahjong', title: 'リーチと鳴きの判断',
@@ -7090,7 +7094,7 @@ const NS_DMAHJONG = (() => {
         ],
       },
       {
-        title: '十六　牌効率の上級',
+        title: '十七　牌効率の上級',
         lessons: [
           {
             id: 'mahjong.efficiency2', game: 'mahjong', title: '1シャンテンの何切る',
@@ -7645,6 +7649,7 @@ const NS_DGO = (() => {
     '.........'];
   const CH4 = {
     title: '四　地と終局',
+    goal: { to: '9路盤で1局打てます', done: '9路盤で1局、打てるようになりました' },   // 一覧で、この章の後ろに出す目安
     lessons: [
       {
         id: 'go.territory', game: 'go', title: '地',
@@ -7730,7 +7735,8 @@ const NS_DGO = (() => {
             type: 'teach', title: '9路盤の対局',
             body: `<p>9路盤で、地を数える本当の囲碁を打ちます。あなたは黒（先手）、相手の白にはコミ6目半があります。</p>
               <p>序盤は、隅の近くか中央から打ちます。相手の石にアタリがないか、自分の石がアタリになっていないかを毎手見ます。打つところがなくなったらパスしてください。2人がパスすると、地を数えます。</p>
-              <p>終局のとき、相手の陣地の中に残っていて、もう逃げられない石は<strong>死に石</strong>として取り上げて数えます。どの石が死んでいるかはアプリが見込んで×を付けます（違うと思えば、石をタップして直せます）。石が生きる・死ぬの見分け方（眼）は、このあとの「眼と死活」で習います。</p>`,
+              <p>終局のとき、相手の陣地の中に残っていて、もう逃げられない石は<strong>死に石</strong>として取り上げて数えます。どの石が死んでいるかはアプリが見込んで×を付けます（違うと思えば、石をタップして直せます）。石が生きる・死ぬの見分け方（眼）は、このあとの「眼と死活」で習います。</p>
+              <p>いつ終わればよいか迷ったら、盤の下の「<strong>もう終わり？</strong>」を押してください。終わり方と数え方は、次の章「終わり方と、地の数え方」で、1つずつ練習できます。</p>`,
           },
           { type: 'play', variant: 'nine' },
         ],
@@ -7738,7 +7744,7 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 五　眼と死活 ───────────────────────────────────────
+  // ── 六　眼と死活 ───────────────────────────────────────
   const LD_STRAIGHT3_LIVE = { type: 'gmove', goal: 'live', target: [1, 2],
     board: corner('abcXO,,,,', 'XXXXO,,,,', 'OOOOO,,,,'),
     prompt: '黒の番です。黒が生きるには、どこに打てばよいでしょう。', unique: true,
@@ -7786,7 +7792,7 @@ const NS_DGO = (() => {
     hint: '自分の呼吸点を自分で埋めてはいけません。白の呼吸点はどこでしょう。' };
 
   const CH5 = {
-    title: '五　眼と死活',
+    title: '六　眼と死活',
     lessons: [
       {
         id: 'go.eye', game: 'go', title: '眼',
@@ -7901,9 +7907,9 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 七　強くなるために ─────────────────────────────────
+  // ── 九　強くなるために ─────────────────────────────────
   const CH6 = {
-    title: '七　強くなるために',
+    title: '九　強くなるために',
     lessons: [
       {
         id: 'go.tsumego1', game: 'go', title: '詰碁（1手）',
@@ -8107,7 +8113,7 @@ const NS_DGO = (() => {
     ],
   };
 
-  // ── 九　道場 ──────────────────────────────────────────
+  // ── 十一　道場 ──────────────────────────────────────────
   const LD_ALL = [LD_STRAIGHT3_LIVE, LD_STRAIGHT3_KILL, LD_BENT3_LIVE, LD_T4_KILL, LD_T4_LIVE, LD_BULKY5_KILL, LD_FALSE_KILL, LD_SEMEAI, LD_RABBIT6_KILL];
   const tsumegoBank = [];
   LD_ALL.forEach((p, i) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => {
@@ -8121,7 +8127,7 @@ const NS_DGO = (() => {
   const YE = yoseOf('go.yose-edge'), YS = yoseOf('go.sente'), YG = yoseOf('go.gyakuyose');
   const YOSE_DOJO = [YE[0], YS[1], YG[0], YE[2], YS[4], YG[2], YE[4], YS[5], YG[3], YE[6], YS[6], YG[5]].filter(Boolean);
   const CH7 = {
-    title: '九　道場',
+    title: '十一　道場',
     lessons: [
       {
         id: 'go.dojo-tsumego', game: 'go', title: '詰碁道場',
@@ -8224,7 +8230,7 @@ const NS_DDOJO = (() => {
   const withShape = (steps) => steps.map((s) => ({ ...s, shape: BIG }));
 
   chess.chapters.push({
-    title: '十四　強くなるための道場',
+    title: '十六　強くなるための道場',
     lessons: [
       {
         id: 'chess.dojo-m2', game: 'chess', title: '2手詰め道場',
@@ -8256,7 +8262,7 @@ const NS_DDOJO = (() => {
   });
 
   shogi.chapters.push({
-    title: '十六　詰将棋道場',
+    title: '十七　詰将棋道場',
     lessons: [
       {
         id: 'shogi.dojo-3', game: 'shogi', title: '3手詰め道場',
@@ -8287,7 +8293,7 @@ const NS_DDOJO = (() => {
   });
 
   mahjong.chapters.push({
-    title: '十七　牌効率の道場',
+    title: '十八　牌効率の道場',
     lessons: [
       {
         id: 'mahjong.dojo-1sh', game: 'mahjong', title: '1シャンテン何切る道場',
@@ -8343,7 +8349,7 @@ const NS_DDOJO2 = (() => {
   const { mahjong } = NS_DMAHJONG;
   const BIG = NS_SHOGI.BIG;
   chess.chapters.push({
-    title: '十五　強くなるコース',
+    title: '十七　強くなるコース',
     lessons: [{
       id: 'chess.dojo-m2b', game: 'chess', title: '2手詰め道場・二',
       desc: '王手・駒取り・静かな手を見分ける',
@@ -8354,7 +8360,7 @@ const NS_DDOJO2 = (() => {
     }],
   });
   shogi.chapters.push({
-    title: '十七　強くなるコース',
+    title: '十八　強くなるコース',
     lessons: [{
       id: 'shogi.dojo-3b', game: 'shogi', title: '3手詰め道場・二',
       desc: '初手の候補を、速く正しく絞る',
@@ -8365,7 +8371,7 @@ const NS_DDOJO2 = (() => {
     }],
   });
   mahjong.chapters.push({
-    title: '十八　強くなるコース',
+    title: '十九　強くなるコース',
     lessons: [{
       id: 'mahjong.dojo-1sh2', game: 'mahjong', title: '1シャンテン道場・二',
       desc: '差がはっきりした手で、数え方を固める',
@@ -8461,7 +8467,7 @@ const NS_DDOJO4 = (() => {
     const pc = p.st.board[m.from];
     return `${to}${S.PIECE_JA[(pc.startsWith('+') ? '+' : '') + pc.replace('+', '').toUpperCase()]}${m.promote ? '成' : ''}`;
   };
-  const AG = [{"st": {"board": {"13": "n", "31": "k", "43": "B", "51": "p", "99": "K"}, "hands": {"b": {"R": 1, "S": 1}, "w": {"R": 1, "B": 1, "G": 4, "S": 3, "N": 3, "L": 4, "P": 17}}, "turn": "b"}, "mv": {"drop": "R", "to": "32"}, "blockable": false}, {"st": {"board": {"11": "s", "22": "k", "41": "B", "43": "g", "99": "K"}, "hands": {"b": {"G": 1}, "w": {"R": 2, "B": 1, "G": 2, "S": 3, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "G", "to": "23"}, "blockable": false}, {"st": {"board": {"11": "k", "13": "G", "51": "+B", "99": "K"}, "hands": {"b": {"N": 1}, "w": {"R": 2, "B": 1, "G": 3, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "51", "to": "33", "promote": false}, "blockable": true}, {"st": {"board": {"62": "L", "71": "+B", "92": "k", "99": "K"}, "hands": {"b": {"B": 1, "L": 1}, "w": {"R": 2, "G": 4, "S": 4, "N": 4, "L": 2, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "74"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}, {"st": {"board": {"31": "k", "33": "G", "44": "R", "51": "p", "99": "K"}, "hands": {"b": {"L": 1}, "w": {"R": 1, "B": 2, "G": 3, "S": 4, "N": 4, "L": 3, "P": 17}}, "turn": "b"}, "mv": {"from": "44", "to": "42", "promote": true}, "blockable": false}, {"st": {"board": {"31": "k", "52": "+R", "99": "K"}, "hands": {"b": {"B": 2}, "w": {"R": 1, "G": 4, "S": 4, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "13"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}];
+  const AG = [{"st": {"board": {"13": "n", "31": "k", "43": "B", "51": "p", "99": "K"}, "hands": {"b": {"R": 1, "S": 1}, "w": {"R": 1, "B": 1, "G": 4, "S": 3, "N": 3, "L": 4, "P": 17}}, "turn": "b"}, "mv": {"drop": "R", "to": "32"}, "blockable": false}, {"st": {"board": {"11": "s", "22": "k", "41": "B", "43": "g", "99": "K"}, "hands": {"b": {"G": 1}, "w": {"R": 2, "B": 1, "G": 2, "S": 3, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "G", "to": "23"}, "blockable": false}, {"st": {"board": {"11": "k", "13": "G", "51": "+B", "99": "K"}, "hands": {"b": {"N": 1}, "w": {"R": 2, "B": 1, "G": 3, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "51", "to": "33", "promote": false}, "blockable": true}, {"st": {"board": {"62": "L", "71": "+B", "92": "k", "99": "K"}, "hands": {"b": {"B": 1, "L": 1}, "w": {"R": 2, "G": 4, "S": 4, "N": 4, "L": 2, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "74"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}, {"st": {"board": {"31": "k", "33": "G", "44": "R", "51": "p", "99": "K"}, "hands": {"b": {"L": 1}, "w": {"R": 1, "B": 2, "G": 3, "S": 4, "N": 4, "L": 3, "P": 17}}, "turn": "b"}, "mv": {"from": "44", "to": "42", "promote": true}, "blockable": false}, {"st": {"board": {"31": "k", "52": "+R", "99": "K"}, "hands": {"b": {"B": 2}, "w": {"R": 1, "G": 4, "S": 4, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "13"}, "blockable": true}, {"st": {"board": {"11": "k", "32": "S", "99": "K"}, "hands": {"b": {"G": 1, "L": 1}, "w": {"R": 2, "B": 2, "G": 3, "S": 3, "N": 4, "L": 3, "P": 18}}, "turn": "b"}, "mv": {"drop": "L", "to": "13"}, "blockable": true, "more": "1二に合駒をされても、その駒は動けないので（動くと、玉が香に取られます）、2一金打。玉が2二へ逃げたら、2三金打です。1四や1五など、はなれた所から打つと、1三に合駒をされて、玉が1二へ逃げます。"}];
   strong(shogi).lessons.push({
     id: 'shogi.dojo-aigoma', game: 'shogi', title: '合駒のある3手詰め', desc: '本来の詰将棋のルールで解く',
     steps: [
@@ -8469,7 +8475,7 @@ const NS_DDOJO4 = (() => {
       ...AG.map((p, i) => ({ type: 'mateIn', moves: 3, coords: true, state: p.st, shape: BIG,
         prompt: `3手詰め・合駒あり（${i + 1}/${AG.length}）。持ち駒は${handJa(p.st.hands.b)}。相手は残りの駒を全部持っています。`,
         hint: p.blockable ? '初手のあと、相手は合駒で防ごうとします。合駒をされても詰む初手を選びます。' : '遠くからの王手は合駒されます。近くから王手をかけて、合駒をさせない手を考えます。',
-        why: `初手は${mvName(p)}。相手のどの応手（合駒を含む）にも、次の手で詰みます。` })),
+        why: `初手は${mvName(p)}。相手のどの応手（合駒を含む）にも、次の手で詰みます。${p.more || ''}` })),
     ],
   });
   const OSHI = [{"type": "quiz", "tiles": ["m3", "m4", "m5", "m5", "p5", "p6", "p7", "s3", "s4", "s5", "s7", "s8", "z2", "z2"], "prompt": "押し引き（1）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "5萬を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m3", "m4", "m5", "m5", "p5", "p6", "p7", "s3", "s4", "s5", "s7", "s8", "z2", "z2"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は5萬切り（2種8枚）。2番手の8索切りはテンパイが崩れます。"}, {"type": "quiz", "tiles": ["m1", "m2", "m3", "p2", "p3", "p4", "p6", "p7", "p8", "s3", "s4", "s4", "s9", "s9"], "prompt": "押し引き（2）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "4索を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m1", "m2", "m3", "p2", "p3", "p4", "p6", "p7", "p8", "s3", "s4", "s4", "s9", "s9"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は4索切り（2種8枚）。2番手の3索切りは4枚。"}, {"type": "quiz", "tiles": ["m3", "m4", "m5", "p4", "p5", "p7", "p7", "p7", "p8", "s1", "s1", "s6", "s7", "s8"], "prompt": "押し引き（3）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "8筒を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m3", "m4", "m5", "p4", "p5", "p7", "p7", "p7", "p8", "s1", "s1", "s6", "s7", "s8"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は8筒切り（2種8枚）。2番手の5筒切りはテンパイが崩れます。"}, {"type": "quiz", "tiles": ["m2", "m3", "m6", "m8", "p2", "p6", "p9", "p9", "s2", "s5", "s7", "z2", "z3", "z5"], "prompt": "押し引き（4）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは4シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["m4", "m5", "p3", "s1", "s1", "s2", "s4", "s8", "s9"], "candidates": ["m2", "m3", "m6", "m8", "s2"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}, {"type": "quiz", "tiles": ["m3", "m5", "m7", "p1", "p3", "p7", "p8", "p9", "s1", "s2", "s4", "s8", "z4", "z6"], "prompt": "押し引き（5）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは3シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["m1", "m3", "m8", "m8", "p2", "p5", "s6", "s6", "s7"], "candidates": ["m3", "m5", "m7", "p3", "p7"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}, {"type": "quiz", "tiles": ["m2", "m3", "m3", "m7", "p7", "p8", "p9", "s2", "s6", "s7", "s8", "s9", "z1", "z4"], "prompt": "押し引き（6）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは3シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["p2", "p3", "p4", "p5", "p5", "p6", "p7", "s3", "s5"], "candidates": ["m2", "m3", "m7", "p7", "p8"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}];
@@ -8822,7 +8828,7 @@ const NS_DCHESS_MID = (() => {
   chess.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十六　中級へ：序盤のレパートリー',
+      title: '十八　中級へ：序盤のレパートリー',
       lessons: [
         {
           id: 'chess.rep-italian', game: 'chess', title: '白：イタリアンで組む', desc: '毎回同じ形に組み、そのあとの計画まで',
@@ -8992,7 +8998,7 @@ const NS_DCHESS_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十七　中級へ：中盤の技',
+      title: '十九　中級へ：中盤の技',
       lessons: [
         {
           id: 'chess.mid-outpost', game: 'chess', title: 'ナイトの拠点', desc: '追い払えないマスに、ナイトを置く',
@@ -9126,7 +9132,7 @@ const NS_DCHESS_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十八　中級へ：ルーク終盤を指しこなす',
+      title: '二十　中級へ：ルーク終盤を指しこなす',
       lessons: [
         {
           id: 'chess.rook-behind', game: 'chess', title: 'ルークはパスポーンの後ろ', desc: 'ルーク終盤でいちばん大事な決まり',
@@ -9261,7 +9267,7 @@ const NS_DSHOGI_MID = (() => {
   shogi.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十八　中級へ：戦法を増やす',
+      title: '十九　中級へ：戦法を増やす',
       lessons: [
         {
           id: 'shogi.yagura', game: 'shogi', title: '居飛車：矢倉で組む', desc: '上からの攻めに強い、居飛車の基本',
@@ -9312,7 +9318,7 @@ const NS_DSHOGI_MID = (() => {
               prompt: '<strong>角換わり</strong>の出だしを指してください。',
               line: ['7776', '8384', '2726', '4132', '6978', '8485', '8877', '3334', '7988', '2277+', '8877', '3122', '3948', '2233', '3736', '7162'],
               notes: {
-                0: '角道を開けます。', 2: '飛車先の歩を伸ばします。', 4: '金を7八へ。角の頭（7七）を守る大事な金です。',
+                0: '角道を開けます。', 2: '飛車先の歩を伸ばします。', 4: '金を7八へ。角の頭（8七）を守る大事な金です。',
                 6: '角を7七へ上がって、8筋を守ります。', 8: '銀を8八へ。', 10: '銀で取り返します。これで、お互いに角を持ち駒にしました。',
                 12: '右の銀を4八へ。', 14: '3六歩で、銀を前に出す準備です。',
               },
@@ -9379,7 +9385,7 @@ const NS_DSHOGI_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十九　中級へ：囲いと形勢判断',
+      title: '二十　中級へ：囲いと形勢判断',
       lessons: [
         {
           id: 'shogi.kakoi4', game: 'shogi', title: '4つの囲いを比べる', desc: '美濃・矢倉・舟囲い・穴熊の得意と不得意',
@@ -9495,7 +9501,7 @@ const NS_DGO_MID = (() => {
   go.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十　中級へ：19路盤と布石',
+      title: '十二　中級へ：19路盤と布石',
       lessons: [
         {
           id: 'go.board19', game: 'go', title: '19路盤を見てみる', desc: '本当の碁盤でも、考え方は同じ',
@@ -9594,7 +9600,7 @@ const NS_DGO_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '十一　中級へ：石の形と定石',
+      title: '十三　中級へ：石の形と定石',
       lessons: [
         {
           id: 'go.katachi', game: 'go', title: '良い形・悪い形', desc: '空き三角・ポン抜き・二目の頭・一間トビ',
@@ -9673,6 +9679,393 @@ const NS_DGO_MID = (() => {
     },
   );
   return {};
+})();
+
+// ── js/data/go-owari.js ──────────────────────────────────────
+// 囲碁：終わり方と、地の数え方（境界を閉じる・終わりの見分け方・ダメ・死んだ石・アゲハマ・コミ・パス・手入れ）
+//   「地と終局」の次に読む章。やさしく：地とは → すき間を閉じる → もう終わり？ → 数える → いつパスする？ → 9路盤で最後まで。
+//   終わりの局面（D）の手順と目数は、自作の読み切りと、アプリのエンジンの2つで確かめてある（tests/lessons.mjs でも検算する）
+const NS_DGO_OWARI = (() => {
+  const { go } = NS_DGO;
+
+  /**
+   * 終わりの局面（黒の番）。盤は上の段から「/」で区切る（X 黒・O 白・. 空いた点）。手は2文字：'ca' は左から3・上から1、'--' はパス。
+   * good＝正解の手とその続き、foe＝黒がむだな手を打ったときの白からの手順、bad＝その手のときだけの手順、dead＝はじめから死んでいる石。
+   * くわしくは STEPS.gend
+   */
+  const D = {
+    ky1: { board: '......./.XXX.../OOOXXXX/..OOOOO/.OOOOOO/.OXXXXX/.OX....', good: { ab: '' }, foe: 'abba', bad: { ba: 'ab' } },
+    ky2: { board: '..XXXX./XXXOOXX/OOOOOOO/......./OOOOOOO/XX.XXXX/.......', good: { cf: '' }, foe: 'cfcgbgdgag', bad: { ag: 'cfcgbgdg', bg: 'cfcg', cg: 'cfbg', dg: 'cfcgbg--ag', gg: 'cf--bg--ag--dg--eg--fg' } },
+    ky3: { board: '....O..../....OX.../....OX.../....OX.../....OX.../...OOX.../OOOOXX.../XXXXX..../.........', good: { fa: '' }, foe: 'fagbgahbhaib', bad: { ga: 'faha', gb: 'faga', gc: 'faga', ha: 'faga', hb: 'faga', hc: 'fagbgaha', ib: 'fagbgaha' } },
+    ky4: { board: '.....OX../OOO..OX../XXOOOOX../.XXXOXX../...XOXX../..XXOOXX./..XOOOO../..XO..OX./..XO..OX.', good: { hg: '' }, foe: 'hgigifieihifii', bad: { ie: 'hgigihifii', if: 'hgigih--ii', ig: 'hgih', ih: 'hgig', ii: 'hgigihif' } },
+    ky5: { board: '......./XXXXXXX/OOOOOOO/......./OOOOOOO/XXaXXXb/.......', labels: ['a', 'b'], only: true, good: { cf: 'gffg' }, foe: 'cfbgcg--dg--eg--fg--gf--ag', bad: { gf: 'cfcgbgdgag' } },
+    ma1: { board: '......./XXXXXXX/OOOOOOO/......./.OOOOOO/.OXXXXX/.OX....', ask: 'over', good: { '--': '' } },
+    ma2: { board: '.XO..../.XOOOOO/..OOXXX/.XOOXX./.XOOOX./.XXOOX./..XOOX.', ask: 'over', good: { bc: '' }, foe: 'bcacabadaa', bad: { aa: 'bcacabad', ab: 'bcac', ac: 'bcab', ad: 'bcacab--aa' } },
+    ma3: { board: '......./XXXXXXX/O.OOOOO/......./OOOOOOO/XXXXXXX/.......', ask: 'over', good: { bc: 'adbdcd' }, foe: 'bc' },
+    ma4: { board: '.OX....../.OXX...../.OOXXX.../..OOOXXX./....OOOXX/.......OO/...OOOOOO/...OXXXXX/...OX....', ask: 'over', good: { '--': '' } },
+    ma5: { board: '........./........./........./OOOOOO.../XXXXXOO../....XXOO./.....XXO./......X../......XO.', ask: 'over', good: { hh: 'ihiiighi' }, foe: 'hh' },
+    ma6: { board: '.OX.XO./.OX.XO./.OX.XO./.OX.XO./OOXXXO./XX.XOO./...XO..', ask: 'over', good: { '--': '' } },
+    da4: { board: '......./XX.X.../OOOXXXX/..O.O.O/.OOOOOO/.OXXXXX/.OX....', good: { cb: '' }, foe: 'cbcabadaaa', bad: { aa: 'cbcabada', ba: 'cbca', ca: 'cbba', da: 'cbcaba--aa' } },
+    da5: { board: '......./..OOO.O/OOOXXXX/XX.X.../XXXXXX./OOOOOX./....OX.', good: { fb: 'fagaeagb' }, foe: 'fb' },
+    pa1: { board: '....XO./XXXXXO./OOOOOO./.OOOOOO/OOXXXXX/XXX..../.......', passed: true, good: { '--': '' } },
+    pa2: { board: '.OX.XO./..X.XO./.OOXXO./..OXXO./.OOXXOO/.OXXXXX/.OX....', passed: true, good: { bb: 'abaaacba' }, foe: 'bb' },
+    pa3: { board: '......./XXXXXX./OOOOOXX/.....OO/OOOOOOO/XXXXXXX/...O...', dead: 'dg', last: 'dg', good: { '--': '' } },
+    pa4: { board: '......./OXXX.../OOOXXXX/..OOOOO/.OOOOOO/.OXXXXX/.OX....', last: 'ab', good: { ba: '' }, foe: 'bacaaa', bad: { ca: 'aa' } },
+    pa5: { board: '......./XXXX.../OOOXXXX/..OOOO./.OOO.OO/.OXXXXX/.OX....', passed: true, good: { '--': '', gd: '', ee: '' } },
+    so2: { board: '....XO./XXX.XO./OOXOXO./.OX.XO./.OX.XO./.OX.XO./.OX.XO.', dead: 'dc', good: { '--': '' } },
+    so3: { board: '......./......./OOOOOOO/XXXOOOX/..XXXX./......./.......', good: { ge: '' }, foe: 'gegfgdff', bad: { ef: 'gegfgd', ff: 'gegfgd', fg: 'gegfgd', gf: 'ge' } },
+    so4: { board: '.OXXO../.OXXO../.OOXOO./.OX.XO./OOX.XO./XXX.XO./....XO.', good: { dd: '' }, foe: 'dddedc', bad: { de: 'dddcdbdd' } },
+    so5: { board: 'O....../OOO..../XXOO.../.XOOOOO/.XXXXXX/......./.......', good: { '--': '' } },
+    ms2: { board: '........./........./........./OOOOOOO../XXXXXXOO./.....XXO./......XOO/......X.X/.........', good: { hh: '' }, foe: 'hhhiiigiih', bad: { gi: 'hhhiii', hi: 'hh--iigiih', ii: 'hhgihi' } },
+    ms3: { board: '........./........./........./OOOOOO.../XXXXXOOO./....XXXXX/........./........./.........', ask: 'over', good: { ie: 'hdidhcichbibha' }, foe: 'ie' },
+    ms9: { board: '........./........./........./OOOOOOO../XXXXXXOO./.....XXO./......XOO/......XXX/.......OO', dead: 'hiii', last: 'ii', good: { '--': '' } },
+    ms10: { board: 'O....../OOO..../XXOO.../.XOOOOO/..XXXXX/......./.......', good: { be: '', ae: '', bf: '' }, foe: 'bebfaeafad', bad: { af: 'bebfadaebd', ag: 'bebfaeafadbdbccf' } },
+  };
+  /** 終わっている盤（数える問題・選ぶ問題で使う） */
+  const B = {
+    ji0: '......./XXXXXXX/OOOOOOO/......./.OOOOOO/.OXXXXX/.OX....',
+    ji1: '....OX./OOO.OX./XXO.OX./.XO.OX./.XO.OX./.XO.OX./.XO.OX.',
+    ji2: '....OX./OOOOOX./XXXXX../......./XXXXXXX/OOOOOOO/.......',
+    ji3: '.XO..../.XOOOOO/.XOOXXX/.XOOXX./.X.OOX./.XXOOX./..XOOX.',
+    ji4: '.XO.OX./.XO.OX./.XO.OX./.XO.OX./XXO.OX./OOO.OX./....OX.',
+    ji5: '........./.....XXXX/XXX..XOOO/OOOXXXO../..OOXXO../..OOXXOO./.OOXXXXO./.OXX..XO./.OX...XO.',
+    da0: '.OX.XO./.OX.XO./.OOXXO./..OXXO./.OOXaOO/.OXXXXX/.OX....',
+    da1: '......./XXXX.../OOOXXXX/..O.O.O/.OOOOO./.OXXXXX/.OX....',
+    da2: '........./........./XXXX...../OOOXXXXXX/..OO.O.OO/...OOOO../...O.X.OO/...OX.XXX/...OX....',
+    da3: '.OXcXO./.OX.XO./.OOXXO./a.OXXO./.OOXbOO/.OXXXXX/.OX....',
+    sh0: '....XO./XXX.XO./OOXOXO./.OX.XO./.OX.XO./.OX.XO./.OX.XO.',
+    sh1: '......./XXX..XX/OOX.XOO/.OX.XO./.OX.XO./.OXOXO./.OXOXO.',
+    sh2: '....OX./OOO.OX./XXO.OXO/.XO.OX./.XOXOX./.XOXOX./.XO.OX.',
+    sh3: '........X/OOOOOOOO./XXXXXXXOO/......XXX/........./..OO.XXXX/XXXXXXOOO/OOOOOOO../...X.....',
+    sh4: '.O.OX..../OOOOX..../XXXXX..../........./XXXXX.XXX/OOOOXXXOO/...OOOOO./..X....../.........',
+    sh5: '..OX...../.OOX...../.OXX...../.OXOO..../.OXXXX.../..OOOX.../....OXX../....OOX../.....OX..',
+    ag1: '.OX.XO./.OXXXO./.OXXO../.OXXOO./.OXXXOO/.OX.XXX/.OX....',
+    ag2: '....XO./XXX.XO./OOX.XO./.OX.XO./.OX.XO./.OX.XO./.OX.XO.',
+    ag3: '....XO./....XO./....XO./XXXXXO./OOOXXO./..OOOOX/.....XX',
+    ag4: 'OOXO...../OXXOOOO../.XOOXXOO./.XOOXXXOO/.XXXX.XXX/..XXXXXX./XXOOOOOXX/OOO...OOO/.........',
+    ka0: '....XO.../....XO.../....XO.../XXXXXO.../OOOXXOO../..OXXXO../..OOXXOOO/...OOXXXX/....OX...',
+    ka1: '....XO./XXXXXO./OOOOOO./.OOOOOO/OOXXXXX/XXX..../.......',
+    ka2: '..OX..XO./..OX..XO./..OX..XO./..OX..XO./..OXX.XOO/..OOX.XXX/...OXX.../...OOX.../....OX...',
+    ka3: '..OX...../..OXXXXXX/..OOOOOOO/........./OOOOOO.../XXXXXOOO./....XXXOO/.......XX/.........',
+    ka4: '.OX....../.OXX...../.OOXXXXXX/..OOXXOOO/...OOOO../..OOOOOOO/..OXXXXXX/.OXX...../.OX......',
+    ka5: '........./........./.....XXXX/...XXXOOO/XXXXOOO../OOOOO..../OOOOOOO../XXXXXXO../...O.XO..',
+    ko3: '........./OOOOO.OOO/XXXXO.OXX/...XOOOX./...XOOXX./..XXXXX../XXXOOX.../OOOOOX.../....OX...',
+    ko4: '...XO..../...XOOOO./...XXXXOO/......XXX/..XXX..../.XXOOXXX./XXOO.OOXX/OOO...OOO/.........',
+    ko5: '.OXO...../.OXO.XXXX/.OX.XXOOO/XOXXOOO../.OXXO.OOO/.OXXOOOXX/.OXXXXXX./.OX.O..../.OX......',
+    ms1: '...OX..../OOOOXXXX./XXOOOOOOX/.XXO...OX/..XOO.OXX/..XXOOXX./..XXOOX../..XOOOX../..XO.OX..',
+    ms4: '..OX...../.OOX...../.OXX...../.OX....../.O.XXX.../..OO.X.../....O.X../....OOX../.....OX..',
+    ms5: 'X......../........./.OOOOOOOO/OOXXXOOXX/XXX.XXXX./OOO....../XXXXXXXX./OOOOOOOX./......OX.',
+    ms6: '..XO...../..XO...../..XOOOOO./..XXXXXXO/......XXO/....XXXOO/..XXXOO../..XOOO..X/..XO...XX',
+    ms7: '.OX...XO./.OXX..XO./..OX..XO./..OXXXXO./..OOXXOO./.OOOOO.../OOXXOOOOO/XXXXXXXXX/.........',
+    ms8: '........./XXXXX..../OOOOXXX../...OOOX../.....OXXX/.....OOOO/OOOOOOO../XXXXXXO../.....XO..',
+  };
+  const rows = (b) => b.split('/'), t = (title, body, g) => ({ type: 'teach', title, body, ...(g ? { go: g } : {}) });
+  /** 終わりの局面の問題。rest＝問題文・ヒント・説明など */
+  const q = (id, rest) => ({ type: 'gend', ...D[id], board: rows(D[id].board), ...rest });
+  const pick = (id, rest) => ({ type: 'gpick', board: rows(B[id]), ...rest });
+  const count = (id, rest) => ({ type: 'gcount', board: rows(B[id]), ...rest });
+
+  const LESSONS = [
+    // ── 1. 地とは ──────────────────────────────────────────
+    {
+      id: 'go.owari-ji', game: 'go', title: '地って、どこ？', desc: '自分の石だけで囲んだ、空いた点',
+      steps: [
+        t('地＝自分の石だけで囲んだ所', `<p>囲碁は、最後に<strong>地</strong>（じ）が広いほうの勝ちです。</p>
+            <p>地とは、<strong>自分の石だけで囲んだ、空いた点</strong>のこと。1つの点を<strong>1目</strong>（もく）と数えます。図の黒い印が黒の地、白い印が白の地です。</p>
+            <p>盤の<strong>はしは、壁のかわり</strong>になります。はしに石を置かなくても、囲んだことになります。</p>`,
+          { board: rows(B.ji0), terr: true }),
+        pick('ji1', { answer: 'terr', color: 'X', regions: true,
+          prompt: '<strong>黒の地</strong>を、ぜんぶ選んでください。空いた所をタップすると、つながっている点が、まとめて選ばれます。',
+          hint: '黒い石だけで囲まれている所を探しましょう。', whys: { '1,1': 'そこは、白い石だけで囲まれています。白の地です。' },
+          why: '右の7目と、左下の4目です。どちらも、黒い石と盤のはしだけで囲まれています。' }),
+        pick('ji2', { answer: 'terr', color: 'O', regions: true,
+          prompt: '<strong>白の地</strong>を、ぜんぶ選んでください。',
+          hint: '地は、はなれた所に2つ以上あることもあります。', whys: { '7,1': 'そこは、黒い石だけで囲まれています。黒の地です。' },
+          why: '左上の4目と、いちばん下の7目です。まん中の列は、右の列とつながっていて、ぜんぶ黒の地です。' }),
+        pick('ji3', { answer: 'terr', color: 'X', regions: true,
+          prompt: '<strong>黒の地</strong>を、ぜんぶ選んでください。どちらの地でもない点も、1つまざっています。',
+          hint: 'その空いた点が、白い石にもさわっていないか、たしかめましょう。',
+          whys: { '3,5': 'その点は、黒い石にも、白い石にもさわっています。だから、どちらの地でもありません。', '5,1': 'そこは、白い石だけで囲まれています。白の地です。' },
+          why: '左の8目と、右の4目です。1つでも白い石にさわっている点は、黒の地になりません。' }),
+        count('ji4', { what: 'terr', color: 'X', prompt: '<strong>黒の地</strong>は、ぜんぶで何目でしょう。',
+          hint: '黒の地は、左と右の2か所にあります。べつべつに数えて、足しましょう。', why: '2か所を足すのを、忘れないようにしましょう。' }),
+        count('ji5', { what: 'terr', color: 'O', prompt: '<strong>白の地</strong>は、ぜんぶで何目でしょう。',
+          hint: '白の地は、左と右の2か所にあります。', why: '盤が広くなっても、数え方は同じです。' }),
+      ],
+    },
+    // ── 2. 境界を閉じる ────────────────────────────────────
+    {
+      id: 'go.owari-kyoukai', game: 'go', title: '境界のすき間を閉じる', desc: '相手に入られる前に、壁をつなぐ',
+      steps: [
+        t('すき間があると、入られる', `<p>黒の地と白の地の、さかい目を<strong>境界</strong>（きょうかい）といいます。</p>
+            <p>境界の壁に<strong>すき間</strong>があると、そこから相手が入ってきて、地がへります。図では、Aがすき間です。白に先に打たれると、下の黒の地は、大きくへってしまいます。</p>
+            <p>すき間を見つけたら、<strong>先に打って閉じる</strong>。これが、終わりのほうで、いちばん大事な手です。</p>`,
+          { board: rows('......./XXXXXXX/OOOOOOO/......./OOOOOOO/XXXXaXX/.......'), labels: ['a'] }),
+        q('ky2', { prompt: '黒の番です。下の黒の地に、<strong>すき間が1つ</strong>あります。どこに打って閉じますか。',
+          hint: '下から2段目の、黒い石の列を、左から順に見てみましょう。', why: '黒い石の壁が、はしからはしまでつながりました。もう、白は入ってこられません。',
+          tell: { '*': 'すき間があいたままなので、白に入られて、石まで取られてしまいました。' } }),
+        q('ky1', { prompt: '黒の番です。上の黒の地に、まだ閉じていない所があります。どこに打ちますか。',
+          hint: '盤の<strong>左はし</strong>を見てください。黒い石の壁は、はしまで届いていますか。', why: '壁は、<strong>盤のはしまで</strong>つなげます。はしが1つあいているだけでも、2目へるところでした。',
+          tell: { '*': '左はしがあいたままなので、そこから白に入られました。' } }),
+        q('ky4', { prompt: '黒の番です。右の黒の地に、すき間が1つあります。どこに打って閉じますか。',
+          hint: '黒い石を、上から下まで指でたどってみましょう。とぎれている所があります。', why: '右の黒の地を、守れました。すき間の外には白い石がいるので、あけておくと、すぐに入られます。',
+          tell: { '*': 'すき間があいたままなので、白に入られてしまいました。' } }),
+        q('ky3', { prompt: '黒の番です。右の黒の地を、しっかり閉じてください。どこに打ちますか。',
+          hint: '黒い石の壁は、盤の<strong>いちばん上の線</strong>まで届いていますか。', why: '1線（いちばんはしの線）を閉じました。1線を通って、白に入られるところでした。',
+          tell: { '*': 'いちばん上の線があいたままなので、そこを通って、白に入られました。' } }),
+        q('ky5', { prompt: '黒の番です。すき間が、AとBの<strong>2つ</strong>あります。どちらを先に閉じますか。',
+          hint: 'そこから白に入られると、どれだけへるかを、くらべてみましょう。', tell: { gf: 'Aから入られるほうが、大きくへります。' },
+          why: 'Aのほうが、地のまん中に近く、入られると大きくへります。すき間がいくつもあるときは、<strong>大きいほうから</strong>閉じます。' }),
+      ],
+    },
+    // ── 3. もう終わり？ ────────────────────────────────────
+    {
+      id: 'go.owari-mada', game: 'go', title: 'もう終わり？ まだある？', desc: '終わりかどうかを、自分で見分ける',
+      steps: [
+        t('さかい目をたどる', `<p>「この碁は、いつ終わるの？」と迷ったら、黒と白のさかい目を、<strong>はしからはしまで</strong>、指でたどってみましょう。見るのは、2つだけです。</p>
+            <p>①<strong>自分の壁</strong>に、すき間はないか。あれば、打って閉じます。<br>②<strong>相手の壁</strong>に、すき間はないか。あれば、そこから入って、相手の地をへらせます。</p>
+            <p>どちらも、もうない。そうなったら、<strong>終わり</strong>です。図の碁は、もう終わっています。</p>`,
+          { board: rows(B.ji4), terr: true }),
+        q('ma1', { hint: '黒の壁と、白の壁を、左はしから右はしまで見てみましょう。', why: 'どの壁も、はしからはしまで、つながっています。もう、打って得をする所はありません。' }),
+        q('ma2', { hint: '左の、たてにならんだ黒い石を、上から順に見てみましょう。', why: '黒の壁に、すき間がありました。閉じておかないと、左の黒の地は、ほとんどなくなっていました。',
+          tell: { '--': '左の黒の壁に、すき間が1つあいていました。', '*': '左の黒の壁に、すき間があいたままです。そこから、白に入られました。' } }),
+        q('ma3', { hint: '自分の壁だけでなく、<strong>白の壁</strong>も見てみましょう。', why: '今度は、白の壁にすき間がありました。そこから入って、白の地をへらせます。',
+          tell: { '--': '白の壁に、すき間が1つありました。そこを、白に閉じられてしまいました。', '*': '白の壁のすき間を、白に閉じられてしまいました。' } }),
+        q('ma4', { hint: '黒の壁も、白の壁も、はしからはしまで、たどってみましょう。', why: '盤が広くなっても、見る所は同じです。すき間は、どこにもありませんでした。' }),
+        q('ma5', { hint: '右下を、よく見てみましょう。白の壁は、いちばん下まで、つながっていますか。', why: '右下の白の壁に、すき間がありました。白に閉じられる前に、入っておきます。',
+          tell: { '--': '右下で、白の壁にすき間がありました。そこを、白に閉じられてしまいました。', '*': '右下の、白の壁のすき間を、白に閉じられてしまいました。' } }),
+        q('ma6', { hint: '下のほうまで、壁をたどってみましょう。', why: '黒の壁も、白の壁も、ちゃんと、はしまで届いています。あとは、数えるだけです。' }),
+      ],
+    },
+    // ── 4. ダメ ────────────────────────────────────────────
+    {
+      id: 'go.owari-dame', game: 'go', title: 'ダメ：だれの地でもない点', desc: '打っても、0目の所',
+      steps: [
+        t('両方の石にさわっている点', `<p>黒い石にも、白い石にもさわっている空いた点を、<strong>ダメ</strong>（駄目）といいます。図のAがダメです。</p>
+            <p>だれが打っても地はふえないので、<strong>0目</strong>。だから、ダメに打つのは、いちばん最後です。</p>
+            <p>打つ所がダメだけになったら、碁は、ほとんど終わりです。ふつうは、残ったダメを交互にうめてから数えます。</p>`,
+          { board: rows(B.da0), labels: ['a'] }),
+        pick('da3', { answer: ['b'], labels: ['a', 'b', 'c'], only: true, prompt: 'A・B・Cのうち、<strong>ダメ</strong>は、どれでしょう。',
+          whys: { '1,4': 'Aのまわりは、白い石だけです。白の地の中の点です。', '4,1': 'Cのまわりは、黒い石だけです。黒の地の中の点です。' },
+          why: 'Bは、右だけが白い石で、あとは黒い石です。<strong>両方の石にさわっている</strong>ので、だれの地にもなりません。' }),
+        pick('da1', { answer: 'dame', prompt: '<strong>ダメ</strong>を、ぜんぶタップしてください。',
+          hint: '空いた点のとなりに、黒い石と白い石の両方がある所です。', whys: { '1,1': 'そこは、黒い石だけで囲まれた、黒の地です。', '1,4': 'そこは、白い石だけで囲まれた、白の地です。', '4,7': 'そこは、黒い石だけで囲まれた、黒の地です。' },
+          why: '白に囲まれているように見えても、1か所だけ、黒い石にさわっています。だから、白の地にはなりません。' }),
+        q('da4', { prompt: '黒の番です。<strong>いちばん得な所</strong>は、どこでしょう。',
+          hint: 'ダメに打っても、0目です。壁のすき間を探しましょう。', why: 'ダメより先に、すき間を閉じます。ダメは、最後に残しておいてかまいません。',
+          tell: { '*': '左上の黒の壁に、すき間があいたままです。そこから、白に入られました。', dd: 'そこはダメなので、0目です。そのあいだに、左上のすき間から、白に入られました。', fd: 'そこはダメなので、0目です。そのあいだに、左上のすき間から、白に入られました。' } }),
+        pick('da2', { answer: 'dame', prompt: '<strong>ダメ</strong>を、ぜんぶタップしてください。',
+          hint: '黒と白のさかい目を、はしからはしまで、たどってみましょう。', whys: { '1,1': 'そこは、黒い石だけで囲まれた、黒の地です。', '1,5': 'そこは、白い石だけで囲まれた、白の地です。', '6,8': 'そこは、黒い石だけで囲まれた、黒の地です。' },
+          why: 'ダメは、黒と白のさかい目にあります。どちらの地にも、数えません。' }),
+        q('da5', { prompt: '黒の番です。<strong>いちばん得な所</strong>は、どこでしょう。',
+          hint: '黒の壁に、すき間はありません。では、白の壁は、どうでしょう。', why: '白の壁のすき間から、入れました。ダメに打っているひまは、ありませんね。',
+          tell: { cd: 'そこはダメなので、0目です。そのあいだに、白の壁のすき間を、閉じられてしまいました。', '*': '白の壁のすき間を、白に閉じられてしまいました。' } }),
+      ],
+    },
+    // ── 5. 死んだ石 ────────────────────────────────────────
+    {
+      id: 'go.owari-shindaishi', game: 'go', title: '死んだ石は、取り上げる', desc: '打たなくても、最後に取れる石',
+      steps: [
+        t('相手の地に、取り残された石', `<p>相手の地の中に取り残されて、もう助からない石を<strong>死んだ石</strong>（死に石）といいます。図の、うすい黒石がそうです。</p>
+            <p>見分け方は、3つ。①相手の石に囲まれている。②生きている仲間と、つながれない。③その中に、眼（め）を2つ作れない。</p>
+            <p>死んだ石は、<strong>わざわざ打って取らなくてかまいません</strong>。碁が終わったら、そのまま取り上げます。</p>`,
+          { board: rows('....XO./...XXO./...XOO./...XO../..XXO.X/..XOO../..XO...'), dead: [[7, 5]], terr: true }),
+        pick('sh1', { answer: [[4, 6]], groups: true, prompt: '碁が終わりました。<strong>死んだ石</strong>は、どれでしょう。',
+          hint: '相手の地の中に、ぽつんと取り残された石を探しましょう。',
+          why: '白2つは、黒の地の中に取り残されています。もう、仲間とつながれず、眼も作れません。' }),
+        pick('sh2', { answer: [[7, 3], [4, 5]], groups: true, prompt: '<strong>死んだ石</strong>を、ぜんぶ選んでください。黒にも、白にもあります。',
+          hint: '黒の地の中の白い石と、白の地の中の黒い石を探しましょう。',
+          why: '右の白1つと、まん中の黒2つです。おたがいに、相手の地の中に取り残されています。' }),
+        pick('sh4', { answer: [[3, 8]], groups: true, prompt: '相手に囲まれている石が、いくつかあります。その中で、<strong>死んだ石</strong>は、どれでしょう。',
+          hint: '囲まれていても、眼が2つある石は、死んでいません。',
+          whys: { '2,1': '左上の白には、<strong>眼が2つ</strong>あります（いちばん上の、2つの空いた点）。だから、囲まれていても生きています。' },
+          why: '下の黒1つは、白の地の中で、眼を作れません。左上の白は、眼が2つあるので生きています。' }),
+        pick('sh5', { answer: [[4, 4]], groups: true, prompt: '<strong>死んだ石</strong>は、どれでしょう。',
+          hint: 'つながっている石は、ひとかたまりとして見ます。にげ道はありますか。',
+          why: '白2つは、黒の地の中です。右へにげても、黒の地の中なので、生きられません。' }),
+        pick('sh3', { answer: [[9, 1], [3, 6], [4, 9]], groups: true, prompt: '<strong>死んだ石</strong>を、ぜんぶ選んでください。黒にも、白にもあります。',
+          hint: '盤のはしに、取り残された石もあります。', why: '白2つと、黒が2か所に1つずつ。数えるときは、ぜんぶ取り上げます。' }),
+      ],
+    },
+    // ── 6. アゲハマ ────────────────────────────────────────
+    {
+      id: 'go.owari-agehama', game: 'go', title: '取った石は、相手の地にうめる', desc: 'アゲハマ1個で、相手の地が1目へる',
+      steps: [
+        t('アゲハマの使い方', `<p>取った石を<strong>アゲハマ</strong>といいます。死んだ石を取り上げたら、それもアゲハマに足します。</p>
+            <p>数える前に、アゲハマを<strong>その石と同じ色の地</strong>にうめます。黒が取った白石は、白の地へ。白が取った黒石は、黒の地へ。1個うめるたびに、相手の地が<strong>1目へります</strong>。</p>
+            <p>つぎの問題では、答えたあとに、うめるようすが盤に出ます。</p>`),
+        count('ag1', { what: 'fill', color: 'O', caps: { X: 3, O: 0 }, prompt: '黒は、白石を<strong>3個</strong>取りました。白の地にうめると、白の地は何目になるでしょう。',
+          hint: 'まず、白の地を数えます。そこから、うめる石の数を引きます。', why: '取った石の数だけ、相手の地がへりました。' }),
+        count('ag2', { what: 'fill', color: 'X', caps: { X: 0, O: 2 }, prompt: '白は、黒石を<strong>2個</strong>取りました。黒の地にうめると、黒の地は何目になるでしょう。',
+          hint: '黒の地は、1つのかたまりです。数えたら、うめる石の数を引きます。', why: '取られた石は、自分の地にうめられてしまいます。' }),
+        count('ag3', { what: 'fill', color: 'X', dead: [[7, 6], [6, 7], [7, 7]], prompt: '×の黒石3個は、<strong>死んだ石</strong>です。取り上げて、黒の地にうめると、黒の地は何目になるでしょう。',
+          hint: '死んだ石も、アゲハマになります。左上の黒の地を数えて、3を引きます。', why: '死んだ石は、打たなくても、そのまま取り上げられます。' }),
+        {
+          type: 'quiz', prompt: '×の白石は、黒の地の中で死んでいます。この<strong>死んだ石1個</strong>で、黒は何目ぶん得をするでしょう。',
+          go: { board: rows(B.sh0), dead: [[4, 3]] },
+          choices: ['2目ぶん',
+            { t: '1目ぶん', why: '石を取り上げたあとの点も、黒の地になります。それも数えてみましょう。' },
+            { t: '3目ぶん', why: '「石があった点」と「取った石」。この2つを数えてみましょう。' },
+            { t: '0目ぶん', why: '死んだ石は、取り上げて、白の地にうめられます。黒の得になります。' }],
+          answer: 0,
+          why: '石があった点が黒の地になって、1目。取った石を白の地にうめて、白の地が1目へります。あわせて<strong>2目ぶん</strong>の差です。',
+        },
+        count('ag4', { what: 'fill', color: 'O', caps: { X: 2, O: 0 }, dead: [[1, 1], [2, 1], [1, 2]], prompt: '黒は、打っているあいだに白石を<strong>2個</strong>取りました。×の白石3個も、死んでいます。ぜんぶうめると、白の地は何目になるでしょう。',
+          hint: 'うめる石は、2個と3個で5個です。白の地は、2か所にあります。', why: '取った石と、死んだ石。両方とも、忘れずにうめます。' }),
+      ],
+    },
+    // ── 7. 数え方のコツ ────────────────────────────────────
+    {
+      id: 'go.owari-kazoeru', game: 'go', title: '地の数え方のコツ', desc: 'かたまりごと、四角にして数える',
+      steps: [
+        t('四角にして、かけ算', `<p>1つずつ数えると、まちがえやすいもの。コツは、2つです。</p>
+            <p>①<strong>かたまりごとに</strong>数えて、あとで足す。<br>②四角い所は、<strong>かけ算</strong>。図の下の黒の地は、たて3×よこ9＝27目。右の2目を足して、29目です。</p>
+            <p>本物の盤では、地の形を変えないように石を動かして、10目や20目の四角にそろえます。これを<strong>整地</strong>（せいち）といいます。</p>`,
+          { board: rows('........./........./........./.....OOOO/OOOOOOXXX/XXXXXXX../........./........./.........'), terr: true }),
+        count('ka1', { what: 'terr', color: 'X', prompt: '<strong>黒の地</strong>は、何目でしょう。かたまりごとに数えて、足してみましょう。',
+          hint: '上に小さなかたまり、下に大きなかたまりがあります。', why: '下のかたまりは、いちばん下の段が7目、その上が4目です。' }),
+        count('ka3', { what: 'terr', color: 'X', prompt: '<strong>黒の地</strong>は、何目でしょう。',
+          hint: '右上に小さなかたまり、下に大きなかたまりがあります。下は、段ごとに数えて足すと、楽です。', why: '段ごとに分けると、数えまちがいがへります。' }),
+        count('ka2', { what: 'terr', color: 'O', prompt: '<strong>白の地</strong>は、何目でしょう。',
+          hint: '左は、たて9×よこ2の四角と、その右下の少し。右のはしにも、小さなかたまりがあります。', why: '左の四角は、たて9×よこ2＝18目。残りを足していきます。' }),
+        count('ka4', { what: 'lead', prompt: '黒の地と、白の地。<strong>どちらが、何目多い</strong>でしょう。',
+          hint: '黒と白を、べつべつに数えてから、くらべます。', why: '両方数えられたら、もう勝ち負けが分かります。' }),
+        count('ka5', { what: 'terr', color: 'X', dead: [[4, 9]], prompt: '×の白石は、死んでいます。取り上げたあとの<strong>黒の地</strong>は、何目でしょう。',
+          hint: '×の石があった点も、黒の地になります。', why: '死んだ石を取り上げた点も、忘れずに数えます。' }),
+      ],
+    },
+    // ── 8. コミ ────────────────────────────────────────────
+    {
+      id: 'go.owari-komi', game: 'go', title: 'コミと、勝ち負け', desc: '白にたす、6目半のおまけ',
+      steps: [
+        t('白は、6目半のおまけつき', `<p>囲碁は、先に打つ黒が有利です。そこで、白に<strong>コミ</strong>というおまけを足します。いまの日本のルールでは、<strong>6目半</strong>です。</p>
+            <p>「半目」という点は、盤の上にはありません。<strong>引き分けにならないように</strong>つけた、半分の目です。</p>
+            <p>くらべ方は、こうです。<br>黒＝黒の地<br>白＝白の地＋コミ6目半<br>（どちらも、アゲハマをうめたあとの数）</p>`),
+        {
+          type: 'quiz', prompt: 'コミは6目半です。黒が勝つには、白の地より、<strong>何目以上</strong>多ければよいでしょう。',
+          choices: ['7目',
+            { t: '6目', why: '6目多いだけだと、コミの6目半を引いて、半目足りません。' },
+            { t: '5目', why: '5目多いだけでは、コミの6目半に届きません。' },
+            { t: '1目', why: '1目多いだけだと、コミを足した白のほうが、多くなります。' }],
+          answer: 0, why: '7目多ければ、6目半を引いても、半目残ります。',
+        },
+        {
+          type: 'quiz', prompt: '取った石は、もううめました。黒の地が<strong>48目</strong>、白の地が<strong>40目</strong>です。コミ6目半で、結果はどうなるでしょう。',
+          choices: ['黒の1目半勝ち',
+            { t: '黒の8目勝ち', why: 'コミを忘れています。白の地に、6目半を足しましょう。' },
+            { t: '白の1目半勝ち', why: '白は、40目＋6目半＝46目半。黒の48目と、くらべてみましょう。' },
+            { t: '白の6目半勝ち', why: 'コミは、白の地に足す数です。足したあとで、黒の地とくらべます。' }],
+          answer: 0, why: '白は、40目＋6目半＝46目半。黒の48目のほうが、1目半多いので、黒の<strong>1目半勝ち</strong>です。',
+        },
+        count('ko3', { what: 'result', prompt: '碁が終わりました。おたがいに、取った石はありません。コミ6目半で、結果はどうなるでしょう。',
+          hint: '黒の地と、白の地を数えます。白には、6目半を足します。', why: '黒の地のほうが6目多いのに、コミで逆転しました。' }),
+        count('ko4', { what: 'result', caps: { X: 4, O: 1 }, prompt: '碁が終わりました。取った石は、黒が<strong>4個</strong>、白が<strong>1個</strong>です。コミ6目半で、結果はどうなるでしょう。',
+          hint: '自分の地に、自分が取った石の数を足しても、差は同じになります。', why: '相手の地にうめるかわりに、<strong>自分の点に足しても</strong>、差は同じです。アプリの対局では、こちらで計算しています。' }),
+        count('ko5', { what: 'result', dead: [[4, 1], [4, 2], [5, 8], [1, 4]], caps: { X: 0, O: 3 }, prompt: '×の石は、死んだ石です。ほかに、白は黒石を<strong>3個</strong>取っています。コミ6目半で、結果はどうなるでしょう。',
+          hint: '黒の地と白の地を数えて、死んだ石と、取った石を足します。白には、コミも足します。', why: '死んだ石を取り上げて、取った石とコミを足す。これで、どんな碁でも数えられます。' }),
+      ],
+    },
+    // ── 9. パス ────────────────────────────────────────────
+    {
+      id: 'go.owari-pass', game: 'go', title: 'パスは、いつする？', desc: '2人続けてパスで、おしまい',
+      steps: [
+        t('打つ所がなくなったら、パス', `<p>もう得をする所がないと思ったら、<strong>パス</strong>をします。<strong>2人が続けてパス</strong>したら、碁は終わりです。</p>
+            <p>相手がパスしても、あわてて合わせなくて大丈夫。まだ打つ所があれば、打ってかまいません。</p>
+            <p>相手が、自分の地の中に打ってきたときは、「<strong>ほうっておくと、困る？</strong>」と考えます。困らなければ、相手にしないで、パスで大丈夫です。</p>`),
+        q('pa1', { pass: true, hint: '黒の壁と、白の壁を、はしからはしまで、たどってみましょう。', why: '2人が続けてパスしたので、この碁は終わりです。黒の地のほうが、多くなりました。' }),
+        q('pa2', { pass: true, hint: '白がパスしても、まだ打つ所が残っていることがあります。白の壁を見てみましょう。', why: '白の壁に、すき間がありました。相手がパスしても、得をする所があれば、打ちます。',
+          tell: { '--': '白の壁に、すき間が残っていました。黒がパスしたので、白に閉じられてしまいました。', '*': '白の壁のすき間を、白に閉じられてしまいました。' } }),
+        q('pa3', { pass: true, prompt: '白が、黒の地の中に打ってきました（まるい印の石）。黒は、どうしますか。打つ所がなければ、パスします。',
+          hint: 'その白い石は、眼を2つ作れそうですか。仲間と、つながれそうですか。', why: 'その白い石は、もう助かりません。相手にしなくても、碁が終わったら取り上げられます。白が1個くれたのと同じで、黒の1目の得です。',
+          tell: { cg: '取りに行かなくても、その白い石は、もう死んでいます。自分の地がへったぶん、1目の損です。', eg: '取りに行かなくても、その白い石は、もう死んでいます。自分の地がへったぶん、1目の損です。' } }),
+        q('pa4', { pass: true, prompt: '白が、左のはしに入ってきました（まるい印の石）。黒は、どうしますか。打つ所がなければ、パスします。',
+          hint: 'ほうっておくと、白は、つぎにどこへ打つでしょう。', why: '白を止めました。相手にしないと困るときは、ちゃんと受けます。',
+          tell: { '--': 'ほうっておいたので、白にもう1歩、入られてしまいました。', aa: 'そこでは、白を止められません。取られてしまいます。', '*': '白を止めなかったので、もう1歩、入られてしまいました。' } }),
+        q('pa5', { pass: true, hint: '残っている空いた点は、だれの地ですか。黒にも白にもさわっている点は、ダメです。', why: '残っているのは、ダメだけ。ダメは0目なので、打っても、パスしても同じです。' }),
+      ],
+    },
+    // ── 10. 自分の地に打つと損 ─────────────────────────────
+    {
+      id: 'go.owari-son', game: 'go', title: '自分の地に打つと、1目へる', desc: 'むだな手と、守る手を見分ける',
+      steps: [
+        t('むだな手は、1目の損', `<p>自分の地の中に打つと、空いた点が1つへるので、<strong>1目の損</strong>です。相手の地の中に、助からない石を打つのも、取られて1目の損です。</p>
+            <p>でも、<strong>打たないと、もっと困る</strong>ときがあります。切られたら石を取られる所や、アタリの石です。</p>
+            <p>自分の地をへらしても守る手を、<strong>手入れ</strong>（ていれ）といいます。むだな手か、手入れか。ここで見分けましょう。</p>`),
+        {
+          type: 'quiz', prompt: '黒が、自分の地の中のAに打ちました。黒の地は、どうなるでしょう。',
+          go: { board: rows('......./XXXXXXX/OOOOOOO/......./.OOOOOO/.OXXXXX/.OX.a..'), labels: ['a'] },
+          choices: ['1目へる',
+            { t: '1目ふえる', why: '地は、<strong>空いている点</strong>の数です。石を置くと、空いた点は、ふえますか。' },
+            { t: '変わらない', why: 'Aは、いままで黒の地の1目でした。石を置くと、空いた点ではなくなります。' }],
+          answer: 0, why: '地は、空いている点の数です。石を置くと、その点が地でなくなるので、<strong>1目へります</strong>。',
+        },
+        q('so2', { pass: true, prompt: '黒の番です。黒の地の中に、白い石が1つあります。黒は、どうしますか。打つ所がなければ、パスします。',
+          hint: 'その白い石は、打って取らないと、いけませんか。', why: 'その白い石は、もう死んでいます。取りに行くと、自分の地が1目へるだけ。碁が終わったら、そのまま取り上げます。',
+          tell: { dd: '取りに行かなくても、その白い石は死んでいます。自分の地がへったぶん、1目の損です。' } }),
+        q('so3', { pass: true, prompt: '黒の番です。どうしますか。打つ所がなければ、パスします。',
+          hint: '右はしの黒い石の、<strong>呼吸点</strong>（となりの空いた点）を数えてみましょう。', why: '右はしの黒い石は、アタリ（あと1手で取られる形）でした。自分の地は1目へりますが、これは大事な<strong>手入れ</strong>です。',
+          tell: { '--': '右はしの黒い石が、アタリでした。取られて、中にも入られてしまいました。', '*': '右はしの黒い石が、アタリのままでした。取られて、中にも入られてしまいました。' } }),
+        q('so4', { pass: true, prompt: '黒の番です。どうしますか。打つ所がなければ、パスします。',
+          hint: '上の黒い石は、下の黒い石と、つながっていますか。切られたら、どうなるでしょう。', why: '上の黒と、下の黒を、つなぎました。白に先に打たれると、上の黒は、取られていました。必要な<strong>手入れ</strong>です。',
+          tell: { '--': '上の黒と、下の黒を切られて、上の黒を取られてしまいました。', '*': '上の黒と、下の黒を切られて、上の黒を取られてしまいました。' } }),
+        q('so5', { pass: true, prompt: '黒の番です。どうしますか。打つ所がなければ、パスします。',
+          hint: '切られて困る所は、残っていますか。黒い石は、ぜんぶつながっていますか。', why: '黒い石は、ぜんぶつながっています。もう、手入れはいりません。打つと、1目の損になります。' }),
+      ],
+    },
+    // ── 11. 総復習 ─────────────────────────────────────────
+    {
+      id: 'go.owari-matome', game: 'go', title: '終わり方の総復習10問', desc: '見分けて、閉じて、数える',
+      steps: [
+        t('終わりの手順', `<p>碁の終わり方を、まとめます。</p>
+            <p>①さかい目の<strong>すき間</strong>を、大きい所から閉じる（相手の壁のすき間には、入る）。<br>②もう得をする所がなければ、<strong>パス</strong>。2人続けば、終わり。<br>③<strong>死んだ石</strong>を取り上げて、アゲハマを<strong>相手の地にうめる</strong>。<br>④地を数えて、白に<strong>コミ6目半</strong>を足す。多いほうの勝ち。</p>
+            <p>ここからは、いろいろな問題を10問。レッスンの順番とは関係なく出てきます。</p>`),
+        pick('ms1', { answer: 'terr', color: 'O', regions: true, prompt: '<strong>白の地</strong>を、ぜんぶ選んでください。小さい所も、あります。',
+          hint: '白い石だけで囲まれた所は、3か所あります。', whys: { '6,1': 'そこは、黒い石だけで囲まれた、黒の地です。', '1,4': 'そこは、黒い石だけで囲まれた、黒の地です。', '9,6': 'そこは、黒い石だけで囲まれた、黒の地です。' },
+          why: '左上・まん中・いちばん下の、3か所です。1目だけの小さな地も、ちゃんと数えます。' }),
+        q('ms2', { prompt: '黒の番です。下の黒の地に、すき間が1つあります。どこに打って閉じますか。', hint: '右下の、黒い石の列を見てみましょう。', why: 'すき間を閉じて、下の黒の地を守りました。', tell: { '*': 'すき間があいたままなので、白に入られてしまいました。' } }),
+        q('ms3', { hint: '白の壁を、右はしまで、たどってみましょう。', why: '白の壁が、右はしまで届いていませんでした。1線から入ると、白の地を大きくへらせます。', tell: { '--': '右はしで、白の壁にすき間がありました。そこを、白に閉じられてしまいました。', '*': '右はしの、白の壁のすき間を、白に閉じられてしまいました。' } }),
+        pick('ms5', { answer: [[1, 1], [1, 6]], groups: true, prompt: '<strong>死んだ石</strong>を、ぜんぶ選んでください。黒にも、白にもあります。',
+          hint: '相手の地の中に、取り残された石です。', why: '左上の黒1つと、下の白3つです。3つつながっていても、眼を2つ作れなければ、死んだ石です。' }),
+        pick('ms4', { answer: 'dame', prompt: '<strong>ダメ</strong>（どちらの地でもない点）を、ぜんぶタップしてください。',
+          hint: '黒と白のさかい目は、ななめに、つながっています。', whys: { '1,1': 'そこは、白い石だけで囲まれた、白の地です。', '5,1': 'そこは、黒い石だけで囲まれた、黒の地です。' },
+          why: 'ダメは、黒い石にも、白い石にもさわっている点です。' }),
+        q('ms10', { pass: true, prompt: '黒の番です。どうしますか。打つ所がなければ、パスします。',
+          hint: '左の黒い石は、切られても大丈夫ですか。', why: '切られる所を、先に守りました。1目へっても、大事な石を守る<strong>手入れ</strong>です。守り方は、ほかにもあります。', tell: { '--': '黒い石を切られて、左の3つを取られてしまいました。', '*': '黒い石を切られて、左の3つを取られてしまいました。' } }),
+        count('ms6', { what: 'fill', color: 'X', caps: { X: 0, O: 1 }, dead: [[9, 8], [8, 9], [9, 9]], prompt: '白は、黒石を<strong>1個</strong>取りました。×の黒石3個も、死んでいます。ぜんぶ黒の地にうめると、黒の地は何目になるでしょう。',
+          hint: '左の黒の地を数えて、うめる石の数を引きます。', why: '取られた石と、死んだ石の、両方をうめました。' }),
+        q('ms9', { pass: true, prompt: '白が、右下のはしに打ってきました（まるい印の石）。黒は、どうしますか。打つ所がなければ、パスします。',
+          hint: '下の白2つは、眼を2つ作れそうですか。', why: 'その白2つは、もう助かりません。相手にしなくて、大丈夫です。' }),
+        count('ms7', { what: 'lead', prompt: '黒の地と、白の地。<strong>どちらが、何目多い</strong>でしょう。', hint: 'かたまりごとに数えて、足します。', why: 'たった1目の差でした。コミを足すと、白の勝ちです。' }),
+        count('ms8', { what: 'result', caps: { X: 5, O: 1 }, prompt: '碁が終わりました。取った石は、黒が<strong>5個</strong>、白が<strong>1個</strong>です。コミ6目半で、結果はどうなるでしょう。',
+          hint: '地に、自分が取った石を足します。白には、コミも足します。', why: '半目の差でも、勝ちは勝ちです。すき間を1つ閉じ忘れていたら、負けていました。' }),
+      ],
+    },
+    // ── 12. 終わりの練習 ───────────────────────────────────
+    {
+      id: 'go.owari-shiage', game: 'go', title: 'もうすぐ終わりの碁を、打ちきる', desc: 'すき間を閉じて、数えるところまで',
+      steps: [
+        t('大きいすき間から、順番に', `<p>もうすぐ終わりの局面から、始めます。あなたは黒です。さかい目に、すき間がいくつか残っています。</p>
+            <p><strong>いちばん大きいすき間</strong>から、打っていきましょう。大きい所を後まわしにすると、勝てる碁でも、負けてしまうことがあります。</p>
+            <p>迷ったら、ボタン「<strong>もう終わり？</strong>」を押してください。得をする所が残っているかを、教えてくれます。なくなったら「<strong>パス</strong>」です。</p>`,
+          { board: rows(NS_PLAY.GO_SETUPS.owari9.setup), coords: true }),
+        { type: 'play', variant: 'owari9', prompt: 'あなたは黒です。<strong>大きいすき間</strong>から閉じて、打つ所がなくなったら「パス」。最後に、地を数えます（白にコミ6目半）。' },
+      ],
+    },
+    // ── 13. 1局 ────────────────────────────────────────────
+    {
+      id: 'go.owari-game', game: 'go', title: '9路盤で、最後まで1局', desc: 'はじめから、数えるところまで',
+      steps: [
+        t('さいごは、1局ぜんぶ', `<p>9路盤で、はじめから終わりまで、打ってみましょう。コーチが、1手ごとに見てくれます。</p>
+            <p>終わりが近づいたら、こうします。<br>①さかい目のすき間を、<strong>大きい所から</strong>閉じる。<br>②ボタン「<strong>もう終わり？</strong>」で、たしかめる。<br>③打つ所がなければ、「<strong>パス</strong>」。相手もパスしたら、おしまい。<br>④どちらの勝ちか、<strong>自分で数えて</strong>から、答えを見る。</p>
+            <p>相手が強すぎると感じたら、盤の上の「置き石」をふやしてください。黒石をいくつか置いてから、始められます（そのときは、コミはありません）。</p>`),
+        { type: 'play', variant: 'nine', ending: true, prompt: 'あなたは黒です。9路盤で、最後まで打ってみましょう。終局したとき、地とアゲハマの合計が多いほうが勝ちです（白にコミ6目半）。' },
+      ],
+    },
+  ];
+
+  const at = go.chapters.findIndex((c) => c.title === '四　地と終局') + 1;
+  go.chapters.splice(at, 0, { title: '五　終わり方と、地の数え方', lessons: LESSONS });
+  return { lessons: LESSONS };
 })();
 
 // ── js/data/go-iki.js ───────────────────────────────────────
@@ -10071,8 +10464,8 @@ const NS_DGO_IKI = (() => {
     },
   ];
 
-  const at = go.chapters.findIndex((c) => c.title === '五　眼と死活') + 1;
-  go.chapters.splice(at, 0, { title: '六　石の生き死に', lessons: LESSONS });
+  const at = go.chapters.findIndex((c) => c.title === '六　眼と死活') + 1;
+  go.chapters.splice(at, 0, { title: '七　石の生き死に', lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -10813,9 +11206,9 @@ const NS_DGO_CHUBAN = (() => {
     },
   ];
 
-  // 「七　強くなるために」のすぐ次に入れる
-  const at = go.chapters.findIndex((c) => c.title === '七　強くなるために') + 1;
-  go.chapters.splice(at, 0, { title: '八　中盤の打ち方', lessons: LESSONS });
+  // 「九　強くなるために」のすぐ次に入れる
+  const at = go.chapters.findIndex((c) => c.title === '九　強くなるために') + 1;
+  go.chapters.splice(at, 0, { title: '十　中盤の打ち方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return {};
 })();
 // ── js/data/mahjong-mid.js ───────────────────────────────────
@@ -10826,7 +11219,7 @@ const NS_DMAHJONG_MID = (() => {
   mahjong.chapters.push(
     // ════════════════════════════════════════════════════════
     {
-      title: '十九　中級へ：形の良さ',
+      title: '二十　中級へ：形の良さ',
       lessons: [
         {
           id: 'mahjong.katachi', game: 'mahjong', title: '受け入れの枚数と、待ちの良さ', desc: '枚数が少し少なくても、良い待ちになる切り方',
@@ -10889,7 +11282,7 @@ const NS_DMAHJONG_MID = (() => {
     },
     // ════════════════════════════════════════════════════════
     {
-      title: '二十　中級へ：点数と読み',
+      title: '二十一　中級へ：点数と読み',
       lessons: [
         {
           id: 'mahjong.allast', game: 'mahjong', title: 'オーラスの条件計算', desc: 'ツモ・ロン・直撃で、差の縮まり方が違う',
@@ -12150,7 +12543,7 @@ const NS_DMAHJONG_NAKI = (() => {
   ];
 
   const at = mahjong.chapters.findIndex((c) => c.title === '八　役を覚える') + 1;
-  mahjong.chapters.splice(at, 0, { title: '九　鳴く？鳴かない？', lessons: LESSONS });
+  mahjong.chapters.splice(at, 0, { title: '十　鳴く？鳴かない？', lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -12845,8 +13238,8 @@ const NS_DMAHJONG_MAMORI = (() => {
     if (s.no) s.no = Object.fromEntries(Object.entries(s.no).map(([k, v]) => [k, nb(v)]));
   }
 
-  const at = mahjong.chapters.findIndex((c) => c.title === '九　鳴く？鳴かない？') + 1;
-  mahjong.chapters.splice(at, 0, { title: '十　リーチされたときの守り方', lessons: LESSONS });
+  const at = mahjong.chapters.findIndex((c) => c.title === '十　鳴く？鳴かない？') + 1;
+  mahjong.chapters.splice(at, 0, { title: '十一　リーチされたときの守り方', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
   return { lessons: LESSONS };
 })();
 
@@ -13491,7 +13884,7 @@ const NS_DCHESS_WAZA = (() => {
       steps: [
         {
           type: 'teach', title: '相手が動かせるのは、1回に1枚だけ',
-          body: `<p>前の章では、守りのない駒を取りました。でも、1枚だけねらっても、相手はたいてい気づいて逃げます。</p>
+          body: `<p>「タダで取る」の章では、守りのない駒を取りました。でも、1枚だけねらっても、相手はたいてい気づいて逃げます。</p>
             <p>そこで、<strong>1手で2枚を、同時にねらいます</strong>。相手が動かせるのは、1回に1枚だけ。片方を逃がしているあいだに、もう片方を取れます。</p>
             <p>これを<strong>両取り（りょうどり）</strong>といいます。英語では<strong>フォーク</strong>。食べるときに使う、あのフォークです。先が分かれていて、いちどに2つを刺せます。</p>
             <p>図のポーンは、<strong>ナイトとビショップ</strong>を同時にねらっています。黒がどちらを助けても、白は1点のポーンで、残った3点の駒を取れます。</p>`,
@@ -14418,6 +14811,3492 @@ const NS_DCHESS_WAZA = (() => {
 
   // 「五　タダで取られない・タダで取る」の次に入れる
   const at = chess.chapters.findIndex((c) => c.title.startsWith('五　')) + 1;
-  chess.chapters.splice(at, 0, { title: '六　両取り・ピン・串刺し', lessons: LESSONS });
+  chess.chapters.splice(at, 0, { title: '七　両取り・ピン・串刺し', lessons: LESSONS });
   return { lessons: LESSONS };
+})();
+
+// ── js/data/chess-kachi.js ──────────────────────────────────
+const NS_DCHESS_KACHI = (() => {
+  // チェス「勝ちきる」：駒を得したあと、最後まで勝ちきる。
+  // 駒の少ない形（キング＋クイーン・ルーク・ルーク2枚・ポーン1つ 対 キング）の答えは、全部の局面を計算した表で確かめてある。
+  const { chess } = NS_DCHESS, { fen, best, pic } = NS_DCHESS_TADA;
+
+  /** 駒の少ない終盤の、次の1手（書き方は core.js の STEPS.kachi） */
+  const go = (pos, o) => ({ type: 'kachi', coords: true, board: fen(pos), ...o });
+  /** 囲い（黒のキングが歩ける所）を、いちばんせまくする手。max があれば、そのマス数以下にする手 */
+  const box = (pos, o) => go(pos, { goal: 'box', area: true, ...o });
+  /** 白のキングを近づける手 */
+  const near = (pos, o) => go(pos, { goal: 'king', area: true, ...o });
+  /** 1手でチェックメイト */
+  const mate = (pos, o) => go(pos, { goal: 'mate', ...o });
+  /** 駒 from を動かす先（A・B・C）のうち、ステイルメイトになってしまうのはどれか */
+  const stale = (pos, from, opts, o) => go(pos, { from, opts, ...o });
+  /** 囲いに色をつけた、説明用の盤 */
+  const zone = (pos, marks, arrows) => pic(pos, { ...Object.fromEntries(NS_CHESS.kingArea(fen(pos), 'b').map((q) => [q, 'area'])), ...marks }, arrows);
+  /** 次の一手（まちがえたら、黒の応手を盤の上で見せる） */
+  const hit = (pos, o) => best(pos, { show: true, ...o });
+
+  const LESSONS = [
+    {
+      id: 'chess.kachi-stale', game: 'chess', title: '勝っているのに、引き分け？', desc: '動けなくすると引き分け（ステイルメイト）',
+      steps: [
+        {
+          type: 'teach', title: '駒を得しても、まだ勝ちではない',
+          body: `<p>前の2つの章で、駒を得する方法を習いました。でも、駒が多いだけでは、まだ勝ちではありません。<strong>チェックメイト</strong>にして、はじめて勝ちです。</p>
+            <p>この章では、<strong>駒を得したあと、最後まで勝ちきる方法</strong>を練習します。相手は、最後にはキング1人になります。</p>
+            <p>そのとき、いちばん気をつけるのが<strong>ステイルメイト</strong>です。相手の番なのに、<strong>チェックはされていない。でも、動けるマスが1つもない。</strong>これは勝ちではなく、<strong>引き分け</strong>です。</p>
+            <p>図は、黒の番です。すみのキングは、まわりの3マスが全部ふさがれています。でも、チェックはされていません。どれだけ駒を得していても、引き分けです。</p>`,
+          board: pic('7k/8/6Q1/8/4K3/8/8/8', { h8: 'sel', g8: 'kiki', g7: 'kiki', h7: 'kiki' }),
+        },
+        stale('7k/8/8/8/8/2K3Q1/8/8', 'g3', ['g4', 'g5', 'g6'], {
+          prompt: 'g3 のクイーンを、A・B・C のどこかへ動かします。<strong>引き分け（ステイルメイト）になってしまう</strong>のは、どこでしょう。',
+          hint: 'すみのキングが動けそうなのは、g8・g7・h7 の3マス。クイーンが、その3マス全部に届くのは、どこからでしょう。',
+          why: 'すみのキングから見て、クイーンが<strong>「ナイトの動き」の場所</strong>に来ると、3マスが全部ふさがります。この形だけは、作らないようにしましょう。',
+        }),
+        mate('8/2Q5/8/8/8/1K6/8/k7', {
+          prompt: '白の番です。<strong>1手でチェックメイト</strong>にしてください。',
+          hint: '黒のキングが動けるのは、b1 だけです。b1 をふさいで、しかもチェックになる場所をさがします。',
+          why: 'チェックしているので、動けなければ<strong>詰み</strong>です。c2 や h7 からも b1 はふさげますが、チェックになりません。それではステイルメイトです。',
+        }),
+        {
+          type: 'teach', title: 'ちがいは、チェックがあるかどうか',
+          body: `<p>チェックメイトも、ステイルメイトも、<strong>「動けるマスがない」</strong>のは同じです。ちがうのは、<strong>チェックされているかどうか</strong>だけ。</p>
+            <p>だから、決まりは2つです。</p>
+            <p><strong>1. 動けなくするときは、かならずチェックで。</strong><br>
+            <strong>2. チェックしない手を指すときは、相手の動けるマスを1つは残す。</strong></p>
+            <p>図は、チェックメイトです。g7 のクイーンが、キングにチェックしています。f6 のキングが守っているので、このクイーンは取れません。</p>`,
+          board: pic('7k/6Q1/5K2/8/8/8/8/8', { h8: 'ng', g7: 'ok' }, [['g7', 'h8', 'ng'], ['f6', 'g7', 'tone']]),
+        },
+        stale('7k/7p/7K/8/8/5Q2/8/8', 'f3', ['f6', 'f7', 'f8'], {
+          prompt: '黒には、ポーンが1つ残っています。f3 のクイーンを、A・B・C のどこかへ動かします。<strong>引き分けになってしまう</strong>のは、どこでしょう。',
+          hint: 'h7 のポーンは、白のキングにふさがれて進めません。黒が動かせるのは、キングだけです。',
+          tell: {
+            f3f6: 'チェックなので、ステイルメイトにはなりません。黒のキングは、g8 へ逃げます。',
+            f3f8: 'チェックで、しかも逃げ道がありません。<strong>チェックメイト</strong>で、白の勝ちです。',
+          },
+          why: 'f7 のクイーンは、g8 と g7 をふさぎますが、チェックではありません。<strong>ほかの駒が残っていても、それが動けなければ同じ</strong>です。',
+        }),
+        mate('8/4Q3/8/8/8/8/8/5K1k', {
+          prompt: '白の番です。<strong>1手でチェックメイト</strong>にしてください。引き分けになる手もあるので、気をつけて。',
+          hint: '黒のキングが動けるのは、h2 だけです。h の列（いちばん右の、縦の並び）に、チェックで入ります。',
+          why: 'h4 でも h7 でも、チェックしながら h2 をふさいでいます。e5 や c7 から、ななめに h2 をふさぐと、チェックにならないので引き分けです。',
+        }),
+        stale('k7/8/8/8/8/3Q4/5PPP/1R4K1', 'd3', ['a6', 'd7', 'e4'], {
+          prompt: '白は駒がたくさん残っていて、大きく勝っています。d3 のクイーンを、A・B・C のどこかへ動かします。<strong>引き分けになってしまう</strong>のは、どこでしょう。',
+          hint: 'b7 と b8 は、b1 のルークがふさいでいます。黒のキングが動けるのは、a7 だけです。',
+          tell: {
+            d3a6: 'チェックで、しかも逃げ道がありません。<strong>チェックメイト</strong>で、白の勝ちです。',
+            d3e4: 'ななめからのチェックです。黒のキングは、a7 へ逃げます。',
+          },
+          why: 'd7 のクイーンは、a7 をふさぎますが、チェックではありません。<strong>大きく勝っているときほど、うっかり全部ふさいでしまいます。</strong>指す前に、相手の動けるマスを確かめましょう。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-rooks1', game: 'chess', title: 'ルーク2枚：壁とチェック', desc: '1枚が壁、もう1枚がチェック',
+      steps: [
+        {
+          type: 'teach', title: '1枚が壁。もう1枚でチェック',
+          body: `<p>盤の横の並びを<strong>段</strong>、縦の並びを<strong>列</strong>と呼びます。ルークは、1つの段や列を、端から端まで見張れます。</p>
+            <p>図では、h5 のルークが5段目に<strong>壁</strong>を作っています。黒のキングは、この壁をこえられません。歩けるのは、<strong>青いマスの中だけ</strong>。この章では、これを<strong>囲い</strong>と呼びます。</p>
+            <p>ルークが2枚あれば、囲いはどんどん小さくできます。</p>
+            <p><strong>1枚は、壁のまま動かさない。もう1枚で、壁のすぐ向こうの段からチェックする。</strong></p>
+            <p>すると黒のキングは、1段ずつ、端へ押されていきます。白のキングの助けは、いりません。</p>`,
+          board: zone('8/8/4k3/7R/6R1/8/8/2K5', { h5: 'ok' }, [['g4', 'g6', 'ok']]),
+        },
+        go('8/8/2k5/6R1/7R/8/8/3K4', {
+          area: true, good: ['h4h6'],
+          prompt: 'g5 のルークが、5段目の壁です。<strong>もう1枚のルークでチェックして</strong>、黒のキングを上へ押してください。',
+          hint: '黒のキングは、6段目にいます。h4 のルークを、同じ6段目へ。',
+          tell: {
+            g5g6: '<b>壁のルークが、動いてしまいました</b>5段目があいたので、黒のキングは下へ逃げられます。',
+            h4c4: '<b>チェックですが、上へ押せていません</b>黒のキングは、横へ逃げるだけです。',
+            '*': '<b>まだ、押せていません</b>チェックではないので、黒のキングは好きに動けます。',
+          },
+          why: '5段目は壁、6段目はチェック。黒のキングは、7段目へ上がるしかありません。',
+        }),
+        go('8/6k1/8/8/8/8/1R6/2K2R2', {
+          area: true, good: ['b2g2'],
+          prompt: 'f1 のルークが、f の列に<strong>縦の壁</strong>を作っています。もう1枚のルークでチェックして、黒のキングを<strong>右へ</strong>押してください。',
+          hint: '黒のキングは、g の列にいます。b2 のルークを、同じ列へ。',
+          tell: {
+            f1g1: '<b>壁のルークが、動いてしまいました</b>f の列があいたので、黒のキングは左へ逃げられます。',
+            b2b7: '<b>チェックですが、右へ押せていません</b>黒のキングは、上か下へ動くだけです。',
+            '*': '<b>まだ、押せていません</b>チェックではないので、黒のキングは好きに動けます。',
+          },
+          why: '縦でも、考え方は同じです。f の列は壁、g の列はチェック。黒のキングは、右端の h の列へ行くしかありません。',
+        }),
+        mate('1k6/7R/6R1/8/8/8/8/4K3', {
+          prompt: '黒のキングが、いちばん上の段まで来ました。<strong>1手でチェックメイト</strong>にしてください。',
+          hint: '7段目は、h7 のルークがふさいでいます。残りは、8段目だけです。',
+          why: '7段目は壁、8段目はチェック。もう上の段がないので、詰みです。',
+        }),
+        box('8/3k4/8/8/1R6/8/K7/1R6', {
+          good: ['b4b6'],
+          prompt: 'まず、壁を作ります。黒のキングのいる<strong>7段目の、すぐ下の段</strong>に、ルークで壁を作って、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: '7段目のすぐ下は、6段目です。b4 のルークを上げます。',
+          why: '黒のキングが歩けるのは、7段目と8段目だけです。つぎは、もう1枚のルークで、7段目からチェックします。',
+        }),
+        go('8/8/8/7k/R7/8/8/1R1K4', {
+          area: true, good: ['b1b5'],
+          prompt: 'a4 のルークが、4段目の壁です。ここから1段ずつ押し上げて、<strong>最後まで</strong>詰ませます。まず、<strong>5段目からチェック</strong>してください。',
+          hint: 'b1 のルークは、b の列をまっすぐ上がれます。',
+          tell: {
+            a4a5: '<b>壁のルークが、動いてしまいました</b>4段目があいたので、黒のキングは下へ逃げられます。',
+            '*': '<b>まだ、押せていません</b>5段目から、チェックできる手があります。',
+          },
+          next: {
+            reply: 'h5g6', lead: '4段目は壁、5段目はチェックです。',
+            say: '<b>黒は、g6 へ上がりました</b>ルークのほうへ、少し近づいています。',
+            prompt: '黒のキングは、6段目に来ました。<strong>6段目からチェック</strong>してください。',
+            good: ['a4a6'], hint: 'いまの壁は、b5 のルークです。a4 のルークを使います。',
+            tell: {
+              b5b6: '<b>壁のルークが、動いてしまいました</b>5段目があいたので、黒のキングは下へ逃げられます。',
+              '*': '<b>まだ、押せていません</b>6段目から、チェックできる手があります。',
+            },
+            next: {
+              reply: 'g6f7', lead: '5段目は壁、6段目はチェックです。',
+              say: '<b>黒は、f7 へ上がりました</b>',
+              prompt: '黒のキングは、7段目に来ました。<strong>7段目からチェック</strong>してください。',
+              good: ['b5b7'], hint: 'いまの壁は、a6 のルークです。b5 のルークを使います。',
+              tell: {
+                a6a7: '<b>壁のルークが、動いてしまいました</b>6段目があいたので、黒のキングは下へ逃げられます。',
+                '*': '<b>まだ、押せていません</b>7段目から、チェックできる手があります。',
+              },
+              next: {
+                reply: 'f7e8', lead: '6段目は壁、7段目はチェックです。',
+                say: '<b>黒は、いちばん上の段に来ました</b>',
+                prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+                hint: '7段目は、b7 のルークがふさいでいます。a6 のルークで、8段目へ。',
+                why: '2枚のルークが、かわりばんこに1段ずつ上がりました。階段をのぼるように進むので、<strong>階段詰め</strong>とも呼ばれます。',
+              },
+            },
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-rooks2', game: 'chess', title: 'ルークに近づかれたら、反対の端へ', desc: '壁はそのまま、遠くへすべらせる',
+      steps: [
+        {
+          type: 'teach', title: '壁のまま、横へすべる',
+          body: `<p>黒のキングも、だまって押されてはいません。<strong>ルークに近づいて、取ろうとします。</strong></p>
+            <p>キングが取れるのは、となりのマスの駒だけです。だから、ねらわれたルークは、<strong>同じ段の、反対の端のほうへ</strong>すべらせます。同じ段の中を動くだけなら、壁はくずれません。</p>
+            <p>チェックするときも同じです。<strong>黒のキングのとなりからチェックすると、取られてしまいます。</strong>近すぎるときは、先に遠くへはなれておきます。</p>
+            <p>気をつけることが、もう1つ。<strong>2枚のルークを、同じ列に並べないこと。</strong>並べると、片方の通り道がふさがって、つぎのチェックに行けません。</p>
+            <p>図の良い場所は、<strong>h5</strong> です。1つ手前の g5 だと、g4 のルークと同じ列に並んでしまいます。</p>`,
+          board: pic('8/8/1k6/R7/6R1/8/8/4K3', { a5: 'ng', h5: 'ok', g5: 'ng' }, [['b6', 'a5', 'ng'], ['a5', 'h5', 'ok']]),
+        },
+        go('K7/8/8/8/2R5/7R/6k1/8', {
+          area: true, good: ['h3a3', 'h3b3'],
+          prompt: '黒のキングは、3段目の壁より下にいて、h3 のルークをねらっています。<strong>壁のまま、なるべく遠くへ</strong>逃がしてください。',
+          hint: '3段目を、左へすべらせます。c4 のルークと、同じ列に並ばないように。',
+          tell: {
+            h3c3: '<b>2枚が、同じ列に並びました</b>壁は守れましたが、c4 のルークの通り道が、ふさがっています。',
+            h3d3: '<b>まだ、近すぎます</b>黒のキングが歩いてくると、また逃げることになります。もっと遠くへ。',
+            h3e3: '<b>まだ、近すぎます</b>黒のキングが f2 へ来ると、もう、ねらわれています。もっと遠くへ。',
+            c4c3: '<b>ルークは守れました。でも、2枚が同じ段に並びました</b>壁は1枚でじゅうぶん。もう1枚は、チェックのために取っておきます。',
+            c4h4: '<b>ルークは守れました。でも、2枚が同じ列に並びました</b>h4 のルークの通り道が、ふさがっています。',
+            '*': '<b>3段目の壁が、くずれました</b>黒のキングが、上へ出られるようになります。',
+          },
+          why: '3段目の壁は、そのままです。黒のキングが追いかけてくるには、何手もかかります。そのあいだに、c4 のルークでチェックに行けます。',
+        }),
+        {
+          type: 'quiz', board: pic('8/2k5/R7/1R6/8/8/8/7K', {}, [['b5', 'b7', 'tone']]),
+          prompt: 'a6 のルークが、6段目の壁です。いま、b5 のルークを <strong>b7</strong> へ進めてチェックすると、どうなるでしょう。',
+          choices: [
+            { t: '黒のキングに、ルークを取られる' },
+            { t: '黒のキングは、8段目へ下がる', why: '下がらなくても、b7 のルークを取れます。となりのマスで、だれも守っていないからです。' },
+            { t: 'チェックメイトになる', why: '黒のキングは、8段目へ逃げられます。それに、b7 のルークを取ることもできます。' },
+          ],
+          answer: 0,
+          why: 'b7 は、c7 のキングの<strong>となり</strong>。だれも守っていないので、取られてしまいます。ルークのチェックは、<strong>はなれた所から</strong>。近すぎるときは、先に反対の端のほうへ動かしておきます。',
+        },
+        go('K4R2/8/8/8/8/8/3k4/4R3', {
+          area: true, good: ['e1e7'],
+          prompt: '黒のキングは、e の列の<strong>縦の壁</strong>より左にいて、e1 のルークをねらっています。<strong>壁のまま、なるべく遠くへ</strong>逃がしてください。',
+          hint: 'e の列を、上へすべらせます。f8 のルークと、同じ段に並ばないように。',
+          tell: {
+            e1e8: '<b>2枚が、同じ段に並びました</b>f8 のルークの通り道が、ふさがっています。1つ手前にしましょう。',
+            e1e6: '<b>おしい</b>壁は守れました。あと1マス、遠くへ行けます。',
+            e1e5: '<b>まだ、近すぎます</b>黒のキングが歩いてくると、また逃げることになります。もっと遠くへ。',
+            e1e4: '<b>まだ、近すぎます</b>黒のキングが歩いてくると、また逃げることになります。もっと遠くへ。',
+            f8e8: '<b>ルークは守れました。でも、2枚が同じ列に並びました</b>壁は1枚でじゅうぶん。もう1枚は、チェックのために取っておきます。',
+            f8f1: '<b>ルークは守れました。でも、2枚が同じ段に並びました</b>f1 のルークの通り道が、ふさがっています。',
+            '*': '<b>e の列の壁が、くずれました</b>黒のキングが、右へ出られるようになります。',
+          },
+          why: '縦の壁も、同じです。e の列の中を動けば、壁はくずれません。f8 のルークの通り道も、あいています。',
+        }),
+        go('8/5k2/6R1/R7/K7/8/8/8', {
+          area: true, good: ['g6b6'],
+          prompt: '黒のキングが、g6 のルークをねらっています。ここから、<strong>最後まで</strong>詰ませます。まず、<strong>6段目の壁のまま、反対の端のほうへ</strong>逃がしてください。',
+          hint: '6段目を、左へすべらせます。a6 まで行くと、a5 のルークと同じ列に並んでしまいます。',
+          tell: {
+            g6a6: '<b>2枚が、同じ列に並びました</b>a5 のルークが、上へ行けなくなります。1つ手前にしましょう。',
+            g6c6: '<b>おしい</b>壁は守れました。あと1マス、遠くへ行けます。',
+            g6d6: '<b>まだ、近すぎます</b>黒のキングが e7 へ来ると、もう、ねらわれています。',
+            g6h6: '<b>まだ、近すぎます</b>黒のキングが g7 へ来ると、もう、ねらわれています。',
+            a5a6: '<b>ルークは守れました。でも、2枚が同じ段に並びました</b>壁は1枚でじゅうぶん。もう1枚は、チェックのために取っておきます。',
+            a5g5: '<b>ルークは守れました。でも、2枚が同じ列に並びました</b>g5 のルークの通り道が、ふさがっています。',
+            '*': '<b>6段目の壁が、くずれました</b>黒のキングが、下へ出られるようになります。',
+          },
+          next: {
+            reply: 'f7e7', lead: '6段目の壁は、そのままです。',
+            say: '<b>黒は、e7 へ来ました</b>',
+            prompt: '<strong>7段目からチェック</strong>してください。',
+            good: ['a5a7'], hint: 'a5 のルークは、a の列をまっすぐ上がれます。a7 は、黒のキングから遠いので安全です。',
+            tell: {
+              b6b7: '<b>壁のルークが、動いてしまいました</b>6段目があいたので、黒のキングは下へ逃げられます。',
+              '*': '<b>まだ、押せていません</b>7段目から、安全にチェックできる手があります。',
+            },
+            next: {
+              reply: 'e7d8', lead: '6段目は壁、7段目はチェックです。',
+              say: '<b>黒は、いちばん上の段に来ました</b>',
+              prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+              hint: '7段目は、a7 のルークがふさいでいます。b6 のルークで、8段目へ。',
+              why: '先に遠くへ逃がしておいたので、2枚とも、安全な所からチェックできました。',
+            },
+          },
+        }),
+        go('8/8/6k1/7R/R7/8/3K4/8', {
+          area: true, good: ['h5b5'],
+          prompt: '黒のキングが、h5 のルークをねらっています。<strong>5段目の壁のまま、反対の端のほうへ</strong>逃がして、そこから<strong>最後まで</strong>詰ませてください。',
+          hint: '5段目を、左へすべらせます。a4 のルークと、同じ列に並ばないように。',
+          tell: {
+            h5a5: '<b>2枚が、同じ列に並びました</b>a4 のルークが、上へ行けなくなります。1つ手前にしましょう。',
+            h5c5: '<b>おしい</b>壁は守れました。あと1マス、遠くへ行けます。',
+            h5d5: '<b>まだ、近すぎます</b>黒のキングが歩いてくると、また逃げることになります。もっと遠くへ。',
+            h5e5: '<b>まだ、近すぎます</b>黒のキングが f6 へ来ると、もう、ねらわれています。',
+            a4a5: '<b>ルークは守れました。でも、2枚が同じ段に並びました</b>壁は1枚でじゅうぶん。もう1枚は、チェックのために取っておきます。',
+            a4h4: '<b>ルークは守れました。でも、2枚が同じ列に並びました</b>h4 のルークの通り道が、ふさがっています。',
+            '*': '<b>5段目の壁が、くずれました</b>黒のキングが、下へ出られるようになります。',
+          },
+          next: {
+            reply: 'g6f6', lead: '5段目の壁は、そのままです。',
+            say: '<b>黒は、f6 へ来ました</b>',
+            prompt: '<strong>すぐ上の段からチェック</strong>して、黒のキングを押し上げてください。',
+            good: ['a4a6'], hint: '黒のキングは6段目。壁は、b5 のルークです。',
+            tell: {
+              b5b6: '<b>壁のルークが、動いてしまいました</b>5段目があいたので、黒のキングは下へ逃げられます。',
+              '*': '<b>まだ、押せていません</b>6段目から、チェックできる手があります。',
+            },
+            next: {
+              reply: 'f6e7', lead: '黒のキングは、上の段へ行くしかありません。',
+              say: '<b>黒は、e7 へ上がりました</b>',
+              prompt: '<strong>もう1段、押し上げて</strong>ください。',
+              good: ['b5b7'], hint: '黒のキングは7段目。壁は、a6 のルークに変わりました。',
+              tell: {
+                a6a7: '<b>壁のルークが、動いてしまいました</b>6段目があいたので、黒のキングは下へ逃げられます。',
+                '*': '<b>まだ、押せていません</b>7段目から、チェックできる手があります。',
+              },
+              next: {
+                reply: 'e7d8', lead: '残りは、8段目だけです。',
+                say: '<b>黒は、d8 へ来て、ルークに近づこうとしています</b>',
+                prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+                hint: '7段目は、b7 のルークがふさいでいます。もう1枚で、8段目へ。',
+                why: '逃がす→チェック→チェック→チェックメイト。<strong>ルーク2枚なら、キングの助けがなくても詰ませられます。</strong>',
+              },
+            },
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-qbox', game: 'chess', title: 'クイーンで、囲いをせばめる', desc: 'チェックより先に、歩ける所を小さくする',
+      steps: [
+        {
+          type: 'teach', title: 'クイーンは、1枚で囲いを作れる',
+          body: `<p>クイーンは、縦・横・ななめに届きます。だから、<strong>1枚だけで囲いを作れます</strong>。青いマスが、黒のキングの歩ける所です。</p>
+            <p>すぐにチェックしたくなりますが、チェックすると、黒のキングは広いほうへ逃げてしまいます。<strong>チェックするより、囲いを小さくする手</strong>をさがしましょう。</p>
+            <p>コツがあります。いちばんせまくなるのは、たいてい、黒のキングから見て<strong>「ナイトの動き」の場所</strong>。横に2つ・縦に1つ、または、横に1つ・縦に2つ、はなれた所です。</p>
+            <p>図のクイーンは、b3 のキングから見て、ちょうどその場所にいます。囲いは、もう6マスしかありません。</p>`,
+          board: zone('8/8/8/8/3Q4/1k6/8/6K1', { d4: 'ok' }),
+        },
+        box('8/8/6k1/8/8/8/1Q6/4K3', {
+          good: ['b2e5'],
+          prompt: '青いマスが、黒のキングの歩ける所（囲い）です。クイーンを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: '黒のキングから見て「ナイトの動き」の場所で、クイーンが行けるマスをさがします。',
+          why: 'g6 のキングから見て、e5 は「ナイトの動き」の場所です。<strong>チェックはしていないのに</strong>、ぐっとせまくなりました。',
+        }),
+        box('3k4/8/8/8/8/8/3K4/2Q5', {
+          good: ['c1c6'],
+          prompt: 'クイーンを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'c の列を、上がっていきます。c7 まで行くと、黒のキングのとなりなので、取られてしまいます。',
+          why: 'c5 では遠すぎ、c7 では近すぎます。<strong>1段あけた c6</strong> が、ちょうど「ナイトの動き」の場所です。',
+        }),
+        box('8/2k5/8/8/7K/8/6Q1/8', {
+          good: ['g2d5'],
+          prompt: 'クイーンを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'ななめの道も、見てください。c7 のキングから見て「ナイトの動き」の場所があります。',
+          why: 'ななめに、3マス進んで止まりました。遠くからでも、1手でここまでせまくできるのが、クイーンの強さです。',
+        }),
+        box('8/8/4k3/8/8/8/2Q5/1K6', {
+          good: ['c2c5'],
+          prompt: '黒のキングは、真ん中のほうにいます。クイーンを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'c の列を、上がっていきます。e6 のキングから見て「ナイトの動き」の場所は、どこでしょう。',
+          why: '真ん中にいるので、まだ少し広めです。でも、上の3段から出られなくなりました。ここから、少しずつ小さくしていきます。',
+        }),
+        box('K7/3Q4/8/8/8/6k1/8/8', {
+          good: ['d7f5'],
+          prompt: 'クイーンを3回動かして、黒のキングを<strong>すみへ追いつめます</strong>。まず、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'g3 のキングから見て「ナイトの動き」の場所で、d7 から行けるのは、どこでしょう。',
+          next: {
+            reply: 'g3g2', lead: '「ナイトの動き」の場所に来ました。',
+            say: '<b>黒は、下へ1マス動きました</b>',
+            prompt: 'もう一度、囲いを<strong>いちばんせまく</strong>してください。', goal: 'box',
+            good: ['f5f4'], hint: 'クイーンも、黒のキングと<strong>同じ向きに、同じだけ</strong>動かしてみましょう。',
+            next: {
+              reply: 'g2h3', lead: '黒と同じ向きに動くと、また「ナイトの動き」の場所になります。',
+              say: '<b>黒は、右ななめ上へ動きました</b>',
+              prompt: 'もう一度、囲いを<strong>いちばんせまく</strong>してください。', goal: 'box',
+              good: ['f4g5'], hint: 'こんども、<strong>まねをします</strong>。右ななめ上へ、1マスです。',
+              why: '黒のキングの<strong>まねをする</strong>だけで、囲いは小さくなっていきます。すみまで追いつめたら、ここからはキングの出番です。',
+            },
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-qstop', game: 'chess', title: 'せまくなったら、止まる', desc: '2マス残して、キングを近づける',
+      steps: [
+        {
+          type: 'teach', title: 'ここからは、キングの出番',
+          body: `<p>囲いがとても小さくなったら、<strong>クイーンは、もう近づけません</strong>。せばめすぎると、動けるマスが0になって、引き分けになるからです。</p>
+            <p>図では、黒のキングが歩けるのは、g8 と h8 の2マスだけ。ここでクイーンが f7 へ行くと、ステイルメイトです。</p>
+            <p>クイーン1枚だけでは、詰ませられません。だから、<strong>クイーンは止めておいて、自分のキングを近づけます。</strong></p>
+            <p>黒は、2マスを行ったり来たりするだけです。あせらなくて大丈夫。</p>`,
+          board: zone('7k/4Q3/8/8/2K5/8/8/8', { e7: 'ok', f7: 'ng' }, [['c4', 'd5', 'ok']]),
+        },
+        box('8/1K6/8/2Q5/8/8/8/7k', {
+          max: 4, good: ['c5g5', 'c5c2', 'c5e3'],
+          prompt: '黒のキングは、すみにいます。クイーンを動かして、囲いを<strong>4マス以下</strong>にしてください。ただし、黒が動けなくなると引き分けです。',
+          hint: 'h1 のキングから見て「ナイトの動き」の場所は、f2 と g3。そこへ行くと、ステイルメイトになってしまいます。',
+          why: '黒のキングが動けるマスを、ちゃんと残せました。クイーンの仕事は、ここでひと休みです。',
+        }),
+        near('7k/4Q3/8/8/8/K7/8/8', {
+          good: ['a3b2', 'a3b3', 'a3b4'],
+          prompt: '囲いは、g8 と h8 の2マスだけです。<strong>詰みに近づく手</strong>を指してください。',
+          hint: 'クイーンは、もう良い所にいます。ほかの駒を動かしましょう。',
+          why: '白のキングが来れば、詰ませられます。b2・b3・b4 の、どれでも同じ早さで着きます。',
+        }),
+        near('7k/8/8/6Q1/8/8/1K6/8', {
+          good: ['b2c3'],
+          prompt: '囲いは、h7 と h8 の2マスだけです。<strong>いちばん早く詰みに近づく手</strong>を指してください。',
+          hint: 'キングは、縦や横より、<strong>ななめ</strong>に進むほうが早く着くことがあります。',
+          tell: {
+            b2b3: '<b>近づいてはいますが、遠まわりです</b>キングは、もっと早く近づける向きがあります。',
+            b2c2: '<b>近づいてはいますが、遠まわりです</b>キングは、もっと早く近づける向きがあります。',
+          },
+          why: '黒のキングは、右上のすみ。<strong>ななめに進む</strong>のが、いちばんの近道です。',
+        }),
+        box('k7/8/8/8/8/6K1/5Q2/8', {
+          max: 5, good: ['f2f7', 'f2c5', 'f2b2'],
+          prompt: 'クイーンを動かして、囲いを<strong>5マス以下</strong>にしてください。ただし、黒が動けなくなると引き分けです。',
+          hint: 'a8 のキングの、まわりの3マス（a7・b7・b8）を全部ふさぐと、引き分けです。1つは残しましょう。',
+          why: '黒のキングは、せまい所を行ったり来たりするだけになりました。クイーンは、ここで止まります。',
+        }),
+        near('k7/3Q4/8/8/2K5/8/8/8', {
+          good: ['c4b5', 'c4c5', 'c4d5'],
+          prompt: '囲いは、a8 と b8 の2マスだけです。<strong>詰みに近づく手</strong>を指してください。引き分けになる手もあるので、気をつけて。',
+          hint: 'd7 のクイーンは、7段目の壁です。クイーンは止めておいて、キングを近づけます。',
+          why: 'あと1手で、白のキングは6段目に着きます。そこまで来れば、クイーンといっしょに詰ませられます。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-qmate', game: 'chess', title: 'クイーンの、最後の1手', desc: 'キングに守られて、となりへ',
+      steps: [
+        {
+          type: 'teach', title: '覚える形は、2つだけ',
+          body: `<p>白のキングが近くまで来たら、いよいよ詰ませます。覚える形は、2つです。</p>
+            <p><strong>1. となりで詰ませる。</strong>白のキングに守ってもらって、クイーンが黒のキングの<strong>すぐとなり</strong>へ行きます。守られているので、取られません。</p>
+            <p><strong>2. はなれた所から詰ませる。</strong>端の段や列で、キングどうしが<strong>1マスあけて向かい合った</strong>とき、クイーンが同じ段や列からチェックします。</p>
+            <p>図は、1の形です。b3 のキングが、b2 のクイーンを守っています。</p>`,
+          board: pic('8/8/8/8/8/1K6/1Q6/1k6', { b1: 'ng', b2: 'ok' }, [['b3', 'b2', 'tone']]),
+        },
+        mate('8/8/8/8/2K5/k7/2Q5/8', {
+          prompt: '白の番です。<strong>1手でチェックメイト</strong>にしてください。',
+          hint: '黒のキングのとなりで、白のキングが守っているマスは、どこでしょう。',
+          why: '<strong>となりで詰ませる形</strong>です。b3 のクイーンは、c4 のキングが守っているので、取られません。',
+        }),
+        mate('8/8/k1KQ4/8/8/8/8/8', {
+          prompt: '左端の列で、キングどうしが向かい合っています。<strong>1手でチェックメイト</strong>にしてください。',
+          hint: 'b の列は、白のキングがふさいでいます。a の列に、はなれた所からチェックします。',
+          why: '<strong>はなれた所から詰ませる形</strong>です。b の列は白のキング、a の列はクイーンがふさぎました。c7 や c5 だと、チェックにならないので引き分けです。',
+        }),
+        mate('k1K5/8/8/2Q5/8/8/8/8', {
+          prompt: '白の番です。<strong>1手でチェックメイト</strong>にしてください。引き分けになる手が、いくつもあります。',
+          hint: '黒のキングが動けるのは、a7 だけです。a7 をふさいで、しかもチェックになる場所をさがします。',
+          why: 'a3 でも a5 でも詰みです。ほかの場所から a7 をふさぐと、チェックにならないので引き分けになります。<strong>最後の1手は、かならずチェック</strong>です。',
+        }),
+        go('8/8/8/8/8/5K2/1Q6/3k4', {
+          good: ['f3e3'],
+          prompt: '<strong>2手で詰ませます。</strong>まず、白のキングを動かして、詰みの準備をしてください。',
+          hint: '黒のキングが動けるのは、e1 だけです。黒が e1 へ来たとき、<strong>向かい合う</strong>のは、どのマスでしょう。',
+          tell: {
+            f3e4: '<b>その手だと、2手では詰みません</b>黒が e1 へ来たときに、向かい合っていません。',
+            f3f4: '<b>その手だと、2手では詰みません</b>黒が e1 へ来たときに、向かい合っていません。',
+            f3g4: '<b>その手だと、2手では詰みません</b>黒が e1 へ来たときに、向かい合っていません。',
+            f3g3: '<b>その手だと、2手では詰みません</b>黒が e1 へ来たときに、向かい合っていません。',
+            f3g2: '<b>その手だと、2手では詰みません</b>黒が e1 へ来たときに、向かい合っていません。',
+            '*': '<b>クイーンは、もう良い所にいます</b>2段目をふさいでいるので、動かさずに、キングを使いましょう。',
+          },
+          next: {
+            reply: 'd1e1', lead: 'b2 のクイーンが2段目をふさいでいるので、黒は e1 へ動くしかありません。',
+            say: '<b>黒は、e1 へ動きました</b>キングどうしが、向かい合いました。',
+            prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: '1段目に、チェックで入ります。',
+            why: '先に<strong>黒の行き先を読んで</strong>、そこで向かい合うように、キングを置いておきました。',
+          },
+        }),
+        go('7k/8/8/7K/6Q1/8/8/8', {
+          good: ['h5g6'],
+          prompt: '<strong>2手で詰ませます。</strong>白のキングを、あと1マス近づけてください。近づけ方をまちがえると、引き分けです。',
+          hint: 'h6 へ行くと、g8・g7・h7 が全部ふさがってしまいます。1マスは残しましょう。',
+          tell: { '*': '<b>その手だと、2手では詰みません</b>白のキングを、黒のキングに近づけましょう。' },
+          next: {
+            reply: 'h8g8', lead: 'クイーンの前にキングが入ったので、g8 があきました。ステイルメイトになりません。',
+            say: '<b>黒は、g8 へ動きました</b>キングどうしが、向かい合いました。',
+            prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: 'クイーンのななめの道を、たどってみてください。8段目に、チェックで入れます。',
+            why: 'g の列から<strong>わざと1マスあけて</strong>、黒に動いてもらいました。向かい合えば、8段目からのチェックで詰みです。',
+          },
+        }),
+        go('8/2Q5/8/8/k7/8/1K6/8', {
+          good: ['c7b7'],
+          prompt: '<strong>最後まで</strong>詰ませます。まず、クイーンで <strong>b の列に壁</strong>を作って、黒のキングを a の列から出られないようにしてください。',
+          hint: 'b6 に行くと、a5 もふさがって、黒が動けなくなります。もう1つ上で止まります。',
+          tell: {
+            c7b8: '<b>壁はできました。でも、少し遠すぎます</b>a6 もあいているので、黒のキングが上へ行けます。',
+            '*': '<b>b の列が、あいています</b>黒のキングは、a の列から出られます。',
+          },
+          next: {
+            reply: 'a4a5', lead: '黒のキングが動けるのは、a5 だけです。',
+            say: '<b>黒は、a5 へ動きました</b>つぎは、a4 へ戻るしかありません。',
+            prompt: '<strong>黒が a4 へ戻ったときに詰ませられるように</strong>、白のキングを近づけてください。',
+            good: ['b2c3'], hint: 'b3・b4・b5 を、白のキングとクイーンでふさぎます。c の列へ出ましょう。',
+            tell: { '*': '<b>その手だと、黒が a4 へ戻っても、まだ詰ませられません</b>白のキングを、c の列へ出しましょう。' },
+            next: {
+              reply: 'a5a4', lead: '黒は、a4 へ戻るしかありません。',
+              say: '<b>黒は、a4 へ戻りました</b>',
+              prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+              hint: 'となりで詰ませる形でも、a の列からチェックする形でも、詰ませられます。',
+              why: '壁を作る→キングを近づける→詰ませる。<strong>この順番が、クイーンの勝ち方のすべて</strong>です。',
+            },
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-qplay', game: 'chess', title: 'クイーンで、最後まで', desc: 'よく逃げる黒のキングを、詰ませる',
+      steps: [
+        {
+          type: 'teach', title: '手順のまとめ',
+          body: `<p>ここまで習ったことを、つなげます。</p>
+            <p><strong>1. 囲いをせばめる。</strong>「ナイトの動き」の場所へ。<br>
+            <strong>2. まねをする。</strong>黒が動いたら、クイーンも同じ向きへ。<br>
+            <strong>3. 止まる。</strong>2マスくらいになったら、キングを近づける。<br>
+            <strong>4. 詰ませる。</strong>かならず、チェックで。</p>
+            <p>黒のキングは、<strong>いちばん長くねばる手</strong>で逃げます。何手かかっても、かまいません。まちがえても「1手もどす」で、やり直せます。</p>`,
+        },
+        { type: 'kachiplay', coords: true, board: fen('6k1/8/8/8/3QK3/8/8/8'),
+          prompt: '白はキングとクイーン、黒はキングだけです。白のキングは、もう真ん中まで来ています。<strong>最後まで</strong>詰ませてください。',
+          why: '白のキングが近いと、早く詰みます。' },
+        { type: 'kachiplay', coords: true, board: fen('4k3/8/8/8/8/8/8/3QK3'),
+          prompt: '白はキングとクイーン、黒はキングだけです。はじめの場所からです。<strong>最後まで</strong>詰ませてください。',
+          why: 'クイーンが1枚残れば、いつでも、この手順で勝てます。' },
+      ],
+    },
+    {
+      id: 'chess.kachi-rwall', game: 'chess', title: 'ルーク1枚：壁を作って、キングを呼ぶ', desc: 'ルークだけでは、押していけない',
+      steps: [
+        {
+          type: 'teach', title: 'ルーク1枚は、キングと2人で',
+          body: `<p>ルークが1枚だけでも、勝てます。ただし、クイーンとちがって、<strong>ルークだけでは押していけません</strong>。近づくと、取られてしまうからです。</p>
+            <p>手順は、3つです。</p>
+            <p><strong>1. ルークで壁を作る。</strong><br>
+            <strong>2. 壁はそのまま、白のキングを近づける。</strong><br>
+            <strong>3. キングどうしが向かい合ったら、ルークでチェック。</strong></p>
+            <p>図では、f2 のルークが、縦の壁を作っています。e3 のキングが守っているので、黒のキングが近づいても取られません。</p>
+            <p>守られていないルークの壁は、ルークを取られて、こわされることがあります。そのときは、<strong>壁の外まで青く</strong>なります。このレッスンでは、1と2を練習します。</p>`,
+          board: zone('8/6k1/8/8/8/4K3/5R2/8', { f2: 'ok' }, [['e3', 'f2', 'tone']]),
+        },
+        box('8/1k6/8/8/8/8/5R2/1K6', {
+          good: ['f2c2'],
+          prompt: 'ルークを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: '黒のキングのすぐ右の列に、縦の壁を作ります。',
+          why: 'c の列が、壁になりました。b1 のキングが守っているので、近づかれても取られません。',
+        }),
+        box('8/7R/k4K2/8/8/8/8/8', {
+          good: ['h7h5'],
+          prompt: 'ルークを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: '黒のキングは、6段目にいます。すぐ下の段に、横の壁を作ります。',
+          why: '5段目に、横の壁ができました。黒のキングは、上の3段から出られません。ルークは遠くにいるので、すぐには取られません。',
+        }),
+        go('5k2/6R1/2K5/8/8/8/8/8', {
+          area: true, good: ['g7d7', 'g7c7', 'g7b7', 'g7a7'],
+          prompt: '7段目に、横の壁があります。でも、g7 のルークが、ねらわれています。<strong>壁のまま</strong>、安全な所へ逃がしてください。',
+          hint: '7段目を、左へすべらせます。黒のキングのとなりは、よけましょう。',
+          tell: {
+            g7h7: '<b>まだ、近すぎます</b>黒のキングが g8 へ来ると、もう、ねらわれています。反対のほうへ。',
+            '*': '<b>7段目の壁が、なくなりました</b>黒のキングが、下へ出られるようになります。',
+          },
+          why: 'これで、黒のキングは8段目から出られません。ルークが白のキングの近くにいれば、ねらわれても、守ってもらえます。',
+        }),
+        near('2k5/8/8/8/8/8/2K5/3R4', {
+          good: ['c2b3', 'c2c3'],
+          prompt: 'd の列に、縦の壁ができています。<strong>詰みに近づく手</strong>を指してください。',
+          hint: 'ルークは、もう良い所にいます。白のキングを、前へ出します。',
+          tell: {
+            c2b2: '<b>キングが、前へ進んでいません</b>上の段へ進めましょう。',
+            c2b1: '<b>キングが、うしろへ下がってしまいました</b>上の段へ進めましょう。',
+            c2c1: '<b>キングが、うしろへ下がってしまいました</b>上の段へ進めましょう。',
+            c2d2: '<b>キングが、壁をこわしてしまいました</b>d の列に入ると、ルークの通り道がふさがって、黒のキングが外へ出られます。',
+            c2d3: '<b>キングが、壁をこわしてしまいました</b>d の列に入ると、ルークの通り道がふさがって、黒のキングが外へ出られます。',
+          },
+          why: '壁があるので、黒のキングは左の3列から出られません。白のキングが前へ出るほど、黒の場所はなくなっていきます。',
+        }),
+        box('8/8/8/8/2K5/7k/8/3R4', {
+          good: ['d1d4'],
+          prompt: 'ルークを動かして、囲いを<strong>いちばんせまく</strong>してください。白のキングに守ってもらえる場所です。',
+          hint: '黒のキングは、3段目にいます。すぐ上の段に、横の壁を作ります。',
+          why: '4段目に、横の壁ができました。c4 のキングがとなりで守っているので、黒のキングは、壁に近づいても取れません。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-rface', game: 'chess', title: '向かい合ったら、チェック', desc: 'ルーク1枚で押していく合図',
+      steps: [
+        {
+          type: 'teach', title: '「向かい合う」が、チェックの合図',
+          body: `<p>図では、キングどうしが<strong>1マスあけて、まっすぐ向かい合って</strong>います。白のキングが、あいだの d6・e6・f6 をふさいでいるので、黒のキングは下へ行けません。</p>
+            <p>ここで、<strong>黒のキングがいる段に、ルークでチェック</strong>。黒は、1段うしろへ下がるしかありません。</p>
+            <p><strong>向かい合ったら、チェック。</strong>これをくり返すと、黒のキングは1段ずつ、端へ下がっていきます。端の段でこの形になれば、チェックメイトです。</p>`,
+          board: pic('8/4k3/8/4K3/8/8/8/R7', { d6: 'kiki', e6: 'kiki', f6: 'kiki' }, [['a1', 'a7', 'ok']]),
+        },
+        go('8/3k4/8/3K4/8/1R6/8/8', {
+          good: ['b3b7'],
+          prompt: 'キングどうしが、向かい合っています。ルークでチェックして、黒のキングを<strong>1段うしろへ</strong>下がらせてください。',
+          hint: '黒のキングは、7段目にいます。同じ段に、はなれた所からチェックします。',
+          tell: {
+            '*': '<b>黒のキングは、下がってくれません</b>向かい合っているのは、いまだけです。黒が動く前に、チェックします。',
+          },
+          why: '6段目は白のキング、7段目はルークがふさぎました。黒のキングは、いちばん上の8段目へ下がるしかありません。',
+        }),
+        go('8/8/8/1k1K4/8/8/7R/8', {
+          good: ['h2b2'],
+          prompt: 'キングどうしが、<strong>横に</strong>向かい合っています。ルークでチェックして、黒のキングを<strong>左端の列へ</strong>下がらせてください。',
+          hint: '黒のキングは、b の列にいます。同じ列に、はなれた所からチェックします。',
+          tell: { '*': '<b>黒のキングは、下がってくれません</b>向かい合っているのは、いまだけです。黒が動く前に、チェックします。' },
+          why: 'c の列は白のキング、b の列はルークがふさぎました。黒のキングは、a の列へ下がるしかありません。',
+        }),
+        mate('3k4/8/3K2R1/8/8/8/8/8', {
+          prompt: '端の段で、キングどうしが向かい合いました。<strong>1手でチェックメイト</strong>にしてください。',
+          hint: '7段目は、白のキングがふさいでいます。8段目に、はなれた所からチェックします。',
+          why: 'もう、うしろの段がないので、詰みです。これが、<strong>ルーク1枚で勝つときの、基本の形</strong>です。',
+        }),
+        go('1k6/8/2K5/8/8/8/R7/8', {
+          good: ['a2a1', 'a2a3', 'a2a4', 'a2a5', 'a2a6'],
+          prompt: 'まだ、向かい合っていません。でも、黒のキングが動けるのは <strong>c8 だけ</strong>です。<strong>1手待って</strong>、黒に c8 へ動いてもらってください。',
+          hint: 'a の列をふさいでいるルークを、<strong>a の列の中で</strong>動かします。何も変わらないので、「待つ手」になります。',
+          tell: {
+            c6b6: '<b>白から向かい合うと、黒は横へよけます</b>向かい合うのは、<strong>黒が動いたとき</strong>がチャンスです。',
+            a2b2: '<b>チェックすると、a7 や a8 へ逃げられます</b>a の列が、あいてしまいました。',
+            ...Object.fromEntries(['b5', 'c5', 'd5', 'd6', 'd7'].map((q) => [`c6${q}`, '<b>黒は、c8 以外へも行けるようになりました</b>白のキングは、いまの場所がちょうど良いのです。'])),
+            '*': '<b>黒は、c8 以外へも行けるようになりました</b>a の列は、ルークでふさいでおきます。',
+          },
+          next: {
+            reply: 'b8c8', lead: 'ルークは、a の列をふさいだままです。',
+            say: '<b>黒は、c8 へ動きました</b>キングどうしが、向かい合いました。',
+            prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: '7段目は、白のキングがふさいでいます。8段目に、チェックで入ります。',
+            why: '<strong>「待つ手」</strong>で、黒のほうから向かい合わせました。ルーク1枚で勝つための、大事なコツです。',
+          },
+        }),
+        go('8/8/7k/5K2/8/8/1R6/8', {
+          good: ['b2b7'],
+          prompt: '黒のキングは、右端の列にいます。ルークで上の段をふさいで、<strong>黒のほうから</strong>向かい合わせてください。',
+          hint: '黒のキングが h5 へ来れば、f5 のキングと向かい合います。h7 と g7 をふさいで、下へ行かせましょう。',
+          tell: {
+            f5f6: '<b>白から向かい合うと、黒は上か下へよけます</b>向かい合うのは、<strong>黒が動いたとき</strong>がチャンスです。',
+            '*': '<b>黒は、上へも行けます</b>黒のキングが h5 へ来るしかないように、7段目をふさぎましょう。',
+          },
+          next: {
+            reply: 'h6h5', lead: '黒のキングが動けるのは、h5 だけです。',
+            say: '<b>黒は、h5 へ動きました</b>キングどうしが、横に向かい合いました。',
+            prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: 'g の列は、白のキングがふさいでいます。h の列に、チェックで入ります。',
+            why: '7段目の壁が、そのまま、h の列からのチェックにつながりました。',
+          },
+        }),
+        stale('8/8/8/8/3R4/K7/8/k7', 'd4', ['b4', 'c4', 'd1'], {
+          prompt: 'ルークでも、ステイルメイトは起きます。d4 のルークを、A・B・C のどこかへ動かします。<strong>引き分けになってしまう</strong>のは、どこでしょう。',
+          hint: 'a2 と b2 は、白のキングがふさいでいます。黒のキングが動けるのは、b1 だけです。',
+          tell: { d4d1: '1段目からのチェックで、逃げ道もありません。<strong>チェックメイト</strong>で、白の勝ちです。' },
+          why: 'b4 のルークは、b1 をふさぎますが、チェックではありません。黒のキングがすみにいるときは、ルークでも気をつけましょう。',
+        }),
+        go('4R3/8/8/8/4K3/8/8/3k4', {
+          good: ['e4d3'],
+          prompt: '<strong>3手で詰ませます。</strong>e の列は、ルークがふさいでいます。まず、白のキングを動かして、黒のキングと<strong>向かい合って</strong>ください。',
+          hint: 'd1 のキングと、1マスあけて向かい合うのは、d3 です。',
+          tell: { '*': '<b>その手だと、3手では詰みません</b>e の列の壁は、もうできています。白のキングを近づけましょう。' },
+          next: {
+            reply: 'd1c1', lead: 'e の列はルーク、2段目は白のキングがふさいでいます。',
+            say: '<b>黒は、c1 へよけました</b>',
+            prompt: '黒のキングを、<strong>もう一度 d1 へ戻らせて</strong>ください。どの列をふさげばよいでしょう。',
+            good: ['e8b8'], hint: 'b の列をふさげば、黒のキングは、b1 や b2 へ行けません。',
+            tell: { '*': '<b>黒のキングは、左へ逃げられます</b>b の列をふさいで、d1 へ戻らせましょう。' },
+            next: {
+              reply: 'c1d1', lead: '黒のキングが動けるのは、d1 だけです。',
+              say: '<b>黒は、d1 へ戻りました</b>キングどうしが、向かい合いました。',
+              prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+              hint: '1段目に、はなれた所からチェックします。',
+              why: '壁を作る→向かい合わせる→チェック。<strong>この3つのくり返し</strong>で、ルーク1枚でも勝てます。',
+            },
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-rplay', game: 'chess', title: 'ルーク1枚で、最後まで', desc: 'よく逃げる黒のキングを、詰ませる',
+      steps: [
+        {
+          type: 'teach', title: '手順のまとめ',
+          body: `<p>ルーク1枚の勝ち方を、つなげます。クイーンより手数がかかるので、あせらずに。</p>
+            <p><strong>1. 壁を作る。</strong>ルークは、黒のキングのすぐとなりの段か列へ。<br>
+            <strong>2. キングを近づける。</strong>壁は、そのまま。<br>
+            <strong>3. 向かい合ったら、チェック。</strong>黒が1段下がったら、1へ戻る。</p>
+            <p><strong>ルークがねらわれたら</strong>、壁のまま、遠くへ逃がします。<strong>向かい合えないとき</strong>は、ルークで1手待ちます。</p>
+            <p>黒のキングは、いちばん長くねばる手で逃げます。まちがえても「1手もどす」で、やり直せます。</p>`,
+        },
+        { type: 'kachiplay', coords: true, board: fen('4k3/8/8/8/4K3/8/8/7R'),
+          prompt: '白はキングとルーク、黒はキングだけです。黒のキングは、もう端の段にいます。<strong>最後まで</strong>詰ませてください。',
+          why: 'ルーク1枚でも、キングと力を合わせれば詰ませられます。' },
+        { type: 'kachiplay', coords: true, board: fen('4k3/8/8/8/8/8/8/R3K3'),
+          prompt: '白はキングとルーク、黒はキングだけです。はじめの場所からです。<strong>最後まで</strong>詰ませてください。',
+          why: 'ルークが1枚残れば、いつでも、この手順で勝てます。' },
+      ],
+    },
+    {
+      id: 'chess.kachi-trade', game: 'chess', title: '勝っているときは、交換する', desc: '駒が減るほど、差がはっきりする',
+      steps: [
+        {
+          type: 'teach', title: '同じ重さの駒を、取り合う',
+          body: `<p>駒を得したら、<strong>同じ重さの駒どうしを、交換していきます</strong>。クイーンとクイーン、ルークとルークのように、取って、取り返される形です。</p>
+            <p>どうして交換がよいのでしょう。<strong>10人と8人より、3人と1人のほうが、差がはっきりする</strong>からです。相手の駒が減れば、逆転されることも減ります。</p>
+            <p>とくに大事なのが、<strong>クイーンの交換</strong>。負けている側は、クイーンでチェックを続けて、引き分けに持ちこもうとします。クイーンがいなくなれば、それもできません。</p>
+            <p>やり方は、かんたん。図のように、<strong>守られているクイーンを、相手のクイーンと向かい合わせます</strong>。取られても、取り返せます。</p>`,
+          board: pic('5rk1/5ppp/8/3q4/8/2P5/1P1Q1PPP/3R2K1', { d2: 'ok', d5: 'ng' }, [['d2', 'd5', 'ok'], ['d1', 'd2', 'tone']]),
+        },
+        hit('3r2k1/6q1/1p1BbpQp/6p1/PR1P4/4P2P/6P1/3N2K1', {
+          ans: ['g6g7'],
+          prompt: 'クイーンどうしが、向かい合っています。白は、駒の点数で4点勝っています。<strong>いちばん良い手</strong>を指してください。',
+          hint: '逃げる手もありますが、勝っているのは白です。取ったら、だれが取り返してくるでしょう。',
+          misses: {
+            g6e4: 'クイーンは助かりますが、d6 のビショップがねらわれたままです。',
+            g6h5: 'クイーンは助かりますが、d6 のビショップがねらわれたままです。',
+            g6d3: 'クイーンは助かりますが、d6 のビショップがねらわれたままです。',
+          },
+          why: 'クイーンを交換しました。黒はキングで取り返すしかないので、つぎは白の番。ねらわれている d6 のビショップも、逃がせます。残りの駒は、白のほうが<strong>ナイト1枚とポーン1つ</strong>多いままです。',
+        }),
+        hit('6k1/5pp1/2P4p/p4P2/P3Q3/1R5P/1P3q1K/8', {
+          ans: ['e4g2'],
+          prompt: '黒のクイーンに、チェックされています。白は、駒の点数で6点勝っています。<strong>いちばん良い手</strong>で、チェックを防いでください。',
+          hint: 'チェックの防ぎ方は、取る・逃げる・間に入れるの3つ。間に入れる駒は、ないでしょうか。',
+          misses: { h2h1: '逃げても、また f1 からチェックされます。h2 へ戻れば、また f2 から。チェックが終わらないと、<strong>引き分け</strong>になります（永久チェック）。' },
+          replies: { h2h1: 'f2f1' },
+          why: '間に入りながら、<strong>クイーンの交換を申しこみました</strong>。取られても、キングで取り返せます。黒が逃げれば、チェックは終わり。どちらでも、勝ちが近づきます。',
+        }),
+        hit('5rk1/p5p1/2N4p/1pqP4/2p1B3/6P1/P3Q2P/4R1K1', {
+          ans: ['e2e3'],
+          prompt: '黒のクイーンに、ななめからチェックされています。白は、駒の点数で5点勝っています。<strong>いちばん良い手</strong>で防いでください。',
+          hint: '間に入れるマスは、d4・e3・f2 の3つ。クイーンを守ってくれる味方は、どこに届いているでしょう。',
+          misses: {
+            e2f2: 'f2 には、c5 のクイーンのほかに、f8 のルークも届いています。クイーンを取られて、そのまま詰まされてしまいます。',
+            g1h1: 'まだ勝っていますが、黒のクイーンが残るので、攻められ続けます。',
+            g1g2: 'まだ勝っていますが、黒のクイーンが残るので、攻められ続けます。',
+          },
+          then: {
+            reply: 'c5e3', lead: 'e3 は、e1 のルークが守っています。',
+            say: '<b>黒は、クイーンを取りました</b>', prompt: '<strong>取り返して</strong>ください。', ans: ['e1e3'],
+            hint: 'e の列を、まっすぐ見てください。',
+            why: 'クイーンが、おたがいにいなくなりました。攻められる心配が、ぐっと減りました。<strong>向かい合わせるときは、守られているマスで。</strong>',
+          },
+        }),
+        hit('8/5k2/P7/5r1p/1P5R/5K2/7P/8', {
+          ans: ['h4f4'],
+          prompt: '黒のルークに、チェックされています。ポーンは、白が3つ、黒が1つ。<strong>いちばん良い手</strong>で防いでください。',
+          hint: 'もし、ルークが2枚ともいなくなったら…。a6 のポーンは、8段目まであと何歩でしょう。',
+          misses: {
+            f3e3: '逃げても勝てそうですが、黒のルークが残るので、a6 のポーンを止めに来ます。',
+            f3g3: '逃げても勝てそうですが、黒のルークが残るので、チェックが続きます。',
+          },
+          replies: { f3e3: 'f5f6', f3g3: 'f5g5' },
+          then: {
+            reply: 'f5f4', lead: 'ルークどうしが、向かい合いました。',
+            say: '<b>黒は、ルークを取りました</b>', prompt: '<strong>取り返して</strong>ください。', ans: ['f3f4'],
+            hint: 'f4 に届くのは、キングだけです。',
+            why: 'a6 のポーンは、あと2歩でクイーン。f7 のキングは、a8 まで5歩もかかります。<strong>交換したあとの形を思いうかべる</strong>と、勝ちが見えてきます。',
+          },
+        }),
+        {
+          type: 'quiz',
+          prompt: '白は、ナイト1枚ぶん勝っています。これから駒を交換していくとき、<strong>最後まで残しておきたい</strong>のは、どれでしょう。',
+          choices: [
+            { t: 'ポーン' },
+            { t: 'ナイト', why: 'キングとナイト1枚だけでは、相手のキングを詰ませられません。引き分けになってしまいます。' },
+            { t: 'どれでも同じ', why: 'ポーンが1つもなくなると、ナイトやビショップが1枚あっても、詰ませられません。' },
+          ],
+          answer: 0,
+          why: 'ポーンが1つでも残れば、8段目まで進めて、クイーンに変えられます。合言葉は、<strong>「駒は交換、ポーンは残す」</strong>。',
+        },
+      ],
+    },
+    {
+      id: 'chess.kachi-pawn', game: 'chess', title: 'ポーンを、クイーンにする', desc: '走るか、守ってから成るか',
+      steps: [
+        {
+          type: 'teach', title: 'ポーンが1つ残れば、まだチャンス',
+          body: `<p>ほかの駒がなくなっても、<strong>ポーンが1つ残っていれば</strong>、まだ勝つチャンスがあります。いちばん向こうの8段目まで進めば、クイーンに変われるからです。これを<strong>昇格（しょうかく）</strong>といいます。</p>
+            <p>まず、歩数を数えます。<strong>ポーンは、8段目まであと何歩？ 黒のキングは、そのマスまで何歩？</strong>白の番なら、ポーンの歩数が少なければ、まっすぐ走るだけで逃げきれます。</p>
+            <p>図のポーンは、あと3歩。黒のキングは、h8 まで4歩。だから、ポーンの勝ちです。</p>
+            <p>ただし、寄り道をすると、追いつかれます。<strong>走れるときは、すぐに走る。</strong></p>`,
+          board: pic('8/8/8/3k3P/8/8/7K/8', { h8: 'ok' }, [['h5', 'h8', 'ok'], ['d5', 'h8', 'ng']]),
+        },
+        go('8/8/8/P3k3/8/8/K7/8', {
+          good: ['a5a6'], foe: 'e5d6',
+          prompt: 'a5 のポーンは、8段目まであと3歩。黒のキングは、a8 まで4歩です。<strong>クイーンになるまで</strong>進めてください。',
+          hint: '数えると、ポーンのほうが早く着きます。寄り道をしないで進みましょう。',
+          tell: { '*': '<b>黒のキングが、追いつきます</b>1手おくれただけで、a8 に間に合ってしまいます。ポーンを取られて、引き分けです。' },
+          next: {
+            reply: 'e5d6', lead: 'あと2歩です。',
+            say: '<b>黒のキングが、追いかけてきます</b>', prompt: 'つづけて、<strong>勝ちになる手</strong>を指してください。',
+            good: ['a6a7'], foe: 'd6c7', hint: 'まだ、ポーンのほうが早く着きます。',
+            tell: { '*': '<b>黒のキングが、追いつきます</b>つぎに b8 か b7 へ来て、ポーンを取られてしまいます。引き分けです。' },
+            next: {
+              reply: 'd6c7', lead: 'あと1歩です。',
+              say: '<b>黒のキングは、すぐそばまで来ました</b>', prompt: 'つづけて、<strong>勝ちになる手</strong>を指してください。',
+              good: ['a7a8'], foe: 'c7b7', hint: 'c7 のキングは、a8 に届くでしょうか。',
+              tell: { '*': '<b>黒のキングが、追いつきました</b>ポーンを取られて、引き分けになります。' },
+              why: 'クイーンになりました。c7 のキングは、a8 に届かないので、取られません。<strong>あとは、クイーン1枚の勝ち方で詰ませます。</strong>',
+            },
+          },
+        }),
+        go('8/8/8/3K4/8/8/6kP/8', {
+          good: ['h2h4'],
+          prompt: '黒のキングが、h2 のポーンをねらっています。<strong>勝ちになる手</strong>を指してください。',
+          hint: 'はじめの場所にいるポーンは、1回だけ、2マス進めます。',
+          tell: {
+            h2h3: 'まだ、黒のキングのとなりです。2マス進めば、逃げきれました。',
+            took: '白のキングは遠いので、ポーンを守れません。ポーンが自分で逃げる手があります。',
+          },
+          why: '2マス進んで、逃げきりました。ここから8段目まで、あと4歩。黒のキングは、h8 まで6歩かかるので、もう追いつけません。',
+        }),
+        go('8/3Pk3/2K5/8/8/8/8/8', {
+          good: ['c6c7'],
+          prompt: 'ポーンは、あと1歩でクイーンです。でも、いま d8 へ進むと、すぐに取られてしまいます。<strong>取られないクイーンを作れる手</strong>を指してください。',
+          hint: 'd8 を、白のキングで守ってから進みます。',
+          tell: {
+            d7d8: 'd8 は、黒のキングのとなり。まだ、だれも守っていませんでした。',
+            took: '白のキングが、d7 のポーンからはなれてしまいました。',
+          },
+          next: {
+            reply: 'e7e6', lead: 'd7 も d8 も、白のキングが守っています。',
+            say: '<b>黒は、e6 へ動きました</b>', prompt: 'ポーンを<strong>クイーンに</strong>してください。',
+            good: ['d7d8'], hint: 'd8 は、c7 のキングが守っています。',
+            tell: {
+              took: '白のキングが、d7 のポーンからはなれてしまいました。',
+              '*': '<b>まだ勝てますが、もうクイーンになれます</b>d8 は、白のキングが守っています。',
+            },
+            why: '<strong>成るマスを、先にキングで守る。</strong>これで、クイーンを取られる心配はありません。',
+          },
+        }),
+        go('8/k1P5/8/2K5/8/8/8/8', {
+          good: ['c5c6', 'c5d6'], foe: 'a7b7',
+          prompt: 'ポーンは、あと1歩でクイーンです。<strong>勝ちになる手</strong>を指してください。',
+          hint: 'c8 でクイーンになったら、黒のキングの動けるマスは、いくつ残るでしょう。',
+          tell: {
+            c7c8: 'クイーンになったとたんに、黒が動けなくなりました。ルークになれば引き分けにはなりませんが、先にキングを近づけるほうが、早く勝てます。',
+            c5d5: '<b>黒のキングが、ポーンのそばへ来ました</b>このあと d6 で守っても、c8 をふさがれて、引き分けになります。',
+            '*': '<b>黒のキングが、ポーンをねらいに来ました</b>白のキングは遠くて守れません。ポーンを取られて、引き分けです。',
+          },
+          why: '先にキングを近づけて、ポーンを守りました。つぎに c8 でクイーンになります。<strong>成る前にも、相手の動けるマスを数えましょう。</strong>',
+        }),
+        go('8/1k6/8/K7/8/2P5/8/8', {
+          good: ['a5b5'], foe: { a5a4: 'b7c6', a5b4: 'b7b6', c3c4: 'b7c6' },
+          prompt: '黒のキングが近いので、ポーンだけでは走りきれません。<strong>白のキングで黒のキングと向かい合って</strong>、道をあけさせてください。',
+          hint: 'b7 のキングと、1マスあけて、まっすぐ向かい合うマスへ行きます。',
+          tell: {
+            a5b4: '<b>先に、黒から向かい合われました</b>白のキングは、もう前へ進めません。このあとは、引き分けになります。',
+            a5a4: '<b>キングが、うしろへ下がってしまいました</b>黒のキングに、ポーンの前へ来られます。このあとは、引き分けになります。',
+            c3c4: '<b>ポーンだけ先に進むと、守れません</b>黒のキングに、ポーンの前へ来られます。このあとは、引き分けになります。',
+          },
+          why: '黒の番で向かい合ったので、黒は横へよけるしかありません。<strong>キングが先に前へ出て、ポーンはそのうしろ。</strong>くわしい手順は、あとの章の「キングとポーンの終盤」で練習します。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-matome', game: 'chess', title: '勝ちきるの総復習（10問）', desc: 'どの形かを、自分で見分ける',
+      steps: [
+        {
+          type: 'teach', title: '残った駒を見て、形を思い出す',
+          body: `<p>この章の総復習です。残っている駒を見て、どの勝ち方を使うか、自分で決めてください。</p>
+            <p><strong>ルーク2枚</strong>：1枚が壁、1枚がチェック。<br>
+            <strong>クイーン</strong>：囲いをせばめて、2マスで止まる。キングを近づける。<br>
+            <strong>ルーク1枚</strong>：壁を作って、向かい合ったらチェック。<br>
+            <strong>ほかの駒も多い</strong>：同じ重さの駒を交換。<br>
+            <strong>ポーン</strong>：走るか、守ってから成る。</p>
+            <p>どの形でも、最後に<strong>ステイルメイト</strong>だけは気をつけて。</p>`,
+        },
+        stale('8/8/8/8/8/1K6/5Q2/3k4', 'f2', ['e3', 'f1', 'g2'], {
+          prompt: 'f2 のクイーンを、A・B・C のどこかへ動かします。<strong>引き分け（ステイルメイト）になってしまう</strong>のは、どこでしょう。',
+          hint: 'c2 は、白のキングがふさいでいます。残りの c1・d2・e1・e2 を、全部ふさいでしまうのは、どこでしょう。',
+          tell: { f2f1: 'チェックなので、ステイルメイトにはなりません。黒のキングは、d2 へ逃げます。' },
+          why: 'd1 のキングから見て、e3 は<strong>「ナイトの動き」の場所</strong>。チェックなしで、まわりが全部ふさがりました。',
+        }),
+        go('4R3/5k2/8/8/8/1K6/8/3R4', {
+          area: true, good: ['e8e2'],
+          prompt: '黒のキングが、e8 のルークをねらっています。まず、<strong>壁のまま、反対の端のほうへ</strong>逃がして、そこから<strong>最後まで</strong>詰ませてください。',
+          hint: '壁は、e の列です。d1 のルークと、同じ段に並ばないように。',
+          tell: {
+            e8e1: '<b>2枚が、同じ段に並びました</b>d1 のルークが、右へ行けなくなります。1つ手前にしましょう。',
+            e8e3: '<b>おしい</b>壁は守れました。あと1マス、遠くへ行けます。',
+            e8e4: '<b>まだ、近すぎます</b>黒のキングが歩いてくると、また逃げることになります。もっと遠くへ。',
+            e8e5: '<b>まだ、近すぎます</b>黒のキングが f6 へ来ると、もう、ねらわれています。',
+            d1e1: '<b>ルークは守れました。でも、2枚が同じ列に並びました</b>壁は1枚でじゅうぶん。もう1枚は、チェックのために取っておきます。',
+            d1d8: '<b>ルークは守れました。でも、2枚が同じ段に並びました</b>d8 のルークの通り道が、ふさがっています。',
+            '*': '<b>e の列の壁が、くずれました</b>黒のキングが、左へ出られるようになります。',
+          },
+          next: {
+            reply: 'f7f6', lead: 'e の列の壁は、そのままです。',
+            say: '<b>黒は、f6 へ来ました</b>', prompt: '<strong>となりの列からチェック</strong>して、黒のキングを右へ押してください。',
+            good: ['d1f1'], hint: '黒のキングは、f の列。壁は、e2 のルークです。',
+            tell: {
+              e2f2: '<b>壁のルークが、動いてしまいました</b>e の列があいたので、黒のキングは左へ逃げられます。',
+              '*': '<b>まだ、押せていません</b>f の列から、チェックできる手があります。',
+            },
+            next: {
+              reply: 'f6g5', lead: '黒のキングは、右の列へ行くしかありません。',
+              say: '<b>黒は、g5 へ動きました</b>', prompt: '<strong>もう1列、右へ押して</strong>ください。',
+              good: ['e2g2'], hint: '黒のキングは、g の列。壁は、f1 のルークに変わりました。',
+              tell: {
+                f1g1: '<b>壁のルークが、動いてしまいました</b>f の列があいたので、黒のキングは左へ逃げられます。',
+                '*': '<b>まだ、押せていません</b>g の列から、チェックできる手があります。',
+              },
+              next: {
+                reply: 'g5h4', lead: '残りは、右端の列だけです。',
+                say: '<b>黒は、右端の列に来ました</b>', prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+                hint: 'g の列は、g2 のルークがふさいでいます。もう1枚で、h の列へ。',
+                why: '縦の壁でも、ルーク2枚の進み方は同じです。',
+              },
+            },
+          },
+        }),
+        box('8/8/5Q2/8/8/8/3k4/7K', {
+          good: ['f6f3'],
+          prompt: 'クイーンを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'd2 のキングから見て「ナイトの動き」の場所で、f の列にあるのは、どこでしょう。',
+          why: 'd2 から見て、f3 は「ナイトの動き」の場所。黒のキングは、左下から出られなくなりました。',
+        }),
+        near('8/8/8/6Q1/8/8/1K6/7k', {
+          good: ['b2c1', 'b2c2', 'b2c3'],
+          prompt: '囲いは、もう3マスです。<strong>詰みに近づく手</strong>を指してください。引き分けになる手もあるので、気をつけて。',
+          hint: 'クイーンは止めておきます。g3 へ行くと、黒が動けなくなって引き分けです。',
+          why: 'クイーンは止まって、キングが近づく。2マスか3マスになったら、交代の合図です。',
+        }),
+        go('2k5/Q4K2/8/8/8/8/8/8', {
+          good: ['f7e6'],
+          prompt: '<strong>2手で詰ませます。</strong>まず、白のキングを動かして、詰みの準備をしてください。動かし方をまちがえると、引き分けです。',
+          hint: '黒のキングが動けるのは、d8 だけです。黒が d8 へ来たら、となりの d7 で詰ませます。d7 を守れるのは、どのマスでしょう。',
+          tell: {
+            f7f6: '<b>おしい。でも、2手では詰みません</b>f6 からでは、d7 を守れません。',
+            '*': '<b>その手だと、2手では詰みません</b>白のキングを、黒の行き先（d8）に近づけましょう。',
+          },
+          next: {
+            reply: 'c8d8', lead: '7段目はクイーンがふさいでいるので、黒は d8 へ動くしかありません。',
+            say: '<b>黒は、d8 へ動きました</b>', prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: 'となりで詰ませる形なら、白のキングが守っているマスへ。',
+            why: '黒の行き先が1つだけなら、<strong>先回りして、キングを置いておけます</strong>。',
+          },
+        }),
+        box('8/2R5/1k6/8/8/8/8/2K5', {
+          good: ['c7c2'],
+          prompt: '黒のキングが、c7 のルークをねらっています。ルークを動かして、囲いを<strong>いちばんせまく</strong>してください。',
+          hint: 'c の列の壁は、とても良い場所です。白のキングに守ってもらえるマスまで、すべらせます。',
+          why: 'c の列の壁のまま、c1 のキングのとなりへ。もう、ねらわれても取られません。',
+        }),
+        go('3k4/8/2K5/R7/8/8/8/8', {
+          good: ['a5e5'],
+          prompt: '<strong>2手で詰ませます。</strong>黒のほうから向かい合うように、ルークで片方の道をふさいでください。',
+          hint: '黒が c8 へ来れば、c6 のキングと向かい合います。e の列をふさぐと、どうなるでしょう。',
+          tell: {
+            c6d6: '<b>白から向かい合うと、黒は横へよけます</b>向かい合うのは、<strong>黒が動いたとき</strong>がチャンスです。',
+            '*': '<b>黒は、e の列へ逃げられます</b>右へ行けないように、e の列をふさぎましょう。',
+          },
+          next: {
+            reply: 'd8c8', lead: '黒のキングが動けるのは、c8 だけです。',
+            say: '<b>黒は、c8 へ動きました</b>キングどうしが、向かい合いました。', prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+            hint: '7段目は、白のキングがふさいでいます。8段目に、チェックで入ります。',
+            why: '<strong>行ける道を1つだけ残す</strong>と、黒のほうから向かい合ってくれます。',
+          },
+        }),
+        go('8/k7/8/8/K7/8/8/1R6', {
+          good: ['a4a5'],
+          prompt: '黒のキングは、ルークの壁で、左端の列にいます。ここから<strong>最後まで</strong>詰ませます。まず、白のキングで<strong>向かい合って</strong>ください。',
+          hint: 'a7 のキングと、1マスあけて向かい合うのは、a5 です。',
+          tell: { '*': '<b>その手だと、遠まわりです</b>b の列の壁は、もうできています。白のキングを近づけましょう。' },
+          next: {
+            reply: 'a7a8', lead: '6段目は、白のキングがふさぎました。',
+            say: '<b>黒は、すみへ下がりました</b>', prompt: '白のキングを、<strong>もう1段前へ</strong>進めてください。a6 へ行くと、b1 のルークの壁が残って、黒が動けなくなります。',
+            good: ['a5b6'], hint: 'b6 へ行けば、ルークの道がふさがって、b8 があきます。',
+            tell: { '*': '<b>その手だと、遠まわりです</b>白のキングは、もう1段前へ進めます。' },
+            next: {
+              reply: 'a8b8', lead: '黒のキングが動けるのは、b8 だけです。',
+              say: '<b>黒は、b8 へ動きました</b>キングどうしが向かい合いましたが、ルークは b の列でふさがっています。',
+              prompt: '黒のキングを、<strong>すみへ戻らせて</strong>ください。どの列をふさげばよいでしょう。',
+              good: ['b1c1'], hint: '右へ行けないように、c の列をふさぎます。',
+              tell: { '*': '<b>黒のキングは、c の列へ逃げられます</b>右へ行けないように、c の列をふさぎましょう。' },
+              next: {
+                reply: 'b8a8', lead: '黒のキングが動けるのは、a8 だけです。',
+                say: '<b>黒は、a8 へ戻りました</b>', prompt: '<strong>1手でチェックメイト</strong>にしてください。', goal: 'mate',
+                hint: 'a7 と b7 は、白のキングがふさいでいます。8段目に、チェックで入ります。',
+                why: '最後は、すみでの詰みです。ルークの道をあけたり、ふさいだりして、<strong>黒の行き先をいつも1つに</strong>しました。',
+              },
+            },
+          },
+        }),
+        hit('6k1/5pp1/2P5/p4P1p/P4q2/6RP/1P4QK/8', {
+          ans: ['g2f3'],
+          prompt: '黒のクイーンが、g3 のルークをピンしています。白は、駒の点数で6点勝っています。<strong>いちばん良い手</strong>を指してください。',
+          hint: '勝っているときは、交換です。黒のクイーンと向かい合えて、取られても取り返せるマスは、どこでしょう。',
+          misses: {
+            h2g1: 'ピンははずれますが、黒のクイーンが残るので、チェックが続きます。',
+            c6c7: 'ポーンをすぐに進めると、黒のクイーンに取られてしまいます。',
+          },
+          replies: { h2g1: 'f4c1' },
+          why: 'f3 は、g3 のルークが守っています。交換になれば、c6 のポーンを止める黒の駒は、キングだけ。黒が逃げれば、ピンもはずれます。',
+        }),
+        go('8/kP6/3K4/8/8/8/8/8', {
+          good: ['d6c7'],
+          prompt: 'ポーンは、あと1歩でクイーンです。<strong>勝ちになる手</strong>を指してください。',
+          hint: 'b8 へ進むと、黒のキングに取られてしまいます。b8 を守れるマスへ、キングを近づけます。',
+          foe: { d6c6: 'a7b8' },
+          tell: {
+            b7b8: 'b8 は、黒のキングのとなり。まだ、だれも守っていませんでした。',
+            d6c6: '<b>黒のキングに、b8 をふさがれました</b>もう、クイーンにはなれません。引き分けです。',
+            took: '白のキングが遠いので、b7 のポーンを守れませんでした。',
+          },
+          why: 'c7 のキングが、b7 と b8 の両方を守っています。つぎに、b8 で安全にクイーンになれます。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.kachi-drill', game: 'chess', title: '通しの練習', desc: '毎回ちがう場所から、3つの形を詰ませきる',
+      steps: [
+        {
+          type: 'teach', title: '3つの形を、通しで',
+          body: `<p>最後は、通しの練習です。<strong>ルーク2枚・クイーン・ルーク1枚</strong>の順に、1局ずつ。駒の場所は、毎回変わります。</p>
+            <p>それぞれ、決められた手数のうちに詰ませます。</p>
+            <p><strong>コーチ</strong>が、指すたびにひとこと教えてくれます。困ったら、「ヒント」を押してください。</p>
+            <p>同じ練習は、チェスのページの<strong>「終盤の型ドリル」</strong>で、いつでもできます。何回かやるうちに、考えなくても指せるようになります。</p>`,
+        },
+        { type: 'play', variant: 'drill_rr' },
+        { type: 'play', variant: 'drill_q' },
+        { type: 'play', variant: 'drill_r' },
+      ],
+    },
+  ];
+
+  // 「六　両取り・ピン・串刺し」の次に入れる
+  const at = chess.chapters.findIndex((c) => c.title.startsWith('七　')) + 1;
+  chess.chapters.splice(at, 0, { title: '八　勝ちきる', goal: { to: '初心者コースが終わります', done: '初心者コースが、ぜんぶ終わりました' }, lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/lessons/chess-hajime.js ──────────────────────────────
+// チェス「はじめの10手」：真ん中・駒を出す・キャスリング。
+// 問題は「どんな条件の手か」を文に書き、その条件に合う手だけを正解にする（tests/lessons.mjs が、条件と損得を2通りで確かめる）。
+const NS_DCHESS_HAJIME = (() => {
+  const { chess } = NS_DCHESS, { fen, lit, best, pic } = NS_DCHESS_TADA;
+  /** まだキングもルークも動いていない盤では、キャスリングも指せるようにする */
+  const CASTLE = { w: { k: true, q: true }, b: { k: true, q: true } };
+  /** 序盤の次の一手。書き方は「タダで取られない」の best と同じ。other ＝ 条件に合わない手への、駒ごとのひとこと { P: '…', N: '…', '*': '…' } */
+  const open = (pos, { then, ...o }) => best(pos, { show: true, aim: 'open', castle: CASTLE, ...o, ...(then ? { then: { other: null, replies: null, ...then } } : {}) });
+  /** 盤の上のマスや駒をさがす */
+  const spots = (pos, rule, { last, ...o }) => ({ type: 'spots', coords: true, board: fen(pos), rule, ...lit(last), ...(rule === 'road' ? { last } : {}), ...o });
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+
+  const LESSONS = [
+    {
+      id: 'chess.hajime-nani', game: 'chess', title: 'はじめの10手で、やること', desc: '真ん中・駒を出す・キャスリング',
+      steps: [
+        {
+          type: 'teach', title: '仕事は、3つだけ',
+          body: `<p>対局が始まったら、何を指せばいいのでしょう。はじめの10手くらい（<strong>序盤</strong>）にやることは、いつも同じ3つです。</p>
+            <p><strong>1. 真ん中へ、ポーンを進める。</strong><br>
+            <strong>2. ナイトとビショップを、外へ出す。</strong><br>
+            <strong>3. キャスリングして、キングを安全にする。</strong></p>
+            <p>図は、白が7手で3つとも終わらせた形です。ポーンが真ん中に立ち、ナイトとビショップが4枚とも出て、キングはすみに隠れています。</p>
+            <p><strong>この形を目指せば、もう迷いません。</strong>この章では、1つずつ練習します。</p>`,
+          board: pic('r1bq1rk1/ppp2pp1/2np1n1p/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1', { e4: 'ok', f3: 'ok', c3: 'ok', c4: 'ok', g5: 'ok', g1: 'ok' }),
+        },
+        spots('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', 'home', {
+          prompt: '白のナイトとビショップのうち、<strong>まだ出ていない駒</strong>（はじめの場所にいる駒）を、全部タップしてください。',
+          why: '右の2枚は、もう出ています。つぎに出すのは、この2枚です。',
+        }),
+        {
+          type: 'line', prompt: '<strong>お手本</strong>：3つの仕事を、7手で終わらせます。白の手を、案内のとおりに指してください。',
+          line: 'e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4 e1g1 e8g8 d2d3 d7d6 c1g5'.split(' '),
+          notes: {
+            0: '真ん中のポーンを、2マス進めます（e4）。', 2: 'ナイトを、真ん中へ向けて出します（f3）。', 4: 'もう1枚のナイトも出します（c3）。', 6: 'ビショップを出します（b5）。',
+            8: 'キャスリング。キングを g1 へ、2マス動かします。', 10: 'd のポーンを1マス進めて、もう1枚のビショップの道を開けます（d3）。', 12: '最後のビショップを出します（g5）。',
+          },
+          why: '7手で、ナイトとビショップが4枚とも出て、キャスリングも終わりました。',
+        },
+        {
+          type: 'teach', title: 'はじめの10手は、駒を出す競争',
+          body: `<p>はじめの形では、ビショップもルークもクイーンも、<strong>1マスも動けません</strong>。どんなに強い駒でも、家の中にいるあいだは、働いていないのと同じです。</p>
+            <p>だから、はじめの10手は<strong>「駒を出す競争」</strong>です。1手で1枚ずつ。先にたくさん出したほうが、そのあとの戦いで有利になります。</p>
+            <p>図は、どちらも5手ずつ指したところ。白は、3枚出して、キャスリングも終わりました。黒は、端のポーンばかり動かしたので、1枚も出ていません。</p>`,
+          board: pic('rnbqkbnr/1ppp1p2/4p1pp/p7/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1', { f3: 'ok', c4: 'ok', c3: 'ok', b8: 'ng', c8: 'ng', f8: 'ng', g8: 'ng' }),
+        },
+        {
+          type: 'quiz', prompt: '出ている（はじめの場所から動いた）<strong>ナイトとビショップの数</strong>が多いのは、どちらでしょう。',
+          board: pic('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/4P3/P4Q2/1PPP1PPP/RNB1KBNR'),
+          choices: [
+            { t: '黒' },
+            { t: '白', why: '白で出ているのは、クイーンだけです。ナイトとビショップは、4枚とも、はじめの場所にいます。' },
+            { t: '同じ', why: 'b8・g8・f8 から、黒の駒がどこへ行ったかを見てください。' },
+          ],
+          answer: 0,
+          why: '黒は3枚、白は0枚です。白は、クイーンを3回動かしているあいだに、おくれてしまいました。黒は、キャスリングも終わっています。',
+        },
+        {
+          type: 'quiz', prompt: 'はじめの10手で、<strong>あとまわしにしてよい</strong>のは、どれでしょう。', keepOrder: false,
+          choices: [
+            { t: 'クイーンで攻める' },
+            { t: 'ナイトを出す', why: 'ナイトは、いちばん先に出したい駒です。' },
+            { t: 'キャスリングする', why: 'キングを安全にするのは、はじめの10手の、大事な仕事です。' },
+            { t: '真ん中へポーンを進める', why: '真ん中のポーンは、1手目に進めたい駒です。' },
+          ],
+          answer: 0,
+          why: 'クイーンを早く出すと、安い駒にねらわれて、逃げまわることになります。ナイトとビショップを出してからで、十分に間に合います。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-mannaka', game: 'chess', title: '真ん中を、ポーンで取る', desc: 'e4・d4・e5・d5 の4マス',
+      steps: [
+        {
+          type: 'teach', title: '真ん中の駒は、どこへでも行ける',
+          body: `<p>盤の真ん中の4マス、<strong>e4・d4・e5・d5</strong> は、山のてっぺんのような所です。ここに立った駒は、盤のどこへでも、すぐに行けます。</p>
+            <p>図は、ナイトが行けるマスの数です。すみの a1 では、たったの<strong>2つ</strong>。真ん中の e5 では、<strong>8つ</strong>。同じ駒でも、働きが4倍もちがいます。</p>
+            <p>その大事な真ん中を、まず<strong>ポーン</strong>で取ります。ポーンが立っていると、相手の駒は近づきにくく、自分の駒は出やすくなります。</p>`,
+          board: { position: { a1: 'N', e5: 'N' }, coords: true, marks: { a1: 'ng', b3: 'move', c2: 'move', e5: 'ok', d7: 'move', f7: 'move', c6: 'move', g6: 'move', c4: 'move', g4: 'move', d3: 'move', f3: 'move' } },
+        },
+        spots(START, 'mid', {
+          prompt: '盤の<strong>真ん中の4マス</strong>を、全部タップしてください。',
+          why: 'ここを先に取ったほうが、駒を動かしやすくなります。',
+        }),
+        open(START, {
+          ans: ['e2e4', 'd2d4'],
+          prompt: '白の1手目です。<strong>真ん中の4マスへ、ポーンを1つ</strong>進めてください。',
+          hint: 'd か e の列のポーンを、2マス進めます。',
+          other: { P: 'そのマスは、真ん中の4マス（e4・d4・e5・d5）に入っていません。', N: 'ナイトを先に出すのも、良い手です。でも、ここでは、ポーンで真ん中を取ってください。' },
+          why: '真ん中を取りながら、うしろの駒の道も開きました。e4 でも d4 でも、良い1手目です。',
+        }),
+        spots('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR', 'road', {
+          last: 'e2e4',
+          prompt: '白が、ポーンを e4 へ進めました。この1手で<strong>ななめの道が開いた、白の駒</strong>を、全部タップしてください。',
+          not: { e1: 'キングも1マス動けるようになりました。でも、さがすのは、ななめに走れる駒です。', g1: 'ナイトは、ポーンを飛びこえられるので、はじめから出られます。' },
+          why: 'ポーンを1つ動かしただけで、2枚の駒が出られるようになりました。端のポーンでは、こうはなりません。',
+        }),
+        open('rnbqkbnr/1ppppppp/p7/8/4P3/8/PPPP1PPP/RNBQKBNR', {
+          last: 'a7a6',
+          ans: ['d2d4'],
+          prompt: '黒は、端のポーンを動かしました。白は、<strong>真ん中に、もう1つポーンをならべて</strong>ください。',
+          hint: 'e4 のとなりに立てるポーンは、どれでしょう。',
+          misses: { d2d3: 'd3 では、真ん中の4マスに届きません。2マス進めます。', e4e5: 'e5 も真ん中ですが、ポーンは1つのままです。もう1つのポーンを、ならべてください。' },
+          other: { P: 'そのマスは、真ん中の4マスに入っていません。', '*': '駒を出すのも、大事な仕事です。でも、ここでは、真ん中にもう1つポーンをならべてください。' },
+          why: 'e4 と d4 に、ポーンがならびました。白にとって、いちばん良い形です。黒の駒は、真ん中へ出にくくなります。',
+        }),
+        open('rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', {
+          last: 'd7d6',
+          ans: ['d2d4'],
+          prompt: '黒は、e5 のポーンを d6 のポーンで守りました。白は、<strong>真ん中のマスへポーンを進めて</strong>、e5 のポーンにぶつけてください。',
+          hint: 'd のポーンを、2マス進めます。',
+          misses: { d2d3: 'd3 では、黒のポーンにぶつかりません。2マス進めます。' },
+          other: { P: 'そのポーンは、e5 のポーンにぶつかりません。', '*': '駒を出すのも、大事な仕事です。でも、ここでは、真ん中のポーンをふやしてください。' },
+          why: 'd4 のポーンは、取られても、f3 のナイトですぐに取り返せます。真ん中でポーンがぶつかると、白の駒が出やすくなります。',
+        }),
+        {
+          type: 'teach', title: 'ポーンで取り返すなら、真ん中へ',
+          body: `<p>駒を取り返せるポーンが、2つあることがあります。どちらで取り返せばいいのでしょう。</p>
+            <p>そんなときの目安は、<strong>「真ん中へ近づくほうのポーンで取る」</strong>です。</p>
+            <p>図では、黒が c3 のナイトを取りました。b2 のポーンで取り返すと、b の列から c の列へ。<strong>真ん中へ1つ近づきます</strong>。d2 のポーンで取り返すと、真ん中から離れてしまいます。</p>
+            <p>いつも正しいわけではありませんが、迷ったときは、これで大丈夫です。</p>`,
+          board: pic('rnbqk2r/pppp1ppp/5n2/4p3/2B1P3/2b2N2/PPPP1PPP/R1BQK2R', {}, [['b2', 'c3', 'ok'], ['d2', 'c3', 'ng']]),
+        },
+        open('rnbqkb1r/ppp1pppp/8/3p4/3P4/4P1n1/PPP2PPP/RN1QKBNR', {
+          last: 'h5g3',
+          ans: ['h2g3'],
+          prompt: '黒のナイトが、g3 のビショップを取りました。<strong>真ん中へ近づくほうのポーン</strong>で、取り返してください。',
+          hint: '取り返せるのは、f2 と h2 のポーンです。g の列へ動いて、真ん中に近づくのは、どちらでしょう。',
+          misses: {
+            f2g3: '取り返せましたが、f のポーンは、真ん中から離れました。e3 のポーンの守りも、なくなっています。',
+            f1b5: 'チェックはできますが、黒は c6 のポーンで防ぎながら、ビショップをねらってきます。先に、g3 のナイトを取り返しましょう。',
+          },
+          replies: { f1b5: 'c7c6' },
+          why: '端のポーンが、1つ真ん中へ近づきました。前があいたので、h1 のルークも働きはじめます。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-knight', game: 'chess', title: 'ナイトは、真ん中へ向けて', desc: 'f3 と c3 が、いちばんの場所',
+      steps: [
+        {
+          type: 'teach', title: 'はじめに出すのは、ナイト',
+          body: `<p>駒の中で、いちばん出しやすいのが<strong>ナイト</strong>です。ほかの駒を飛びこえられるので、道を開けなくても出られます。</p>
+            <p>行き先は、<strong>f3 と c3</strong>。真ん中の4マスに、1手で届く場所です。</p>
+            <p>図で、緑の c3 のナイトと、赤の h3 のナイトをくらべてください。c3 からは、真ん中の <strong>d5 と e4</strong> に届きます。端の h3 からは、真ん中に1つも届きません。</p>
+            <p>ナイトは、<strong>端ではなく、真ん中へ向けて</strong>。これが基本です。</p>`,
+          board: { position: { ...fen('8/8/8/8/8/8/PPPPPPPP/R1BQKB1R'), c3: 'N', h3: 'N' }, coords: true, marks: { c3: 'ok', h3: 'ng' }, arrows: [{ from: 'c3', to: 'd5', c: 'ok' }, { from: 'c3', to: 'e4', c: 'ok' }] },
+        },
+        spots('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', 'aim', {
+          from: 'f3',
+          prompt: 'f3 のナイトが<strong>1手で行ける、真ん中のマス</strong>を、全部タップしてください。真ん中は、e4・d4・e5・d5 の4マスです。',
+          why: '真ん中の2マスを、いっしょに見張っています。',
+        }),
+        {
+          type: 'quiz', prompt: '真ん中のナイトは、8つのマスに行けます。では、<strong>端の h3 のナイト</strong>が行けるマスは、いくつでしょう。',
+          board: { position: { h3: 'N' }, coords: true, marks: { h3: 'target' } },
+          choices: [
+            { t: '4つ' },
+            { t: '2つ', why: '2つになるのは、a1 や h1 のような、すみにいるときです。' },
+            { t: '6つ', why: 'h3 からは、右へは行けません。左の4マスだけを数えます。' },
+            { t: '8つ', why: '右がわは、盤の外です。行けるマスは、半分になります。' },
+          ],
+          answer: 0,
+          why: 'g1・f2・f4・g5 の4つです。端に出すと、働きが半分になってしまいます。',
+        },
+        open('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR', {
+          last: 'e7e5',
+          ans: ['g1f3'],
+          prompt: '黒の e5 のポーンは、だれも守っていません。<strong>ナイトを出しながら</strong>、e5 をねらってください。',
+          hint: '右のナイトを、真ん中へ向けて出します。',
+          misses: { b1c3: 'c3 も良い場所です。でも、c3 からは、e5 に届きません。', d1h5: 'e5 はねらえますが、出したのはクイーンです。黒がナイトを出すたびに、追いかけられてしまいます。' },
+          other: { N: 'そのマスからは、e5 に届きません。' },
+          why: '駒を出す手と、相手をねらう手が、1手でいっしょにできました。',
+        }),
+        open('rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR', {
+          last: 'g8f6',
+          ans: ['b1c3'],
+          prompt: '黒のナイトが、e4 のポーンをねらっています。<strong>ナイトを出して</strong>、e4 を守ってください。',
+          hint: 'e4 に届くナイトの場所は、c3 です。',
+          misses: { e4e5: 'ポーンを進めて、ナイトを追い払う手です。これも良い手ですが、ここでは、ナイトを出してください。', d2d3: 'ポーンで守れました。でも、ここでは、駒を出しながら守ってください。' },
+          why: 'ナイトを出しながら、e4 のポーンも守れました。',
+        }),
+        open('r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R', {
+          last: 'e5d4',
+          ans: ['f3d4'],
+          prompt: '黒のポーンが、d4 のポーンを取りました。<strong>真ん中へナイトを進めて</strong>、取り返してください。',
+          hint: 'f3 のナイトは、d4 に届きます。',
+          other: { any: '取り返さないと、ポーン1つの損のままです。' },
+          why: 'ナイトが、真ん中の d4 に立ちました。ここから、8つのマスに行けます。',
+        }),
+        open('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', {
+          last: 'b8c6',
+          ans: ['b1c3'],
+          prompt: '白のナイトは、まだ1枚しか出ていません。<strong>もう1枚のナイト</strong>も、真ん中へ向けて出してください。',
+          hint: 'b1 のナイトを、真ん中に届くマスへ。',
+          misses: { b1a3: '端の a3 からは、真ん中の4マスに、1つも届きません。' },
+          other: { '*': 'それも良い手です。でも、ここでは、b1 のナイトを出してください。' },
+          why: '2枚のナイトが、真ん中の4マスを全部にらんでいます。ナイトは f3 と c3。この形を、まず覚えてください。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-bishop', game: 'chess', title: 'ビショップは、道を開けてから', desc: 'ポーンが動くと、出られる',
+      steps: [
+        {
+          type: 'teach', title: 'ポーンの手は、ビショップの準備',
+          body: `<p>ビショップは、ななめに走る駒です。前のポーンがどかないと、1マスも動けません。</p>
+            <p>e のポーンが動くと、f1 のビショップの道が開きます。d のポーンが動くと、c1 のビショップの道が開きます。<strong>真ん中のポーンを進める手は、ビショップを出す準備</strong>でもあるのです。</p>
+            <p>気をつけることが、1つあります。<strong>まだ動いていない真ん中のポーンの、すぐ前に出さない</strong>こと。図の d3 のビショップは、d2 のポーンをふさいでいます。ポーンが動けないので、c1 のビショップも、ずっと出られません。</p>`,
+          board: pic('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3B1N2/PPPP1PPP/RNBQK2R', { d3: 'ng', d2: 'target', c1: 'target' }),
+        },
+        spots('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', 'opens', {
+          from: 'c1',
+          prompt: 'c1 のビショップは、まだ動けません。動くと<strong>道が開くポーン</strong>を、全部タップしてください。',
+          why: 'ふつうは、d のポーンを動かします。真ん中の守りにもなるからです。',
+        }),
+        {
+          type: 'quiz', prompt: 'f1 のビショップを出します。<strong>いちばん良いマス</strong>は、A・B・C のどれでしょう。', keepOrder: true,
+          board: pic('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR', { c4: 'lA', d3: 'lB', a6: 'lC' }),
+          choices: [
+            { t: 'A（c4）' },
+            { t: 'B（d3）', why: 'd2 のポーンの、すぐ前です。ポーンも、c1 のビショップも、動けなくなります。' },
+            { t: 'C（a6）', why: 'a6 には、黒の b7 のポーンが届いています。すぐに取られてしまいます。' },
+          ],
+          answer: 0,
+          why: 'c4 のビショップは、黒の弱い所の f7 を、遠くからねらっています。d のポーンのじゃまにもなりません。',
+        },
+        open('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R', {
+          last: 'b8c6',
+          ans: ['f1c4'],
+          prompt: 'ビショップの道が開いています。<strong>黒の f7 のポーンをねらうマス</strong>へ、ビショップを出してください。',
+          hint: 'f7 から、ななめにたどると、e6・d5・c4 です。',
+          misses: { f1b5: 'これも良い場所です。c6 のナイトをねらっています。でも、f7 には届きません。' },
+          other: { B: 'そのマスからは、f7 に届きません。', '*': 'それも悪くありません。でも、ここでは、ビショップを出してください。' },
+          why: 'f7 は、キングだけが守っている、黒の弱い所です。c4 のビショップは、対局のあいだ、ずっとそこをにらみます。',
+        }),
+        open('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', {
+          last: 'f8c5',
+          ans: ['d2d3'],
+          prompt: 'c1 のビショップの道を、<strong>d のポーン</strong>で開けてください。ポーンを取られないように、気をつけましょう。',
+          hint: 'd3 と d4 の、どちらなら、取られずにすむでしょう。',
+          misses: { d2d4: 'd4 には、黒のポーン・ナイト・ビショップの3枚が届いています。白の守りは2枚なので、ポーン1つの損になります。' },
+          replies: { d2d4: 'e5d4' },
+          other: { P: 'ここでは、d のポーンを動かしてください。', '*': 'それも悪くありません。でも、ここでは、d のポーンで道を開けてください。' },
+          why: 'c1 のビショップの道が開きました。e4 のポーンの守りも、1枚ふえています。',
+        }),
+        open('rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR', {
+          last: 'd7d5',
+          ans: ['c1f4', 'c1g5'],
+          prompt: 'つぎに e のポーンを1マス進めると、c1 のビショップは出られなくなります。その前に、<strong>c1 のビショップを、4段目か5段目</strong>へ出してください。',
+          hint: 'c1 から右上へ、d2・e3・f4・g5・h6 とたどれます。',
+          misses: { c2c4: 'これも良い手です（クイーンズギャンビットという作戦です）。でも、ここでは、c1 のビショップを出してください。' },
+          replies: { c2c4: '' },
+          other: { B: 'もう少し遠くまで出しましょう。4段目か5段目です。', '*': 'それも悪くありません。でも、ここでは、c1 のビショップを出してください。' },
+          why: 'ポーンの外へ出られました。このあと e のポーンを進めれば、もう1枚のビショップの道も開きます。',
+        }),
+        open('rnbqk2r/ppp2ppp/3bpn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R', {
+          last: 'f8d6',
+          ans: ['f1d3', 'f1e2', 'f1b5'],
+          prompt: '残っているのは、f1 のビショップです。<strong>安全なマス</strong>へ出してください。正解は、1つではありません。',
+          hint: 'c4 には黒の d5 のポーン、a6 には b7 のポーンが届いています。',
+          other: { '*': 'それも悪くありません。でも、ここでは、f1 のビショップを出してください。' },
+          why: 'キングの右がわが、すっかりあきました。つぎの手で、もうキャスリングができます。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-ikkai', game: 'chess', title: '1手で1枚。同じ駒は1回だけ', desc: '何回も動かすと、出おくれる',
+      steps: [
+        {
+          type: 'teach', title: '同じ駒を動かすと、1手おくれる',
+          body: `<p>はじめの10手は、駒を出す競争です。いちばん速いのは、<strong>1手で1枚ずつ、まだ動いていない駒を出す</strong>こと。</p>
+            <p>同じ駒を2回、3回と動かすと、そのあいだに、相手は別の駒を出してきます。</p>
+            <p>図の黒は、4手のうち3手を、ナイト1枚に使いました。白は、そのあいだに、ポーンを真ん中に2つならべて、ナイトも出しています。</p>
+            <p>ただし、例外が2つあります。<strong>ねらわれたとき</strong>と、<strong>タダの駒を取れるとき</strong>。このときは、2回目でも動かします。</p>`,
+          board: pic('rnbqkb1r/ppp1pppp/1n1p4/4P3/3P4/5N2/PPP2PPP/RNBQKB1R', { d4: 'ok', e5: 'ok', f3: 'ok', b6: 'ng' }),
+        },
+        open('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R', {
+          last: 'f8c5',
+          ans: ['b1c3', 'b1d2', 'c1e3', 'c1d2', 'c1g5'],
+          prompt: '<strong>まだ1回も動いていない</strong>ナイトかビショップを、安全で、端ではないマスへ出してください。正解は、1つではありません。',
+          hint: 'b1 のナイトと、c1 のビショップが残っています。',
+          why: '新しい駒が、1枚働きはじめました。この調子で、1手に1枚ずつです。',
+        }),
+        {
+          type: 'quiz', prompt: '白の番です。<strong>駒を出す競争</strong>で、いちばん進むのは、どの手でしょう。',
+          board: pic('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', {}, [['b1', 'c3', 'tone'], ['c4', 'b3', 'tone'], ['h2', 'h3', 'tone']]),
+          choices: [
+            { t: 'b1 のナイトを c3 へ' },
+            { t: 'c4 のビショップを b3 へ', why: 'ビショップは、もう出ています。ねらわれてもいないのに、もう1回動かすと、1手おくれます。' },
+            { t: 'h2 のポーンを h3 へ', why: '端のポーンを動かしても、駒は1枚も出ません。' },
+          ],
+          answer: 0,
+          why: 'まだ動いていない駒を出したのは、この手だけです。',
+        },
+        {
+          type: 'quiz', prompt: 'f7 を2枚でねらおうとして、<strong>もう出ているナイト</strong>を g5 へ動かすと、どうなるでしょう。',
+          board: pic('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', { g5: 'target' }, [['f3', 'g5', 'tone']]),
+          choices: [
+            { t: '黒のクイーンに、タダで取られる' },
+            { t: 'つぎに f7 を取って勝てる', why: 'つぎは黒の番です。g5 のナイトに、黒の駒が届いていないかを見てください。' },
+            { t: 'とくに何も起きない', why: 'd8 から g5 まで、ななめの道が開いています。' },
+          ],
+          answer: 0,
+          why: 'd8 のクイーンから g5 まで、ななめの道が開いています。g5 は、だれも守っていません。',
+        },
+        open('r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R', {
+          last: 'a7a6',
+          ans: ['b5a4', 'b5c6', 'b5c4', 'b5e2'],
+          prompt: '黒のポーンが、b5 のビショップをねらいました。<strong>ねらわれた駒は、2回目でも動かします</strong>。安全なマスへ逃がすか、c6 のナイトと交換してください。はじめの場所の f1 と、d2 のポーンの前の d3 は、のぞきます。',
+          hint: 'ビショップが、つぎに取られないマスをさがします。',
+          misses: { b5f1: 'はじめの場所へ戻ると、出していないのと同じです。', b5d3: 'd2 のポーンの、すぐ前です。ポーンも、c1 のビショップも、出られなくなります。' },
+          why: 'ビショップを助けられました。ポーンにねらわれた駒は、守るのではなく、逃げるか交換します。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-tempo', game: 'chess', title: '出しながら、ねらう', desc: '1手で、仕事を2つ',
+      steps: [
+        {
+          type: 'teach', title: 'ねらわれた相手は、1手使って逃げる',
+          body: `<p>いちばん得なのは、<strong>駒を出しながら、相手の駒をねらう手</strong>です。相手は、ねらわれた駒を逃がすのに、1手使います。そのあいだに、こちらは、つぎの駒を出せます。</p>
+            <p>とくに<strong>クイーン</strong>は、いちばん高い駒。安い駒にねらわれたら、かならず逃げなければいけません。</p>
+            <p>図の黒は、早くクイーンを h4 へ出しました。白は、f3 へナイトを出しただけで、クイーンを追いかけています。<strong>出す手が、そのまま攻めになりました</strong>。</p>`,
+          board: pic('rnb1kbnr/pppp1ppp/8/4P3/7q/5N2/PPP1PPPP/RNBQKB1R', { f3: 'ok', h4: 'ng' }, [['f3', 'h4', 'ok']]),
+        },
+        open('rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR', {
+          last: 'd8d5',
+          ans: ['b1c3'],
+          prompt: '黒のクイーンが、もう真ん中へ出てきました。<strong>駒を出しながら</strong>、クイーンをねらってください。',
+          hint: 'd5 に届くナイトの場所は、c3 です。',
+          misses: {
+            c2c4: 'クイーンはねらえますが、動いたのはポーンです。駒を出しながら、ねらいましょう。',
+            b2b3: 'クイーンが e5 へ来て、チェックと、a1 のルークへのねらいが、いっしょにかかりました。', b2b4: 'クイーンが e5 へ来て、チェックと、a1 のルークへのねらいが、いっしょにかかりました。',
+            g1h3: 'ビショップに取られました。ポーンで取り返すと、今度は、h1 のルークを取られてしまいます。',
+          },
+          replies: { b2b3: 'd5e5', b2b4: 'd5e5', g1h3: 'c8h3' },
+          other: { N: 'ナイトは出ましたが、クイーンに届いていません。' },
+          why: '黒は、クイーンを逃がすのに1手使います。白は、そのあいだに、つぎの駒を出せます。',
+        }),
+        open('rnb1kbnr/pppp1ppp/8/4p1q1/4P3/2N5/PPPP1PPP/R1BQKBNR', {
+          last: 'd8g5',
+          ans: ['g1f3'],
+          prompt: '黒のクイーンが、g5 へ出てきました。ナイトを出して、<strong>クイーンと e5 のポーンを、いっしょに</strong>ねらってください。',
+          hint: 'g5 と e5 の、両方に届くナイトの場所が、1つあります。',
+          misses: {
+            g1h3: 'クイーンはねらえますが、端の h3 からは、e5 に届きません。', d2d4: 'c1 のビショップの道が開いて、クイーンをねらえました。これも良い手です。でも、ここでは、ナイトを使ってください。',
+            d2d3: 'c1 のビショップの道が開いて、クイーンをねらえました。でも、ここでは、ナイトを使ってください。',
+          },
+          other: { N: 'ナイトは出ましたが、クイーンに届いていません。' },
+          why: 'クイーンが逃げるあいだに、白は、つぎの駒を出せます。',
+        }),
+        open('rnb1kbnr/ppp1pppp/8/4q3/8/2N5/PPPP1PPP/R1BQKBNR', {
+          last: 'd5e5',
+          ans: ['f1e2'],
+          prompt: '黒のクイーンに、チェックされました。<strong>ビショップを出しながら</strong>、チェックを防いでください。',
+          hint: 'クイーンとキングの間に入ります。',
+          misses: { g1e2: 'チェックは防げました。でも、ナイトは f3 へ出したいところです。ここでは、ビショップを使ってください。', d1e2: 'クイーンどうしが、ぶつかりました。ここでは、ビショップを使ってください。' },
+          then: {
+            reply: 'g8f6', lead: 'チェックを防ぎながら、ビショップが出ました。',
+            say: '<b>黒は、ナイトを出しました</b>クイーンは、まだ e5 にいます。', prompt: '<strong>ナイトを出しながら</strong>、クイーンをねらってください。', ans: ['g1f3'],
+            hint: 'e5 に届くマスへ、g1 のナイトを出します。',
+            misses: { d2d4: 'ポーンで、クイーンをねらえました。これも良い手です。でも、ここでは、駒を出しながら、ねらってください。' },
+            why: '白は、3枚目の駒が出ました。黒のクイーンは、逃げてばかり。つぎの手で、白はキャスリングもできます。',
+          },
+        }),
+        open('rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR', {
+          last: 'g8f6',
+          ans: ['e4e5'],
+          prompt: '<strong>真ん中のポーンを進めながら</strong>、f6 のナイトをねらってください。',
+          hint: 'ポーンが取れるのは、ななめ前です。',
+          misses: { b1c3: 'e4 を守る、良い手です。でも、ここでは、ポーンで追いかけてください。' },
+          other: { P: 'そのポーンは、f6 のナイトに届きません。' },
+          then: {
+            reply: 'f6d5', lead: 'ナイトは、逃げるしかありません。',
+            say: '<b>黒のナイトは、d5 へ逃げました</b>', prompt: '今度は、<strong>ナイトかビショップを出しながら</strong>、d5 のナイトをねらってください。', ans: ['b1c3', 'f1c4'],
+            hint: 'd5 に届くのは、c3 のナイトか、c4 のビショップです。',
+            misses: { c2c4: 'ナイトはねらえますが、またポーンの手です。駒を出しながら、ねらいましょう。' },
+            other: { N: 'そのマスからは、d5 に届きません。', B: 'そのマスからは、d5 に届きません。', P: 'ポーンではなく、駒を出しましょう。' },
+            why: '黒は、同じナイトばかり動かしています。白は、真ん中を取って、駒も出ました。',
+          },
+        }),
+        open('rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR', {
+          last: 'd5c4',
+          ans: ['e2e3', 'e2e4'],
+          prompt: '黒が、c4 のポーンを取りました。<strong>f1 のビショップの道を開けて</strong>、c4 のポーンをねらい返してください。',
+          hint: 'e のポーンが動くと、f1 から c4 まで、道が開きます。',
+          misses: { d1a4: 'チェックしながら、c4 もねらえます。でも、クイーンを早く使うことになります。ビショップの道を開けましょう。' },
+          other: { P: 'そのポーンでは、ビショップの道が開きません。' },
+          why: 'つぎに、ビショップでポーンを取り返せます。取り返しながら、ビショップも出られます。',
+        }),
+        open('r1bqk1nr/pppp1ppp/2n5/2b5/3NP3/8/PPP2PPP/RNBQKB1R', {
+          last: 'f8c5',
+          ans: ['c1e3'],
+          prompt: 'd4 のナイトを、黒の2枚がねらっています。<strong>ビショップを出しながら</strong>、守りをふやしてください。',
+          hint: 'c1 のビショップの道は、もう開いています。d4 のとなりへ。',
+          misses: { c2c3: 'ポーンで守れました。でも、ここでは、駒を出しながら守ってください。', d4b3: 'ナイトは助かりました。でも、同じナイトを、また動かすことになります。ここでは、ビショップで守ってください。' },
+          why: '守りが2枚になりました。出す手と、守る手が、1手でいっしょにできています。',
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-queen', game: 'chess', title: 'クイーンは、あとから', desc: '早く出すと、追いかけられる',
+      steps: [
+        {
+          type: 'teach', title: '強い駒ほど、早く出すと損',
+          body: `<p>クイーンは、いちばん強い駒です。だから、早く使いたくなります。でも、<strong>強い駒ほど、早く出すと損</strong>をします。</p>
+            <p>クイーンは9点。3点のナイトやビショップにねらわれただけで、逃げなければいけません。逃げるたびに、相手の駒が1枚ずつ出てきます。</p>
+            <p>図の白は、5手のうち4手を、クイーン1枚に使いました。ナイトもビショップも、まだ1枚も出ていません。黒は、そのあいだに3枚出して、いまもクイーンをねらっています。</p>
+            <p><strong>クイーンは、ナイトとビショップを出してから</strong>。この順番を守りましょう。</p>`,
+          board: pic('r2qkb1r/ppp2ppp/2np1n2/4p3/4P1b1/5Q2/PPPP1PPP/RNB1KBNR', { f3: 'ng', g4: 'ok', c6: 'ok', f6: 'ok' }, [['g4', 'f3', 'ng']]),
+        },
+        open('r1bqkbnr/pppp1p1p/2n3p1/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR', {
+          last: 'g7g6',
+          ans: ['h5f3', 'h5d1'],
+          prompt: '早く出た白のクイーンが、g6 のポーンにねらわれました。<strong>つぎにねらわれても困らない、安全なマス</strong>へ逃がしてください。正解は、1つではありません。',
+          hint: '黒が、つぎに d のポーンを進めてきても、c6 のナイトを d4 へ進めてきても、困らないマスをさがします。',
+          misses: {
+            h5g4: '黒のポーンが d5 へ進むと、c8 のビショップの道が開きます。クイーンとビショップが、いっしょにねらわれました。',
+            h5h3: '黒のポーンが d5 へ進むと、c8 のビショップの道が開きます。クイーンとビショップが、いっしょにねらわれました。',
+            h5e2: '黒のナイトが d4 へ来て、クイーンと c2 のポーンが、いっしょにねらわれました。また、クイーンで逃げることになります。',
+          },
+          replies: { h5g4: 'd7d5', h5h3: 'd7d5', h5e2: 'c6d4' },
+          why: 'クイーンは助かりました。でも、クイーンに2手も使ったのに、駒は1枚しか出ていません。早く出すと、こうなります。',
+        }),
+        open('rnb1kbnr/ppp1pppp/2q5/8/8/2N5/PPPP1PPP/R1BQKBNR', {
+          last: 'd5c6',
+          ans: ['f1b5'],
+          prompt: '黒のクイーンは、c6 へ逃げました。<strong>ビショップを出して、クイーンをつかまえて</strong>ください。',
+          hint: 'クイーンのうしろに、キングがいます。その線の上に、ビショップを出します。',
+          other: { any: 'いまは、もっと大きな得があります。黒のクイーンとキングが、ななめにならんでいます。' },
+          then: {
+            reply: 'c6b5', lead: 'うしろにキングがいるので、クイーンは、横へ逃げられません。',
+            say: '<b>黒は、クイーンでビショップを取りました</b>', prompt: 'そのクイーンを、<strong>取り返して</strong>ください。', ans: ['c3b5'],
+            hint: 'b5 に届くのは、c3 のナイトです。', other: { any: '早く取り返しましょう。b5 のクイーンに、届く駒があります。' },
+            why: '3点のビショップで、9点のクイーンを取れました。早く出たクイーンは、こうしてつかまることもあります。',
+          },
+        }),
+        open('rnb1kbnr/pp1ppppp/8/q1pP4/8/8/PPP1PPPP/RNBQKBNR', {
+          last: 'd8a5',
+          ans: ['c1d2'],
+          prompt: '黒のクイーンに、チェックされました。<strong>ビショップを出して</strong>防ぎながら、クイーンをねらってください。',
+          hint: 'a5 から e1 まで、b4・c3・d2 とたどれます。',
+          misses: { d1d2: 'クイーンどうしが、ぶつかりました。ここでは、ビショップを出してください。', b1c3: 'チェックは防げました。でも、クイーンには届いていません。', b1d2: 'チェックは防げました。でも、クイーンには届いていません。', c2c3: 'チェックは防げました。でも、ポーンの手なので、駒は出ていません。' },
+          why: '防ぐ・出す・ねらう。1手で、3つの仕事ができました。',
+        }),
+        open('rnb1kbnr/pppp1ppp/6q1/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R', {
+          last: 'f6g6',
+          ans: ['f3e5'],
+          prompt: '黒のクイーンが、g6 へ動きました。<strong>クイーンをねらいながら</strong>、守りのなくなったポーンを取ってください。',
+          hint: 'e5 のポーンを、だれも守っていません。',
+          other: { any: 'いまは、タダで取れるポーンがあります。クイーンも、いっしょにねらえます。' },
+          why: 'タダのポーンを取りながら、クイーンもねらっています。黒は、クイーンを2回動かして、ポーンまで取られてしまいました。',
+        }),
+        {
+          type: 'quiz', prompt: 'クイーンを出すのは、いつごろがよいでしょう。',
+          choices: [
+            { t: 'ナイトとビショップを出したあと' },
+            { t: '1手目か2手目', why: '安い駒にねらわれて、逃げまわることになります。' },
+            { t: '対局の最後まで出さない', why: 'いちばん強い駒なので、使わないのは、もったいないです。出す順番が、あとなだけです。' },
+          ],
+          answer: 0,
+          why: '味方の駒がそろってから出すと、クイーンは、追いかけられずに働けます。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-4te', game: 'chess', title: '4手で負けない', desc: 'f7 と f2 を、ねらわれたら',
+      steps: [
+        {
+          type: 'teach', title: 'キングだけが守っているポーン',
+          body: `<p>はじめの形には、弱い所が1つずつあります。黒は <strong>f7</strong>、白は <strong>f2</strong> のポーンです。守っているのは、<strong>キングだけ</strong>だからです。</p>
+            <p>ここに、相手の<strong>クイーンとビショップの2枚</strong>が向いたら、要注意。ほうっておくと、クイーンに取られて<strong>チェックメイト</strong>です。</p>
+            <p>わずか4手で終わるので、「4手詰め（スカラーズメイト）」と呼ばれています。</p>
+            <p>図は、白が f7 をねらっているところ。黒が守らないと、つぎの手で終わりです。</p>`,
+          board: pic('r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR', { f7: 'ng' }, [['h5', 'f7', 'ng'], ['c4', 'f7', 'ng']]),
+        },
+        spots('rnbqk1nr/pppp1ppp/8/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR', 'hit', {
+          at: 'f7', marks: { f7: 'target' },
+          prompt: '黒の <strong>f7 のポーンをねらっている白の駒</strong>を、全部タップしてください。',
+          why: '2枚が向いているのに、守りはキング1枚だけ。黒がほうっておくと、つぎの手で詰みです。',
+        }),
+        open('r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR', {
+          side: 'b', flip: true, last: 'd1h5',
+          ans: ['g7g6', 'd8e7', 'd8f6', 'g8h6'],
+          prompt: '<strong>あなたは、黒</strong>です（黒が手前）。つぎに f7 を取られると、詰みです。<strong>防いで</strong>ください。',
+          hint: 'クイーンの道をふさぐか、f7 の守りをふやします。',
+          misses: { g8f6: 'クイーンはねらえますが、f7 を取られて、詰みになりました。いちばん多いまちがいです。', d8h4: 'f7 を取られました。キングは d8 へ逃げるしかなく、つぎに f8 も取られて、詰みになります。' },
+          why: 'これで詰みはありません。クイーンの道をふさぐ g6 か、f7 を守るクイーンの e7 が、よく使われます。',
+        }),
+        open('r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR', {
+          side: 'b', flip: true, last: 'h5f3',
+          ans: ['g8f6'],
+          prompt: '<strong>あなたは、黒</strong>です（黒が手前）。白のクイーンが f3 へ動いて、また f7 をねらっています。<strong>ナイトを真ん中へ向けて出して</strong>、防いでください。',
+          hint: 'f3 から f7 までの、道の途中に出します。',
+          misses: { g8h6: '詰みは防げました。でも、端の h6 より、道をふさぐ f6 のほうが、ナイトが働きます。', d8f6: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。', d8e7: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。', d8h4: 'f7 を取られました。キングは d8 へ逃げるしかなく、つぎに f8 も取られて、詰みになります。' },
+          why: '道をふさぎながら、駒も出ました。白のクイーンは、もう f7 をねらえません。',
+        }),
+        open('rnb1k1nr/pppp1ppp/8/2b1p3/4P2q/P6P/1PPP1PP1/RNBQKBNR', {
+          last: 'd8h4',
+          ans: ['d1e2', 'd1f3'],
+          prompt: '黒のクイーンとビショップが、白の <strong>f2</strong> をねらっています。<strong>詰まされないように</strong>、防いでください。',
+          hint: 'f2 の守りをふやせるのは、白のクイーンです。',
+          misses: {
+            g1f3: 'クイーンはねらえますが、f2 を取られて、詰みになりました。',
+            g2g3: 'クイーンはねらえますが、e4 のポーンを、チェックしながら取られました。つぎに、h1 のルークも取られてしまいます。',
+            d2d4: 'ビショップの道はふさげましたが、e4 のポーンを、チェックしながら取られました。',
+          },
+          replies: { g2g3: 'h4e4', d2d4: 'h4e4' },
+          why: 'f2 の守りが2枚になりました。早めにクイーンを出したのは、しかたがありません。詰みを防ぐのが先です。',
+        }),
+        open('rnb1k1nr/pppp1ppp/5q2/2b1p3/4P3/P1N5/1PPP1PPP/R1BQKBNR', {
+          last: 'd8f6',
+          ans: ['g1f3'],
+          prompt: '黒のクイーンが、f6 から <strong>f2</strong> をねらっています。<strong>ナイトを真ん中へ向けて出して</strong>、防いでください。',
+          hint: 'f6 から f2 までの、道の途中に出します。',
+          misses: { g1h3: '詰みは防げました。でも、端の h3 より、道をふさぐ f3 のほうが、ナイトが働きます。', d1f3: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。', d1e2: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。' },
+          why: '道をふさぎながら、駒も出ました。防ぐ手と出す手が、1手でいっしょにできています。',
+        }),
+        {
+          type: 'quiz', prompt: '4手詰めを、<strong>自分から</strong>ねらうのは、良い作戦でしょうか。',
+          choices: [
+            { t: '良くない。防がれると、クイーンが追いかけられる' },
+            { t: '良い。防ぐ方法がない', why: 'クイーンの道をふさぐ、f7 の守りをふやすなど、防ぎ方はいくつもあります。' },
+            { t: '良い。失敗しても損はしない', why: '防がれたあと、早く出たクイーンが、安い駒にねらわれます。' },
+          ],
+          answer: 0,
+          why: '知っている相手には通じません。自分がやられないように、<strong>防ぎ方</strong>だけ覚えておきましょう。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-castle', game: 'chess', title: 'キャスリングまで、あと何手？', desc: 'どかす駒は、2枚だけ',
+      steps: [
+        {
+          type: 'teach', title: '右なら、2枚どかすだけ',
+          body: `<p>3つ目の仕事は、<strong>キャスリング</strong>です。キングを2マス横へ動かすと、ルークが飛びこえて、となりに来ます。1手で、キングを守りながら、ルークも真ん中へ近づきます。</p>
+            <p>右（キング側）なら、どかすのは <strong>f1 のビショップと g1 のナイト</strong>の2枚だけ。はじめの10手で、十分に間に合います。</p>
+            <p>できないのは、こんなときです。<br>
+            <strong>1.</strong> キングか、そのルークが、もう動いた<br>
+            <strong>2.</strong> 間に駒がいる<br>
+            <strong>3.</strong> いま、チェックされている<br>
+            <strong>4.</strong> キングが<strong>通るマス</strong>か、着くマスを、ねらわれている</p>`,
+          board: pic('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', { e1: 'sel', g1: 'target', f1: 'hint' }, [['e1', 'g1', 'tone']]),
+        },
+        spots('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR', 'path', {
+          wing: 'k',
+          prompt: '白は、右（キング側）へキャスリングしたいと思っています。<strong>先にどかさなければいけない駒</strong>を、全部タップしてください。',
+          why: 'この2枚は、どちらも、早く出したい駒です。出していけば、自然にキャスリングできるようになります。',
+        }),
+        spots('rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR', 'path', {
+          wing: 'q',
+          prompt: '左（クイーン側）へもキャスリングできます。そのとき、<strong>先にどかさなければいけない駒</strong>を、全部タップしてください。',
+          not: { a1: 'ルークは、キャスリングでいっしょに動く駒です。動かしてはいけません。' },
+          why: 'こちらは3枚。だから、ふつうは、2枚ですむ右のほうが早くできます。',
+        }),
+        open('rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/3P4/PPP2PPP/RNBQK1NR', {
+          last: 'f8c5',
+          ans: ['g1f3', 'g1e2'],
+          prompt: '<strong>つぎの手でキャスリングできるように</strong>、じゃまな駒を、良いマスへ出してください。',
+          hint: 'キングとルークの間に、まだ1枚残っています。',
+          misses: { g1h3: '道はあきました。でも、c8 のビショップの道が開くと、h3 のナイトを取られて、キングの前がくずれます。' },
+          other: { '*': '駒は出ました。でも、キングとルークの間の駒が、まだ残っています。' },
+          then: {
+            reply: 'b8c6', lead: 'キングとルークの間が、あきました。',
+            say: '<b>黒も、ナイトを出しました</b>', prompt: '<strong>キャスリング</strong>してください。', ans: ['e1g1'],
+            hint: 'キングをタップして、g1 をタップします。', other: { any: 'ここでは、キャスリングしてください。' },
+            why: 'キングは g1、ルークは f1 へ。4手で、キングが安全になりました。',
+          },
+        }),
+        {
+          type: 'quiz', prompt: '白は、いま右へ<strong>キャスリングできる</strong>でしょうか。', keepOrder: true,
+          board: pic('rn1qkb1r/p1pp1ppp/bp2pn2/8/4P3/5NP1/PPPP1PBP/RNBQK2R', { e1: 'sel', f1: 'target', g1: 'target' }),
+          choices: [
+            { t: 'できない。f1 を、黒のビショップがねらっているから' },
+            { t: 'できる。間に駒がいないから', why: '間はあいています。でも、キングが通る f1 に、a6 のビショップが届いています。' },
+            { t: 'できない。ナイトがもう動いたから', why: 'ナイトは関係ありません。動いてはいけないのは、キングとルークだけです。' },
+          ],
+          answer: 0,
+          why: 'a6 から、b5・c4・d3・e2・f1 と、ななめの道が通っています。キングは、ねらわれているマスを通れません。',
+        },
+        open('rn1qkb1r/p1pp1ppp/bp2pn2/8/4P3/5NP1/PPPP1PBP/RNBQK2R', {
+          last: 'g8f6',
+          ans: ['d2d3'],
+          prompt: 'a6 のビショップが f1 をねらっているので、白はキャスリングできません。<strong>d のポーンで、ビショップの道をふさいで</strong>ください。',
+          hint: 'ななめの道は、a6・b5・c4・d3・e2・f1 です。',
+          misses: { d2d4: 'd4 では、道がふさがりません。しかも、e4 のポーンを取られました。', c2c4: '道はふさげました。でも、c4 のポーンは守りがないので、取られて、また道が開いてしまいます。' },
+          replies: { c2c4: 'a6c4' },
+          other: { P: 'そのポーンでは、道がふさがりません。', '*': 'それも悪くありません。でも、ここでは、ポーンで道をふさいでください。' },
+          then: {
+            reply: 'b8c6', lead: 'ビショップの道が、ふさがりました。e4 のポーンも、いっしょに守れています。',
+            say: '<b>黒は、ナイトを出しました</b>', prompt: 'これで、できるようになりました。<strong>キャスリング</strong>してください。', ans: ['e1g1'],
+            hint: 'キングをタップして、g1 をタップします。', other: { any: 'ここでは、キャスリングしてください。' },
+            why: 'できないときは、<strong>じゃまをしているものを、1つずつ片づける</strong>。これで、たいていできるようになります。',
+          },
+        }),
+      ],
+    },
+    {
+      id: 'chess.hajime-king', game: 'chess', title: '真ん中のキングは、ねらわれる', desc: 'e の列があいたら、いそいで逃げる',
+      steps: [
+        {
+          type: 'teach', title: 'e の列は、キングへの通り道',
+          body: `<p>真ん中のポーンどうしがぶつかると、交換になって、<strong>e の列</strong>があくことがあります。</p>
+            <p>e の列は、はじめのキングが立っている列です。そこに相手の<strong>ルークかクイーン</strong>が来ると、キングがまっすぐねらわれます。間にいる駒は、動けなくなってしまいます。</p>
+            <p>図の白は、もうキャスリングしたので安全です。しかも、f1 へ来たルークが、つぎに e1 へ行けます。黒のキングは、まだ真ん中。<strong>先にキャスリングしたほうが、先に攻められる</strong>のです。</p>
+            <p>e の列があきそうになったら、早めにキャスリングしましょう。</p>`,
+          board: pic('r1bqkbnr/pp1n1pp1/2p4p/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1', { e8: 'ng', g1: 'ok' }, [['f1', 'e1', 'tone'], ['e1', 'e8', 'ng']]),
+        },
+        {
+          type: 'quiz', prompt: '<strong>キングが危ない</strong>のは、どちらでしょう。', keepOrder: true,
+          board: pic('r2qkbnr/1pp5/p1n1p2p/3p1pp1/3P4/2NPPNB1/PP3PPP/R2Q1RK1'),
+          choices: [
+            { t: '白', why: '白のキングは、もうキャスリングして、3つのポーンの後ろに隠れています。' },
+            { t: '黒' },
+          ],
+          answer: 1,
+          why: '黒のキングは、まだ真ん中です。しかも、f・g・h のポーンを進めたので、まわりがすかすか。右へも左へも、隠れにくくなっています。',
+        },
+        open('r3kbnr/ppp1qppp/2n5/3p4/3P4/5B2/PPP2PPP/RNBQ1RK1', {
+          last: 'b8c6',
+          ans: ['f1e1'],
+          prompt: 'e の列があいています。黒のクイーンのうしろには、キングがいます。<strong>ルークを1回動かして</strong>、クイーンをつかまえてください。',
+          hint: 'ルークを、クイーンと同じ列へ動かします。',
+          misses: { f3d5: 'タダのポーンを取れました。でも、もっと大きな得があります。', b1c3: 'ナイトは出ました。でも、もっと大きな得があります。' },
+          other: { any: 'もっと大きな得があります。黒のクイーンとキングが、同じ列にならんでいます。' },
+          then: {
+            reply: 'e7e1', lead: 'クイーンが横へ逃げると、うしろのキングが取られてしまいます。だから、逃げられません。',
+            say: '<b>黒は、しかたなく、クイーンでルークを取りました</b>', prompt: '<strong>取り返して</strong>ください。', ans: ['d1e1'],
+            hint: 'e1 に届くのは、d1 のクイーンです。',
+            why: '5点のルークで、9点のクイーンを取れました。黒が早めにキャスリングしていれば、こうはなりませんでした。',
+          },
+        }),
+        open('rnbqkb1r/pppp1ppp/5n2/4N3/8/8/PPPPQPPP/RNB1KB1R', {
+          last: 'e4f6',
+          ans: ['e5c6'],
+          prompt: 'e の列に、白のクイーン・白のナイト・黒のキングが、まっすぐならんでいます。<strong>ナイトがどくと、クイーンのチェック</strong>になります。どきながら、黒のクイーンもねらってください。',
+          hint: 'd8 に届くマスは、c6・e6・f7・b7 です。',
+          misses: { e5g6: 'チェックになって、ルークもねらえます。でも、もっと高い駒をねらえるマスがあります。', e5f7: 'チェックになりますが、f7 のナイトは、キングに取られてしまいます。' },
+          other: { N2: 'チェックになりました。でも、そのマスからは、黒のクイーンに届きません。', any: 'いまは、もっと大きな得があります。e5 のナイトを、動かしてみましょう。' },
+          then: {
+            reply: 'f8e7', lead: 'チェックなので、黒は、先にキングを守らなければいけません。',
+            say: '<b>黒は、ビショップでチェックを防ぎました</b>', prompt: '<strong>黒のクイーン</strong>を取ってください。', ans: ['c6d8'],
+            hint: 'c6 のナイトから、d8 へ届きます。', other: { any: 'いまは、クイーンを取れます。' },
+            why: '9点のクイーンを取れました。e の列があいているのに、キングを真ん中に置いたまま、いそいで取り合いをしたのが、黒の失敗です。',
+          },
+        }),
+        {
+          type: 'quiz', prompt: '<strong>とくに早く</strong>キャスリングしたほうがよいのは、どんなときでしょう。',
+          choices: [
+            { t: '真ん中のポーンが、交換でなくなったとき' },
+            { t: '端のポーンが、進んだとき', why: '端のポーンが動いても、真ん中のキングへの道は開きません。' },
+            { t: '相手のナイトが、1枚出たとき', why: 'ナイトが1枚出ただけなら、まだいそがなくても大丈夫です。' },
+          ],
+          answer: 0,
+          why: '真ん中のポーンがなくなると、e や d の列があいて、ルークやクイーンが、キングをまっすぐねらえるようになります。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-10te', game: 'chess', title: '10手たったら、点検する', desc: '残っている仕事を、見つける',
+      steps: [
+        {
+          type: 'teach', title: '5つの点検',
+          body: `<p>10手くらい指したら、手を止めて、自分の形を点検しましょう。</p>
+            <p><strong>1.</strong> 真ん中へ、ポーンを進めたか<br>
+            <strong>2.</strong> ナイトとビショップは、出たか<br>
+            <strong>3.</strong> キャスリングしたか<br>
+            <strong>4.</strong> クイーンを、早く出しすぎていないか<br>
+            <strong>5.</strong> 駒を、タダで取られていないか</p>
+            <p>終わっていない仕事があれば、<strong>つぎの手は、それで決まり</strong>です。「何を指せばいいか分からない」ときほど、この点検が役に立ちます。</p>
+            <p>図の白は、あと1つ残っています。どれか、分かりますか。答えは、<strong>c1 のビショップ</strong>です。</p>`,
+          board: pic('r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1', { c1: 'ng' }),
+        },
+        open('r2qk2r/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NPBN2/PPP2PPP/R2QK2R', {
+          last: 'c8g4',
+          ans: ['e1g1'],
+          prompt: '真ん中のポーンは進みました。ナイトとビショップも、4枚とも出ています。<strong>残っている仕事</strong>を、1手でしてください。',
+          hint: 'キングは、まだ真ん中にいます。',
+          misses: { d3d4: '黒の e5 のポーンに取られました。取ったポーンが、白のナイトとビショップを、いっしょにねらっています。' },
+          replies: { d3d4: 'e5d4' },
+          other: { any: 'それより、まだ終わっていない仕事があります。' },
+          why: 'これで、3つの仕事が全部終わりました。',
+        }),
+        open('r1bq1rk1/ppp2ppp/2nbpn2/3p4/3P1B2/3BPN2/PPP2PPP/RN1Q1RK1', {
+          last: 'b8c6',
+          ans: ['b1c3', 'b1d2'],
+          prompt: '真ん中のポーンは進みました。キャスリングも終わっています。<strong>まだ出ていない駒</strong>を見つけて、良いマスへ出してください。',
+          hint: 'はじめの場所に、ナイトかビショップが1枚残っています。',
+          why: 'ナイトとビショップが、4枚とも出ました。ここからが、中盤の始まりです。',
+        }),
+        open('rnbq1rk1/ppp1bppp/4pn2/3p4/8/2N1PN2/PPPPBPPP/R1BQ1RK1', {
+          last: 'e8g8',
+          ans: ['d2d4'],
+          prompt: 'ナイトは2枚とも出て、キャスリングも終わりました。でも、白のポーンは、<strong>まだ真ん中の4マスに1つもいません</strong>。真ん中へ進めてください。',
+          hint: 'd のポーンを、2マス進めます。',
+          misses: { e3e4: '真ん中へは進めました。でも、e4 には黒の d5 のポーンと f6 のナイトが届いていて、守りが足りません。' },
+          replies: { e3e4: 'd5e4' },
+          other: { P: 'そのマスは、真ん中の4マス（e4・d4・e5・d5）に入っていません。' },
+          why: '真ん中に、しっかりしたポーンが立ちました。e3 のポーンが支えているので、かんたんには取られません。',
+        }),
+        {
+          type: 'quiz', prompt: '点検してみましょう。白の<strong>終わっていない仕事</strong>は、どれでしょう。',
+          board: pic('r2qkb1r/pp1b1ppp/2n1pn2/1Bpp4/3P1B2/2N1PN2/PPP2PPP/R2QK2R'),
+          choices: [
+            { t: 'キャスリング' },
+            { t: '真ん中へ、ポーンを進める', why: '白のポーンは、もう d4 に立っています。' },
+            { t: 'ナイトとビショップを出す', why: '白のナイトとビショップは、4枚とも出ています。はじめの場所を見てください。' },
+          ],
+          answer: 0,
+          why: 'キングは、まだ e1 です。f1 と g1 があいているので、つぎの手で、すぐにキャスリングできます。',
+        },
+        {
+          type: 'quiz', prompt: 'どちらも7手ずつ指しました。<strong>はじめの仕事が進んでいる</strong>のは、どちらでしょう。', keepOrder: true,
+          board: pic('rnb1kbnr/pppp1pp1/5q2/4p3/2B1P3/2NP1NPp/PPP2P1P/R1BQ1RK1'),
+          choices: [
+            { t: '白' },
+            { t: '黒', why: '黒は、クイーンと端のポーンばかり動かしています。ナイトもビショップも、1枚も出ていません。' },
+          ],
+          answer: 0,
+          why: '白は、駒が3枚出て、キャスリングも終わりました。黒は、まだ0枚。このあとは、白のほうが、ずっと指しやすくなります。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-drill', game: 'chess', title: 'はじめの10手の総復習（10問）', desc: 'どの仕事かを、自分で見つける',
+      steps: [
+        {
+          type: 'teach', title: 'まとめの10問',
+          body: `<p>この章で習ったことを、まぜて出します。迷ったら、この順番で見てください。</p>
+            <p><strong>1.</strong> ねらわれている駒はないか（とくに f2）<br>
+            <strong>2.</strong> タダで取れる駒はないか<br>
+            <strong>3.</strong> 残っている仕事はどれか（真ん中・駒を出す・キャスリング）</p>
+            <p>同じ手で、2つの仕事ができれば、もっと良い手です。</p>`,
+        },
+        spots('rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR', 'home', {
+          prompt: '白のナイトとビショップのうち、<strong>まだ出ていない駒</strong>を、全部タップしてください。',
+          why: 'まだ3枚も残っています。1手に1枚ずつ、出していきましょう。',
+        }),
+        open('rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR', {
+          last: 'c7c6',
+          ans: ['d2d4'],
+          prompt: '黒は、ポーンを1マスだけ進めました。白は、<strong>真ん中のポーンを2つに</strong>ふやしてください。',
+          hint: 'e4 のとなりに、もう1つならべます。',
+          misses: { d2d3: 'd3 では、真ん中の4マスに届きません。2マス進めます。', e4e5: 'e5 も真ん中ですが、ポーンは1つのままです。' },
+          other: { P: 'そのマスは、真ん中の4マスに入っていません。', '*': '駒を出すのも、大事な仕事です。でも、ここでは、真ん中のポーンをふやしてください。' },
+          why: 'e4 と d4。相手がのんびりしているうちに、真ん中を2つとも取れました。',
+        }),
+        open('rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR', {
+          last: 'g8f6',
+          ans: ['d2d3'],
+          prompt: '黒のナイトが、e4 のポーンをねらっています。<strong>c1 のビショップの道も開けながら</strong>、e4 を守ってください。',
+          hint: 'ポーンで守ると、道も開きます。',
+          misses: { b1c3: 'ナイトで守れました。良い手です。でも、c1 のビショップの道は、まだ開いていません。', d1e2: '守れましたが、クイーンを早く使いました。', d1f3: '守れましたが、クイーンを早く使いました。' },
+          why: '守る手と、道を開ける手が、1手でいっしょにできました。',
+        }),
+        open('rnbqk1nr/pppp1ppp/8/2b1p3/4P3/5N2/PPPP1PPP/RNBQKB1R', {
+          last: 'f8c5',
+          ans: ['f3e5'],
+          prompt: '黒は、e5 のポーンを守らずに、ビショップを出しました。白の<strong>いちばん得な手</strong>を指してください。',
+          hint: 'e5 のポーンを、だれか守っていますか。',
+          misses: { b1c3: '良い形です。でも、いまは、タダで取れるポーンがあります。', d2d4: '真ん中へ進む手です。でも、いまは、タダで取れるポーンがあります。' },
+          other: { any: 'いまは、もっと得な手があります。だれも守っていないポーンを、さがしてください。' },
+          why: '同じナイトを2回動かしましたが、これは例外です。<strong>タダの駒は、2回目でも取ります</strong>。',
+        }),
+        open('rnb1kbnr/ppp2ppp/4p3/3q4/3PN3/8/PPP2PPP/R1BQKBNR', {
+          last: 'd8d5',
+          ans: ['e4c3'],
+          prompt: '黒のクイーンが、e4 のナイトをねらっています。<strong>クイーンをねらい返せるマス</strong>へ、ナイトを動かしてください。',
+          hint: 'd5 に届くナイトの場所は、c3・e3・f4・b4・c7・e7・b6・f6 です。',
+          misses: { e4f6: 'チェックしながらねらえますが、f6 のナイトは、取られてしまいます。', f1d3: 'ナイトは守れました。これも悪くありません。でも、ここでは、クイーンをねらい返してください。', d1d3: 'ナイトは守れました。でも、ここでは、クイーンをねらい返してください。' },
+          other: { N2: 'ナイトは逃げられました。でも、そのマスからは、クイーンに届きません。', Q: 'クイーンを使うより、ナイトを動かして、ねらい返しましょう。' },
+          why: '逃げる手が、そのまま攻めになりました。今度は、黒のクイーンが逃げる番です。',
+        }),
+        open('rnb1k1nr/pppp1ppp/5q2/2b1p3/2B1P3/2N5/PPPP1PPP/R1BQK1NR', {
+          last: 'd8f6',
+          ans: ['g1f3'],
+          prompt: '黒のクイーンが、f6 へ出てきました。黒の<strong>ねらいを防ぎながら</strong>、ナイトを出してください。',
+          hint: '黒のクイーンとビショップが、2枚とも向いているマスがあります。',
+          misses: { g1h3: '詰みは防げました。でも、端の h3 より、道をふさぐ f3 のほうが、ナイトが働きます。', d1f3: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。', d1e2: '詰みは防げました。でも、ここでは、ナイトを出しながら防いでください。', c3d5: 'クイーンはねらえますが、f2 を取られて、詰みになりました。' },
+          why: '黒のねらいは、f2 での詰みでした。道をふさぎながら、キャスリングの準備もできています。',
+        }),
+        open('rnb1kbnr/pp2pppp/8/2pp4/3P1B2/2N1P3/PqP2PPP/R2QKBNR', {
+          last: 'b6b2',
+          ans: ['c3d5'],
+          prompt: '黒は、クイーンで b2 のポーンを取りました。そのあいだに、真ん中のポーンの<strong>守りがなくなっています</strong>。ナイトで取ってください。',
+          hint: 'd8 にいたクイーンがいなくなって、守りがなくなったポーンは、どれでしょう。',
+          other: { N2: 'そのナイトは、真ん中のポーンに届きます。どのポーンの守りが、なくなったでしょう。', any: 'いまは、ナイトで、タダのポーンを取れます。' },
+          why: '真ん中に、強いナイトが立ちました。つぎに c7 へ飛びこんで、キングとルークをいっしょにねらえます。クイーンの1人旅は、こうして損をします。',
+        }),
+        open('r1bqk2r/pppp1ppp/2n2n2/1B2p3/1b2P3/2N2N2/PPPP1PPP/R1BQK2R', {
+          last: 'f8b4',
+          ans: ['e1g1'],
+          prompt: 'ナイトは2枚とも出て、右のビショップも出ました。いま、<strong>キングを安全にする手</strong>を指してください。',
+          hint: 'キングとルークの間は、もうあいています。',
+          misses: { c3d5: 'b4 のビショップをねらえます。でも、ここでは、キングを安全にしてください。' },
+          replies: { c3d5: '' },
+          other: { any: 'それより、いまは、キングを安全にしましょう。' },
+          why: '5手で、キャスリングまで終わりました。とても早いです。',
+        }),
+        open('rnbqk2r/ppp2ppp/4pn2/3p4/1b1P4/5NP1/PPP1PPBP/RNBQK2R', {
+          last: 'f8b4',
+          ans: ['b1c3', 'c1d2', 'b1d2', 'c2c3'],
+          prompt: 'もうすぐキャスリングできるところで、チェックされました。<strong>あとでキャスリングできるように</strong>、チェックを防いでください。正解は、1つではありません。',
+          hint: 'キングが動くと、もうキャスリングはできません。b4 と e1 の間に、駒かポーンを入れます。',
+          other: { N2: 'チェックは防げました。でも、同じナイトを、また動かしています。まだ動いていない駒で、防げませんか。' },
+          why: 'キングは動かずにすみました。チェックがなくなったので、つぎの手で、キャスリングできます。',
+        }),
+        {
+          type: 'quiz', prompt: '白の番です。白の、<strong>つぎの1手</strong>として、いちばん良いのはどれでしょう。',
+          board: pic('r1bq1rk1/ppppbppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1'),
+          choices: [
+            { t: 'b1 のナイトを c3 へ' },
+            { t: 'c4 のビショップを b5 へ', why: 'ビショップは、もう出ています。まだ出ていない駒が、2枚残っています。' },
+            { t: 'd1 のクイーンを e2 へ', why: '悪くはありませんが、先に出したい駒が、2枚残っています。' },
+            { t: 'a2 のポーンを a4 へ', why: '端のポーンを動かしても、駒は1枚も出ません。' },
+          ],
+          answer: 0,
+          why: '真ん中・キャスリングは、もう終わりました。残っている仕事は、<strong>b1 のナイトと c1 のビショップを出す</strong>ことです。',
+        },
+      ],
+    },
+    {
+      id: 'chess.hajime-play', game: 'chess', title: 'はじめの10手を、指してみる', desc: '10手たったら、5つの仕事を点検',
+      steps: [
+        {
+          type: 'teach', title: '10手だけ、指してみよう',
+          body: `<p>さいごは、本物の盤で、はじめの10手を指します。相手は、コンピューターの黒です。</p>
+            <p>10手たつと、<strong>5つの点検</strong>が出ます。4つできていれば、合格です。</p>
+            <p>相手の手には、かならずねらいがあります。指す前に、<strong>「ねらわれている駒はないか」</strong>を見るのも、忘れないでください。</p>
+            <p>点検のあとは、そのまま続きを指すこともできます。何回でも、やり直せます。</p>`,
+        },
+        { type: 'play', variant: 'open10', goals: ['chess.opening'] },
+      ],
+    },
+  ];
+
+  // 「五　タダで取られない・タダで取る」の次に入れる
+  const at = chess.chapters.findIndex((c) => c.title.startsWith('五　')) + 1;
+  chess.chapters.splice(at, 0, { title: '六　はじめの10手', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/lessons/shogi-kumi.js ────────────────────────────────
+// 将棋「囲いと攻めの組み立て」：飛車の場所を決める → 玉を囲う → 攻めの駒を集めて、歩をぶつける。
+// 問題は「どんな条件の手か」を文に書き、その条件に合う手だけを正解にする（tests/lessons.mjs が、条件と損得を2通りで確かめる）。
+const NS_DSHOGI_KUMI = (() => {
+  const { shogi } = NS_DSHOGI, BIG = NS_SHOGI.BIG;
+  /** 局面の文字を読む。前半が盤（9筋から1筋へ、1段目から順に）、後半が持ち駒。大文字が自分、小文字が相手 */
+  const pos = (t) => {
+    const [rows, hand = ''] = t.split(' '), board = {}, hands = { b: {}, w: {} };
+    rows.split('/').forEach((row, r) => {
+      let f = 9;
+      for (const c of row.match(/\+?[a-z]|\d/gi)) { if (/\d/.test(c)) f -= Number(c); else board[`${f--}${r + 1}`] = c; }
+    });
+    for (const [, n, c] of hand.matchAll(/(\d*)([a-z])/gi)) hands[/[A-Z]/.test(c) ? 'b' : 'w'][c.toUpperCase()] = Number(n || 1);
+    return { board, hands, turn: 'b' };
+  };
+  /** '*P27'＝2七に歩を打つ、'3827'＝3八から2七へ動かす、末尾の '+' は成り */
+  const mv = (x) => (x[0] === '*' ? { drop: x[1], to: x.slice(2) } : { from: x.slice(0, 2), to: x.slice(2, 4), promote: x.endsWith('+') });
+  /** 直前の手のマスに、印をつける */
+  const lit = (last) => (last ? { marks: Object.fromEntries((last[0] === '*' ? [last.slice(2)] : [last.slice(0, 2), last.slice(2, 4)]).map((q) => [q, 'last'])) } : {});
+  /** 正解のあとの続き。reply＝相手の応手、say＝応手の説明、ans＝つぎの正解、then＝そのまた続き */
+  const next = ({ ans, reply, then, ...text }) => ({ misses: null, replies: null, other: null, hint: null, ...text, reply: mv(reply), answers: ans.map(mv), ...(then ? { follow: next(then) } : {}) });
+  /**
+   * 組み立ての次の一手。ans＝正解（条件に合って、損をしない手は全部）、last＝直前の相手の手、
+   * misses＝まちがいやすい手への説明、replies＝そのとき盤で見せる相手の手、other＝条件に合わない手への、駒ごとのひとこと、then＝正解のあとの続き
+   */
+  const kumi = (t, { ans, last, then, ...rest }) => ({
+    type: 'bestmove', shape: BIG, coords: true, show: true, aim: 'kumi', gentle: true, soft: '<b>もっと良い手があります</b>',
+    state: pos(t), answers: ans.map(mv), ...lit(last), ...rest, ...(then ? { follow: next(then) } : {}),
+  });
+  /** 盤の上のマスや駒をさがす */
+  const spots = (t, rule, { last, ...o }) => ({ type: 'spots', shape: BIG, coords: true, state: pos(t), rule, ...lit(last), ...o });
+  /** 説明用の盤。arrows＝[もとのマス, 行き先, 色]（ok＝緑、ng＝赤） */
+  const pic = (t, marks = {}, arrows = []) => ({ shape: BIG, coords: true, position: pos(t).board, marks, arrows: arrows.map(([from, to, c = 'ok']) => ({ from, to, c })) });
+
+  const LESSONS = [
+    {
+      id: 'shogi.kumi-nani', game: 'shogi', title: '1局の組み立て', desc: '飛車の場所・囲い・攻め',
+      steps: [
+        {
+          type: 'teach', title: '仕事は、3つだけ',
+          body: `<p>将棋は、駒が40枚もあります。何から手をつけるか、迷いますよね。でも、はじめの20手くらい（<strong>序盤</strong>）にやることは、いつも同じ3つです。</p>
+            <p><strong>1. 飛車の場所を決める。</strong>（右のまま使うか、左へ動かすか）<br>
+            <strong>2. 玉を囲う。</strong>（金と銀に、守ってもらう）<br>
+            <strong>3. 攻めの駒を集めて、歩をぶつける。</strong></p>
+            <p>図は、手前（あなた）が、3つとも準備できた形です。飛車は左の6筋。玉は右で、緑の金と銀に守られています。左の銀は前へ出て、攻めを待っています。</p>
+            <p><strong>この順番で指せば、もう迷いません。</strong>この章では、1つずつ練習します。</p>`,
+          board: pic('ln3g1nl/1r2gskb1/p3sp1p1/2ppp1p1p/1p7/2PPS3P/PPB1PPPP1/3RG1SK1/LN3G1NL', { 28: 'ok', 38: 'ok', 49: 'ok', 58: 'ok', 68: 'hint', 56: 'hint' }),
+        },
+        spots('ln3gsnl/1r1sg1kb1/p2p1p1pp/2p1p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL', 'guard', {
+          prompt: '手前の玉のすぐそば（2マス以内）で、玉を守っている<strong>金と銀</strong>を、全部タップしてください。',
+          why: 'この2枚が、玉の盾（たて）です。5八の金も、あと1マス寄れば助けに行けます。金と銀を3枚そばに置くのが、囲いの基本です。',
+        }),
+        {
+          type: 'quiz', prompt: '<strong>玉を囲い終わっている</strong>のは、どちらでしょう。',
+          board: pic('ln1gk1snl/1r4gb1/p3pp1pp/2pps1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL'),
+          choices: [
+            { t: '手前（あなた）' },
+            { t: '向こう（相手）', why: '相手の玉は、まだはじめの場所（5一）です。真ん中の玉は、右からも左からも攻められます。' },
+            { t: 'どちらも終わっている', why: '2つの玉の場所を、見くらべてください。片方は、まだはじめの場所です。' },
+          ],
+          answer: 0,
+          why: 'あなたの玉は2八。となりに銀、そのそばに金が2枚います。相手の玉は、まだ真ん中です。戦いが始まると、この差が大きくなります。',
+        },
+        {
+          type: 'quiz', prompt: '<strong>攻め</strong>に使うのは、どの駒でしょう。',
+          choices: [
+            { t: '飛車・角・銀・桂' },
+            { t: '金2枚と玉', why: '金は、玉のそばで守るのが得意な駒です。玉は、攻めには使いません。' },
+            { t: '歩だけ', why: '歩は、攻めのきっかけを作ります。でも、歩だけでは、相手の守りを破れません。' },
+          ],
+          answer: 0,
+          why: '攻めは、飛車・角・銀・桂。守りは、金2枚ともう1枚の銀。これが、役割の目安です。',
+        },
+        kumi('lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B5R1/LNSGKGSNL', {
+          last: '8384',
+          ans: ['2868'],
+          prompt: 'はじめの仕事は、飛車の場所を決めることです。<strong>飛車を、左の6筋へ</strong>動かしてください。',
+          hint: '飛車は、横へどこまでも動けます。6筋は、左から4つ目です。',
+          other: { R: '飛車は動きました。でも、ここでは、6筋へ動かしてください。', any: 'まず、飛車の場所を決めましょう。' },
+          why: '左から4つ目の筋に置くので、<strong>四間飛車（しけんびしゃ）</strong>といいます。飛車を左で使うので、玉は右へ囲います。',
+        }),
+        {
+          type: 'quiz', prompt: '手前（あなた）の形です。序盤の3つの仕事のうち、<strong>まだ残っている</strong>のは、どれでしょう。',
+          board: pic('lnsg1gsnl/1k3r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1BK1GS1R1/LNSG3NL'),
+          choices: [
+            { t: '攻めの駒を、前へ出す' },
+            { t: '玉を囲う', why: '玉は7八へ移りました。金2枚と銀1枚が、そばにいます。囲いは終わっています。' },
+            { t: '飛車の場所を決める', why: '飛車は、右のまま使っています。「動かさない」のも、場所の決め方の1つです。' },
+          ],
+          answer: 0,
+          why: '右の銀が、まだ4八にいます。つぎは、この銀を前へ出して、攻めの準備をします。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-hisha', game: 'shogi', title: '玉は、飛車と反対がわへ', desc: '飛車の近くは、戦いになる',
+      steps: [
+        {
+          type: 'teach', title: '飛車のいる所は、戦いの場所',
+          body: `<p>飛車は、いちばん強い攻めの駒です。だから、飛車のいる筋では、かならず戦いが起こります。</p>
+            <p>そこに玉がいると、まきこまれてしまいます。玉は、<strong>飛車と反対がわ</strong>へ囲います。</p>
+            <p><strong>・飛車を右のまま使う（居飛車 いびしゃ）</strong> → 玉は左へ<br>
+            <strong>・飛車を左へ動かす（振り飛車 ふりびしゃ）</strong> → 玉は右へ</p>
+            <p>図は、飛車を右のまま使う形です。玉は、矢印のように左へ動かします。</p>`,
+          board: pic('lnsgkgsnl/5r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1B3S1R1/LNSGKG1NL', { 28: 'hint', 59: 'ok' }, [['59', '68'], ['68', '78']]),
+        },
+        kumi('ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R5/LNSGKGSNL', {
+          last: '7162',
+          ans: ['5948'],
+          prompt: '飛車を左へ動かしました。<strong>玉を、飛車からはなれる向きへ</strong>、1マス動かしてください。',
+          hint: '飛車は6八。玉は、その反対の、右へ動かします。',
+          misses: { 5958: '5八は、まだ真ん中です。飛車からも、はなれていません。' },
+          other: { any: 'いまは、玉を動かしましょう。' },
+          why: 'このあと、玉は 3八 → 2八 と進んで、囲いに入ります。',
+        }),
+        kumi('lnsgkgsnl/5r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1B3S1R1/LNSGKG1NL', {
+          last: '8242',
+          ans: ['5968'],
+          prompt: '飛車は、右のまま使います。<strong>玉を、飛車からはなれる向きへ</strong>、1マス動かしてください。',
+          hint: '飛車は2八。玉は、その反対の、左へ動かします。',
+          misses: { 5958: '5八は、まだ真ん中です。飛車からも、はなれていません。' },
+          other: { any: 'いまは、玉を動かしましょう。' },
+          why: 'このあと、玉は 7八 へ進んで、囲いに入ります。',
+        }),
+        {
+          type: 'quiz', prompt: '玉（5九）の行き先として、<strong>いちばん良い</strong>のは、A・B・C のどこでしょう。',
+          board: pic('ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R5/LNSGKGSNL', { 28: 'lA', 58: 'lB', 78: 'lC' }),
+          choices: [
+            { t: 'A（2八）' },
+            { t: 'B（5八）', why: '真ん中の玉は、右からも左からも攻められます。' },
+            { t: 'C（7八）', why: '飛車（6八）のとなりです。飛車がねらわれると、玉までいっしょに攻められます。' },
+          ],
+          answer: 0,
+          why: '飛車は6筋なので、反対がわの右へ囲います。2八なら、飛車から4筋はなれています。',
+        },
+        {
+          type: 'quiz', prompt: '相手は、飛車を4二へ動かしました。<strong>相手の玉</strong>は、これからどちらへ囲うでしょう。',
+          board: pic('lnsgkgsnl/5r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1B3S1R1/LNSGKG1NL', { 42: 'hint', 51: 'hint' }),
+          choices: [
+            { t: '図の左（7二・8二のほう）' },
+            { t: '図の右（3二・2二のほう）', why: '3二は、飛車（4二）のとなりです。2二には、角もいます。' },
+            { t: 'そのまま5一にいる', why: '真ん中の玉は、右からも左からも攻められます。相手も、玉を囲いたいはずです。' },
+          ],
+          answer: 0,
+          why: '相手にとっても、考え方は同じです。相手の玉の行き先が分かると、どこを攻めるかも決めやすくなります。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-mino', game: 'shogi', title: '美濃囲いを組む', desc: '玉を3手、銀を1手、金を1手',
+      steps: [
+        {
+          type: 'teach', title: '5手で組める、強い囲い',
+          body: `<p>飛車を左へ動かしたときに、いちばんよく使うのが<strong>美濃囲い（みのがこい）</strong>です。やることは3つです。</p>
+            <p><strong>1. 玉を、4八 → 3八 → 2八 と動かす。</strong>（3手）<br>
+            <strong>2. 右の銀を、3八へ上げる。</strong>（1手）<br>
+            <strong>3. 左の金を、5八へ上げる。</strong>（1手）</p>
+            <p>右の金（4九）は、はじめの場所のまま使います。全部で5手です。</p>
+            <p>図が、できあがりの形です。金2枚と銀1枚が、横にならんで玉を守っています。</p>`,
+          board: pic('ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL', { 28: 'ok', 38: 'ok', 49: 'ok', 58: 'ok' }),
+        },
+        kumi('ln1g1gsnl/1r1s2kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R2K2/LNSG1GSNL', {
+          last: '4232',
+          ans: ['3828'],
+          prompt: '美濃囲いを組んでいます。玉を、美濃囲いの場所まで、<strong>あと1マス</strong>動かしてください。',
+          hint: '美濃囲いの玉は、2八に入ります。',
+          misses: { 3848: '玉が、もどってしまいました。2八へ進みましょう。' },
+          other: { S: '先に、玉を2八へ入れましょう。銀は、そのあとで上げます。', any: 'いまは、玉を2八へ入れましょう。' },
+          why: '玉が、囲いの場所に入りました。つぎは、銀と金を近づけます。',
+        }),
+        kumi('ln3gsnl/1r1sg1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R3K1/LNSG1GSNL', {
+          last: '6152',
+          ans: ['3938'],
+          prompt: '玉が2八に入りました。つぎは、<strong>右の銀を、玉のすぐ横</strong>へ上げてください。',
+          hint: '3九の銀を、玉（2八）のとなりのマスへ動かします。',
+          misses: { 3948: '4八では、玉とのあいだが1マスあいています。玉のすぐ横に置きましょう。' },
+          other: { S: 'その銀は、左の銀です。右の銀（3九）を動かしましょう。', any: 'いまは、右の銀を動かしましょう。' },
+          why: '銀が、玉の横にぴったりつきました。あとは、金を1枚寄せるだけです。',
+        }),
+        kumi('ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3R2SK1/LNSG1G1NL', {
+          last: '5354',
+          ans: ['6958'],
+          prompt: 'あと1手で、美濃囲いの完成です。<strong>金を1枚</strong>動かして、完成させてください。',
+          hint: '右の金（4九）は、そのまま使います。動かすのは、左の金です。',
+          misses: {
+            4958: '右の金（4九）は、はじめの場所のまま使います。動かすのは、左の金（6九）です。',
+            6959: '玉に近づきました。でも、美濃囲いでは、もう1つ上の5八に置きます。',
+            6978: '金が、玉からはなれてしまいました。玉のほうへ寄せましょう。',
+          },
+          other: { G: '右の金（4九）は、はじめの場所のまま使います。', any: 'いまは、金を動かしましょう。' },
+          why: '玉2八・銀3八・金4九・金5八。美濃囲いの完成です。',
+        }),
+        {
+          type: 'quiz', prompt: '美濃囲いで、はじめの場所から<strong>動かさない</strong>駒は、どれでしょう。',
+          choices: [
+            { t: '4九の金' },
+            { t: '3九の銀', why: '3九の銀は、3八へ上げて、玉の横に置きます。' },
+            { t: '6九の金', why: '6九の金は、5八へ上げて、玉のほうへ寄せます。' },
+          ],
+          answer: 0,
+          why: '4九の金は、そのままで玉の守りになります。動かす駒が少ないので、早く組めます。',
+        },
+        {
+          type: 'build', shape: BIG, coords: true, limit: 8, state: pos('ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R5/LNSGKGSNL'),
+          prompt: '飛車は、もう左にあります。ここから<strong>8手以内</strong>に、美濃囲いを組んでください（いちばん早いと5手です）。',
+          checks: [
+            { label: '玉を2八へ', test: (st) => st.board['28'] === 'K' },
+            { label: '右の銀を3八へ', test: (st) => st.board['38'] === 'S' },
+            { label: '左の金を5八へ（右の金は4九のまま）', test: (st) => st.board['58'] === 'G' && st.board['49'] === 'G' },
+          ],
+          hint: '玉を4八 → 3八 → 2八。そのあと、銀を3八、左の金を5八へ。',
+          why: 'これで、飛車を左へ動かしたときの囲いは、いつでも組めます。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-mino2', game: 'shogi', title: '囲いの駒は、そっとしておく', desc: '強い所と、弱い所を知る',
+      steps: [
+        {
+          type: 'teach', title: '美濃囲いは、横に強い',
+          body: `<p>美濃囲いは、金2枚と銀1枚が、横にならんでいます。だから、<strong>横からの攻め</strong>（緑の矢印）に、とても強い囲いです。</p>
+            <p>そのかわり、<strong>上</strong>と<strong>端</strong>（赤の矢印）は、守りがうすめです。どんな囲いにも、強い所と弱い所があります。</p>
+            <p>囲いができたら、守りの3枚は<strong>なるべく動かさない</strong>のが基本です。1枚でも動くと、そこに穴があきます。攻めは、ほかの駒にまかせましょう。</p>`,
+          board: pic('ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL', { 28: 'ok', 38: 'ok', 49: 'ok', 58: 'ok' }, [['69', '59', 'ok'], ['26', '27', 'ng'], ['16', '17', 'ng']]),
+        },
+        {
+          type: 'quiz', prompt: '相手の竜（飛車が成った駒）が、横から来ました。相手の持ち駒は、金1枚だけです。あなたの玉は、つぎの<strong>1手で詰まされる</strong>でしょうか。',
+          board: pic('ln4snl/3sgk3/p1pp1p1pp/4p1p2/9/2PP5/P3PPPPP/4G1SK1/L+r3G1NL g', { 89: 'ng' }),
+          choices: [
+            { t: '詰まされない' },
+            { t: '詰まされる', why: '竜の横の道は、4九の金が止めています。玉のとなりには、3八の銀もいます。' },
+          ],
+          answer: 0,
+          why: '横からの道は、4九の金がふさいでいます。となりには、3八の銀もいます。持ち駒の金を打たれても、まだ詰みません。囲いのおかげです。',
+        },
+        kumi('ln3gsnl/1r1sg1kb1/p2p1p1pp/2p1p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL', {
+          last: '7374',
+          ans: ['1716'],
+          prompt: '囲いができました。玉が、いざというとき<strong>1七へも逃げられる</strong>ように、歩を1つ進めてください。',
+          hint: '1七には、いま自分の歩がいます。この歩を、1つ前へ動かしましょう。',
+          misses: { 2726: '2七の歩が動くと、玉の頭の守りが、うすくなります。', 9796: '9筋は、玉と反対の端です。玉のいるほうの端を見てください。' },
+          other: { G: '囲いの金は、動かさないでおきましょう。', S: 'その手も悪くありません。でも、ここでは、玉の逃げ道を作りましょう。', any: 'その手では、玉は1七へ行けません。' },
+          why: '玉の逃げ道が、1つふえました。急ぐ手がないときに指しておくと、あとで助かることがあります。',
+        }),
+        kumi('ln3gsnl/1r1sg1kb1/p2p1p1p1/2p1p1p1p/1p7/2PP4P/PPB1PPPP1/3RG1SK1/LNS2G1NL', {
+          last: '1314',
+          ans: ['7978'],
+          prompt: '囲いの3枚は、そのままにします。<strong>はじめの場所に残っている銀</strong>を、攻めに使えるように、前へ出してください。',
+          hint: '残っている銀は、7九にいます。このあと、6七 → 5六と進みたいところです。',
+          misses: { 7988: '8八は、行き止まりです。その先の 7七・8七・9七 には、自分の駒がいます。' },
+          other: { G: '囲いの金は、動かさないでおきましょう。', any: 'いまは、7九の銀を動かしましょう。' },
+          why: 'この銀は、6七 → 5六 と進んで、飛車といっしょに攻めます。守りの3枚は、そのままです。',
+        }),
+        {
+          type: 'quiz', prompt: 'この形から、<strong>5八の金を4七へ</strong>動かすと、囲いはどうなるでしょう。',
+          board: pic('ln3g1nl/1r1sgskb1/p2p1p1pp/2p1p1p2/1p7/2PP1P3/PPB1P1PPP/3RG1SK1/LNS2G1NL', { 58: 'hint' }),
+          choices: [
+            { t: '上に強くなり、横に弱くなる' },
+            { t: '横に、もっと強くなる', why: '横からの攻めを止めているのは、横にならんだ金です。そこから1枚が、いなくなります。' },
+            { t: '何も変わらない', why: '金が動いたので、守っている場所も変わります。' },
+          ],
+          answer: 0,
+          why: '4七の金は、上を守ります。この形を「高美濃（たかみの）」といいます。上から攻められそうなときに使う形で、そのぶん横は弱くなります。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-funa', game: 'shogi', title: '早い囲い：舟囲い', desc: '飛車が右のときは、玉を左へ',
+      steps: [
+        {
+          type: 'teach', title: '3手で組める囲い',
+          body: `<p>飛車を右のまま使うときは、玉を左へ囲います。いちばん早く組めるのが<strong>舟囲い（ふながこい）</strong>です。</p>
+            <p><strong>1. 玉を、6八 → 7八 と動かす。</strong>（2手）<br>
+            <strong>2. 右の金を、5八へ上げる。</strong>（1手）</p>
+            <p>たった3手で、玉のそばに、金2枚と銀1枚が集まります。</p>
+            <p>守りは、美濃囲いほど固くありません。<strong>早く組んで、早く攻める</strong>ための囲いです。図のように、相手が飛車を左（相手から見て）へ動かしたときに、よく使います。</p>`,
+          board: pic('lnsg1gsnl/2k2r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1BK1GS1R1/LNSG3NL', { 78: 'ok', 79: 'ok', 69: 'ok', 58: 'ok', 42: 'hint' }),
+        },
+        kumi('lnsg1gsnl/3k1r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1B1K1S1R1/LNSG1G1NL', {
+          last: '5162',
+          ans: ['6878'],
+          prompt: '舟囲いを組んでいます。玉を、舟囲いの場所まで、<strong>あと1マス</strong>動かしてください。',
+          hint: '舟囲いの玉は、7八に入ります。',
+          misses: { 6877: '7七は、角の前です。玉が前へ出すぎると、上から攻められやすくなります。', 6859: '玉が、もどってしまいました。7八へ進みましょう。', 6858: '玉が、飛車に近づいてしまいました。7八へ進みましょう。' },
+          other: { G: '金は、玉が入ったあとで寄せましょう。', any: 'いまは、玉を7八へ入れましょう。' },
+          why: '飛車（2八）から、5筋もはなれました。左の金と銀が、もうそばにいます。',
+        }),
+        kumi('lnsg1gsnl/2k2r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1BK2S1R1/LNSG1G1NL', {
+          last: '6272',
+          ans: ['4958'],
+          prompt: 'あと1手で、舟囲いの完成です。<strong>右の金を、玉のほうへ、ななめ前に</strong>1マス動かしてください。',
+          hint: '右の金は、4九にいます。',
+          misses: { 4959: '5九は、真横です。ななめ前の5八へ上げると、玉と同じ段にならんで、守りに力が入ります。', 4938: '金が、玉からはなれてしまいました。玉のほうへ寄せましょう。', 4939: '金が、玉からはなれてしまいました。玉のほうへ寄せましょう。' },
+          other: { G: 'それは、左の金です。右の金（4九）を動かしましょう。', any: 'いまは、右の金を動かしましょう。' },
+          why: '玉7八・金5八・金6九・銀7九。舟囲いの完成です。',
+        }),
+        spots('lnsg1gsnl/1k3r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1BK1GS1R1/LNSG3NL', 'guard', {
+          prompt: '舟囲いの玉（7八）のすぐそば（2マス以内）にいる<strong>金と銀</strong>を、全部タップしてください。',
+          why: '動かしたのは、玉と右の金だけ。それでも、金2枚と銀1枚が、そばに集まりました。',
+        }),
+        {
+          type: 'quiz', prompt: '美濃囲いは5手、舟囲いは3手で組めます。<strong>舟囲いの良い所</strong>は、どれでしょう。',
+          choices: [
+            { t: '早く組めて、早く攻められる' },
+            { t: '美濃囲いよりも、固い', why: '守りの固さは、美濃囲いのほうが上です。' },
+            { t: 'どこから攻められても、こわくない', why: 'どんな囲いにも、弱い所があります。' },
+          ],
+          answer: 0,
+          why: '囲いに使った手が少ないぶん、攻めの準備に手を回せます。固さをとるか、早さをとるか。作戦によって使い分けます。',
+        },
+        kumi('lnsg1gsnl/1k3r1b1/ppppp2pp/5pp2/9/2P4P1/PP1PPPP1P/1BK1GS1R1/LNSG3NL', {
+          last: '7282',
+          ans: ['3736'],
+          prompt: '囲いができたので、つぎは攻めの準備です。<strong>4八の銀が3七へ上がれる</strong>ように、歩を1つ進めてください。',
+          hint: '3七には、いま自分の歩がいます。',
+          other: { S: '銀を動かす前に、銀の通る道をあけましょう。', any: 'その手では、銀は3七へ上がれません。' },
+          why: '銀の道があきました。このあと、銀は 3七 → 4六 と進んで、攻めに加わります。',
+        }),
+      ],
+    },
+    {
+      id: 'shogi.kumi-kado', game: 'shogi', title: '角の頭を守る', desc: '囲うまえに、8筋を見る',
+      steps: [
+        {
+          type: 'teach', title: '角の、すぐ前がねらわれる',
+          body: `<p>角は、ななめにしか動けません。だから、角の<strong>すぐ前のマス</strong>は、角が自分で守れません。ここを<strong>角の頭（かくのあたま）</strong>といいます。</p>
+            <p>相手は、8筋の歩をどんどん伸ばして、ここを攻めてきます。破られると、飛車が成りこんで、大きな損になります。</p>
+            <p>図のように、<strong>相手の歩が8五まで来たら</strong>、そろそろ合図です。囲いを組んでいる途中でも、先に角の頭を守りましょう。</p>`,
+          board: pic('lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL', { 87: 'target', 88: 'hint' }, [['85', '86', 'ng']]),
+        },
+        spots('lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL', 'crowd', {
+          at: '86', side: 'w',
+          prompt: '相手は、つぎに8六をねらっています。<strong>8六に届いている相手の駒</strong>を、全部タップしてください。歩のうしろにいる駒も、数えます。',
+          marks: { 86: 'target' },
+          why: '相手は、2枚で攻めてきます。いま8六を守っているのは、8七の歩だけです。',
+        }),
+        kumi('lnsgkgsnl/1r5b1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL', {
+          last: '8485',
+          ans: ['6978'],
+          prompt: '相手の歩が、8五まで来ました。<strong>金を1つ上げて</strong>、角の頭（8七）を守ってください。',
+          hint: '金は、ななめ前にも利きます。8七に届くマスは、どこでしょう。',
+          misses: { 7978: '銀でも、8七は守れます。でも、銀は、攻めにも使いたい駒です。ここでは、金で守りましょう。' },
+          other: { G: 'そのマスの金は、8七に届きません。', any: 'その手では、角の頭は守れません。' },
+          then: {
+            lead: '金が、8七を守りました。', reply: '8586', say: '<b>相手は、歩をぶつけてきました</b>あわてなくて大丈夫です。',
+            prompt: 'ぶつかってきた歩を、<strong>歩で取って</strong>ください。',
+            ans: ['8786'], hint: '8七の歩で、まっすぐ取れます。',
+            other: { any: 'ぶつかった歩は、先に取りましょう。' },
+            then: {
+              lead: '歩を取りました。', reply: '8286', say: '<b>相手は、飛車で取り返しました</b>飛車が、角の頭のすぐ前まで来ました。',
+              prompt: '<strong>持ち駒の歩を打って</strong>、飛車を追い返してください。',
+              ans: ['*P87'], hint: '下の持ち駒の「歩」をタップして、飛車のすぐ前に打ちます。',
+              other: { D: 'そこに打っても、飛車は追い返せません。', any: '持ち駒の歩を使いましょう。' },
+              why: '7八の金が守っているので、この歩は取れません。飛車は、下がるしかありません。これで、角の頭は安全です。',
+            },
+          },
+        }),
+        {
+          type: 'quiz', prompt: '7八に、<strong>金がいない</strong>形です。8七に歩を打って受けたところですが、このあと、どうなるでしょう。',
+          board: pic('lnsgkgsnl/7b1/p1ppppppp/9/7P1/1r7/PPPPPPP1P/1B4SR1/LNSGKG1NL p', { 87: 'hint', 86: 'last' }),
+          choices: [
+            { t: '飛車に歩を取られて、竜を作られる' },
+            { t: '飛車は、下がるしかない', why: '8七の歩を守っている駒が、1枚もいません。だから、飛車に取られてしまいます。' },
+            { t: '角で、飛車を取れる', why: '角は、まっすぐ前へは動けません。' },
+          ],
+          answer: 0,
+          why: '歩を打つだけでは、守れません。先に7八へ金を上げておくのが大事です。',
+        },
+        kumi('lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2PP5/PP2PPPPP/1B1R5/LNSGKGSNL', {
+          last: '8485',
+          ans: ['8877'],
+          prompt: '四間飛車（飛車が6八）です。相手の歩が、8五まで来ました。<strong>角を1つ上げて</strong>、8六に利かせてください。',
+          hint: '角は、ななめに動きます。8六が見えるマスは、どこでしょう。',
+          other: { G: '四間飛車では、金は囲いに使います。ここは、角で守りましょう。', any: 'その手では、8六に利く駒が、ふえません。' },
+          why: '角が7七に上がったので、8六へ来た駒を、角でも取れます。これで、相手は8筋を攻めにくくなりました。',
+        }),
+      ],
+    },
+    {
+      id: 'shogi.kumi-kazu', game: 'shogi', title: '攻めは、数を集める', desc: '攻める駒と、守る駒を数える',
+      steps: [
+        {
+          type: 'teach', title: '攻める数が多ければ、破れる',
+          body: `<p>攻めたい場所が決まったら、そこへ攻めの駒を集めます。目安は、かんたんです。</p>
+            <p><strong>攻める駒の数 ＞ 守る駒の数 → 破れる</strong></p>
+            <p>飛車の前に自分の歩がいるときは、<strong>うしろの飛車も数えます</strong>。歩が取り合いで消えると、飛車が届くからです。</p>
+            <p>図の2四には、歩・銀・飛車の<strong>3枚</strong>が集まっています。守っているのは、2三の歩の<strong>1枚</strong>だけ。ここなら、破れそうです。</p>`,
+          board: pic('ln1g2snl/1r3kgb1/p1pspp1pp/3p2p2/1p5PS/9/PPPPPPP1P/1BG4R1/LNSK1G1NL', { 24: 'target', 25: 'ok', 15: 'ok', 28: 'ok', 23: 'ng' }),
+        },
+        spots('ln1g2snl/1r3kgb1/p1pspp1pp/3p2p2/1p5PS/9/PPPPPPP1P/1BG4R1/LNSK1G1NL', 'crowd', {
+          at: '24', marks: { 24: 'target' },
+          prompt: '2四に集まっている<strong>あなたの攻めの駒</strong>を、全部タップしてください。歩のうしろから届く駒も、数えます。',
+          why: '攻めは3枚。相手の守りは、2三の歩の1枚だけです。',
+        }),
+        spots('lnsgkgsnl/1r7/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B5R1/LNSGKGSNL', 'crowd', {
+          at: '24', side: 'w', marks: { 24: 'target' },
+          prompt: '2四を<strong>守っている相手の駒</strong>を、全部タップしてください。',
+          why: '角は、ななめに利いています。はなれた所から守っている駒も、見落とさないようにしましょう。',
+        }),
+        {
+          type: 'quiz', prompt: '2四を、あなたは歩と飛車の2枚でねらっています。相手は、歩と角の2枚で守っています。いま、<strong>2四へ歩をぶつける</strong>と、破れるでしょうか。',
+          board: pic('lnsgkgsnl/1r7/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B5R1/LNSGKGSNL', { 24: 'target' }),
+          choices: [
+            { t: '破れない' },
+            { t: '破れる', why: '歩を取られ、飛車で取り返すと、こんどは角に、飛車を取られてしまいます。' },
+          ],
+          answer: 0,
+          why: '数が同じだと、最後に残るのは守りの駒です。破るには、攻めの駒を、もう1枚足します。',
+        },
+        kumi('lnsgkgsnl/1r5b1/p1pppp1pp/1p4p2/7P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL', {
+          last: '8384',
+          ans: ['2524'],
+          prompt: '2四を、歩と飛車の2枚でねらっています。守っているのは、2三の歩だけです。<strong>歩をぶつけて</strong>、攻めてください。',
+          hint: '2五の歩を、1つ前へ進めます。',
+          other: { any: '攻める数が足りているので、いまがチャンスです。' },
+          then: {
+            lead: '数が足りているので、攻められます。', reply: '2324', say: '<b>相手は、歩で取りました</b>',
+            prompt: 'その歩を、<strong>飛車で取り返して</strong>ください。',
+            ans: ['2824'], hint: '飛車は、2筋をまっすぐ進めます。', other: { any: '取られた歩を、取り返しましょう。' },
+            then: {
+              lead: '飛車が、4段目まで進みました。', reply: '4132', say: '<b>相手は、金で2三を守りました</b>2三からは、もう入れません。',
+              prompt: 'でも、<strong>タダで取れる歩</strong>が1枚あります。飛車で取ってください。',
+              ans: ['2434'], hint: '飛車の横を見てください。だれも守っていない歩がいます。', other: { R: 'その手では、歩を取れません。', any: 'いまは、飛車でタダの歩を取りましょう。' },
+              why: '歩を、1枚得しました。守りの数が足りない所を攻めると、こうして得ができます。',
+            },
+          },
+        }),
+        kumi('ln3g1nl/1r2gskb1/p2psp1p1/2p1p1p1p/1p7/2PP4P/PPBSPPPP1/3RG1SK1/LN3G1NL', {
+          last: '3142',
+          ans: ['6756'],
+          prompt: '6五を攻めたいので、数をふやします。<strong>6七の銀を</strong>、6五に届くマスへ進めて、攻めの駒を1枚足してください。',
+          hint: '銀は、前と、ななめ前に進めます。',
+          other: { S: 'その銀は、6五に届きません。', G: '囲いの金は、動かさないでおきましょう。', any: 'いまは、6七の銀を進めましょう。' },
+          why: '6五に届く駒は、歩・銀と、うしろの飛車。攻めの駒が、3枚そろいました。',
+        }),
+      ],
+    },
+    {
+      id: 'shogi.kumi-gin', game: 'shogi', title: '銀を、前へ出す', desc: '取られないマスを、1つずつ',
+      steps: [
+        {
+          type: 'teach', title: '棒のように進む、棒銀',
+          body: `<p>飛車の前へ、銀をまっすぐ進めていく攻め方を<strong>棒銀（ぼうぎん）</strong>といいます。初心者にも使いやすくて、破壊力（はかいりょく）のある作戦です。</p>
+            <p>銀の道は、<strong>3九 → 3八 → 2七 → 2六</strong>。そのあと、5段目へ出ます。</p>
+            <p>気をつけることは、1つだけ。<strong>相手の歩の、すぐ前のマスへ出ない</strong>ことです。歩に取られてしまいます。</p>
+            <p>図の2六の銀は、1五なら安全です。3五は、3四の歩のすぐ前なので、取られます。</p>`,
+          board: pic('ln1gk1snl/1rs3gb1/p1p1pp1pp/3p2p2/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', { 26: 'ok' }, [['26', '15', 'ok'], ['26', '35', 'ng']]),
+        },
+        kumi('lnsgk1snl/1r4gb1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1BG4R1/LNS1KGSNL', {
+          last: '4132',
+          ans: ['3938'],
+          prompt: '棒銀の、はじめの1手です。<strong>右の銀を</strong>、つぎに飛車の前（2七）へ行けるマスへ、上げてください。',
+          hint: '銀は、ななめ前へ進めます。どこからなら、2七へ行けるでしょう。',
+          misses: { 3948: '4八からは、つぎに2七へ行けません。' },
+          other: { S: 'その銀は、左の銀です。右の銀（3九）を動かしましょう。', any: 'いまは、右の銀を動かしましょう。' },
+          why: 'つぎは2七、その次は2六。銀が、飛車の前を進んでいきます。',
+        }),
+        kumi('ln1gk1snl/1rs3gb1/p1ppppppp/9/1p5P1/9/PPPPPPP1P/1BG3SR1/LNS1KG1NL', {
+          last: '7172',
+          ans: ['3827'],
+          prompt: '棒銀のつづきです。銀を、<strong>飛車のすぐ前</strong>へ進めてください。',
+          hint: '飛車は2八。そのすぐ前は、2七です。',
+          other: { S: 'そこは、飛車のすぐ前ではありません。', any: 'いまは、3八の銀を進めましょう。' },
+          why: '飛車と銀が、たてにならびました。棒のように見えるので、棒銀です。',
+        }),
+        spots('ln1gk1snl/1rs3gb1/p1p1pp1pp/3p2p2/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', 'safe', {
+          from: '26',
+          prompt: '2六の銀が動けるマスのうち、<strong>相手に取られないマス</strong>を、全部タップしてください。',
+          why: '1三の歩は、まだ1五には届きません。3五は、3四の歩に取られます。',
+        }),
+        {
+          type: 'quiz', prompt: '相手が、端の歩を1四へ進めました。2六の銀を、いま<strong>1五へ出す</strong>と、どうなるでしょう。',
+          board: pic('ln1gk1snl/1rs3gb1/p1pppp1p1/6p1p/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', { 26: 'hint' }),
+          choices: [
+            { t: '歩に、銀を取られる' },
+            { t: '安全に、攻めを続けられる', why: '1五は、1四の歩のすぐ前のマスです。' },
+            { t: '1四の歩を、すぐに取れる', why: '1五へ出たところで、相手の番です。先に、相手が指します。' },
+          ],
+          answer: 0,
+          why: '相手の歩が1つ進むだけで、銀の行ける所は変わります。進む前に、行き先の<strong>前のマス</strong>を見ましょう。',
+        },
+        kumi('ln1g2snl/1ks1gr1b1/ppppp2pp/5pp2/9/2P3PP1/PP1PPPS1P/1BK1G2R1/LNSG3NL', {
+          last: '4152',
+          ans: ['3746'],
+          prompt: '舟囲いができて、攻めの銀は3七にいます。銀を、<strong>前の、取られないマス</strong>へ進めてください。',
+          hint: '4六の前には4五。相手の歩は、いま4四にいます。',
+          other: { S: 'その手では、攻めの銀が前へ進みません。', G: '囲いの金は、動かさないでおきましょう。', any: 'いまは、3七の銀を進めましょう。' },
+          why: '4四の歩が取れるのは、4五に来た駒だけです。だから、4六はまだ安全です。',
+        }),
+      ],
+    },
+    {
+      id: 'shogi.kumi-bogin', game: 'shogi', title: '棒銀で、突破する', desc: '歩をぶつけて、竜を作る',
+      steps: [
+        {
+          type: 'teach', title: '歩をぶつけるところから',
+          body: `<p>銀が5段目まで出て、攻めの数がそろいました。突破（とっぱ）の順番は、4つです。</p>
+            <p><strong>1. 歩をぶつける。</strong><br>
+            <strong>2. 取られたら、銀で取り返す。</strong><br>
+            <strong>3. 銀が、さらに前へ進む。</strong><br>
+            <strong>4. 飛車が成りこんで、竜になる。</strong></p>
+            <p>とちゅうで銀は取られますが、相手の金を取れます。取った駒と取られた駒がつり合って、そのうえ、<strong>竜</strong>ができます。</p>
+            <p>つぎの問題で、はじめから終わりまで、自分で指してみましょう。</p>`,
+          board: pic('ln1g2snl/1r3kgb1/p1pspp1pp/3p2p2/1p5PS/9/PPPPPPP1P/1BG4R1/LNSK1G1NL', { 25: 'ok', 15: 'ok', 28: 'ok' }, [['25', '24', 'ok'], ['15', '24', 'ok']]),
+        },
+        kumi('ln1g2snl/1r3kgb1/p1pspp1pp/3p2p2/1p5PS/9/PPPPPPP1P/1BG4R1/LNSK1G1NL', {
+          last: '5142',
+          ans: ['2524'],
+          prompt: '2四に、歩・銀・飛車の3枚が集まりました。<strong>歩をぶつけて</strong>、攻めを始めてください。',
+          hint: '2五の歩を、1つ前へ進めます。',
+          other: { S: '銀はそのままで、先に歩をぶつけましょう。', any: '攻めの駒がそろいました。いまがチャンスです。' },
+          then: {
+            lead: '攻めの始まりです。', reply: '2324', say: '<b>相手は、歩で取りました</b>',
+            prompt: '<strong>銀で、取り返して</strong>ください。',
+            ans: ['1524'], hint: '1五の銀は、ななめ前へ進めます。',
+            misses: { 2824: '飛車でも取り返せますが、1四の歩で、1五の銀がねらわれました。銀で取り返すと、攻めが続きます。' }, replies: { 2824: '1314' },
+            other: { any: '取られた歩を、取り返しましょう。' },
+            then: {
+              lead: '銀が、4段目まで出ました。', reply: '*P23', say: '<b>相手は、2三に歩を打って守りました</b>',
+              prompt: 'ここで止まってはいけません。<strong>銀で、その歩を取って</strong>ください（成っても、成らなくてもかまいません）。',
+              ans: ['2423'], hint: '銀を、まっすぐ前へ進めます。', misses: { 2415: '銀が下がると、せっかくの攻めが、止まってしまいます。' }, other: { any: '銀で、2三の歩を取りましょう。' },
+              then: {
+                lead: '相手の守りの中へ、入りました。', reply: '3223', say: '<b>相手は、金で銀を取りました</b>',
+                prompt: 'うしろに、飛車がいます。<strong>飛車で、金を取って</strong>ください。',
+                ans: ['2823'], hint: '2筋には、もうじゃまな駒がいません。', other: { any: '飛車で、2三の金を取りましょう。' },
+                why: '<strong>突破成功です。</strong>銀と歩を1枚ずつ渡して、金1枚と歩2枚を取りました。そのうえ、飛車が相手の陣地に入りました。成れば、竜です。',
+              },
+            },
+          },
+        }),
+        kumi('ln1g2snl/1r3kgb1/p1pspp2p/3p2pS1/9/1p7/PPPPPPP1P/1BG4R1/LNSK1G1NL Pp', {
+          last: '8586',
+          ans: ['8786'],
+          prompt: '棒銀で攻めているとちゅうで、相手が8筋に歩をぶつけてきました（8六）。<strong>先に、その歩を取って</strong>ください。',
+          hint: '8七の歩で、まっすぐ取れます。',
+          misses: { 2423: '金で、銀を取られました。飛車で取り返しても、そのあいだに、8筋を破られてしまいます。' }, replies: { 2423: '3223' },
+          other: { any: '相手の歩が、角の頭まで来ています。先に取りましょう。' },
+          then: {
+            lead: 'あわてず、受けました。', reply: '8286', say: '<b>相手は、飛車で取り返しました</b>8七に入られると、大変です。',
+            prompt: '<strong>歩を打って</strong>、飛車を追い返してください。',
+            ans: ['*P87'], hint: '飛車のすぐ前に打ちます。', other: { D: 'そこに打っても、飛車は止まりません。', any: '先に、飛車を止めましょう。' },
+            then: {
+              lead: '7八の金が守っているので、飛車は入れません。', reply: '8682', say: '<b>相手の飛車は、下がりました</b>もう安心です。',
+              prompt: '攻めにもどりましょう。<strong>銀を、相手の守りの中へ</strong>進めてください（成っても、成らなくてもかまいません）。',
+              ans: ['2423'], hint: '2四の銀を、まっすぐ前へ。', misses: { 2415: '銀が下がると、せっかくの攻めが、止まってしまいます。' }, other: { any: '2四の銀を、前へ進めましょう。' },
+              why: '守るところは守って、また攻める。2三には歩がいないので、銀がかんたんに入れました。',
+            },
+          },
+        }),
+        {
+          type: 'quiz', prompt: '棒銀で、銀と歩を1枚ずつ渡して、金1枚と歩2枚を取りました。飛車は、2三で竜になっています。<strong>得をした</strong>のは、どちらでしょう。',
+          board: pic('ln1g2snl/1r3k1b1/p1pspp1+Rp/3p2p2/1p7/9/PPPPPPP1P/1BG6/LNSK1G1NL G2Ps', { 23: 'ok' }),
+          choices: [
+            { t: '手前（あなた）' },
+            { t: '向こう（相手）', why: '相手が取ったのは、銀と歩だけです。' },
+            { t: 'どちらも同じ', why: '取った駒の数と、竜がいるかどうかを、くらべてください。' },
+          ],
+          answer: 0,
+          why: '金は、銀より少し強い駒です。それだけでも得ですが、いちばん大きいのは竜。相手の陣地の中で、あばれまわれます。',
+        },
+        kumi('ln1g2snl/1r3k3/p1pspp1+Rp/3p1bp2/1p7/9/PPPPPPP1P/1BG6/LNSK1G1NL G2Ps', {
+          last: '2244',
+          ans: ['2321'],
+          prompt: '竜ができました。相手は、角を4四へ逃がしました。<strong>竜で、取られずに取れる桂</strong>を、取ってください。',
+          hint: '2一に、守りのない桂がいます。',
+          other: { R: 'その手では、桂を取れません。', any: 'せっかくの竜を、動かしましょう。' },
+          why: '竜は、動くたびに相手の駒をねらえます。桂も、つぎの攻めに使えます。',
+        }),
+        {
+          type: 'sline', shape: BIG, coords: true,
+          prompt: '<strong>お手本</strong>：はじめの1手から、竜ができるまで。あなたの手を、案内のとおりに指してください。',
+          line: '2726 8384 2625 8485 6978 4132 3938 7172 3827 3334 2726 6364 5969 7263 2615 5142 2524 2324 1524 *P23 2423+ 3223 2823+'.split(' '),
+          notes: {
+            0: '飛車は、右のまま使います。前の歩を進めます（2六歩）。', 2: 'もう1つ進めます（2五歩）。', 4: '相手の歩が8五まで来たので、角の頭を守ります（7八金）。', 6: '攻めの銀を出します（3八銀）。',
+            8: '飛車のすぐ前へ（2七銀）。', 10: 'さらに前へ（2六銀）。', 12: '玉を、飛車と反対がわへ1つ寄せます（6九玉）。', 14: '取られないマスへ進みます（1五銀）。',
+            16: '数がそろいました。歩をぶつけます（2四歩）。', 18: '銀で取り返します（2四銀）。', 20: '銀で歩を取って、成ります（2三銀成）。', 22: '飛車で金を取って、成ります（2三飛成）。',
+          },
+          why: '飛車の場所 → 角の頭 → 攻めの銀 → 玉 → 歩をぶつける。12手で、竜ができました。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-tomaru', game: 'shogi', title: '止められたら、無理をしない', desc: '攻めの場所を、変えてみる',
+      steps: [
+        {
+          type: 'teach', title: '攻めが止まったときの、3つの道',
+          body: `<p>いつも、うまく破れるとはかぎりません。相手も、守りの駒をふやしてきます。</p>
+            <p>そこで無理に進むと、<strong>攻めの駒をタダで取られて</strong>しまいます。止められたら、つぎの3つから選びましょう。</p>
+            <p><strong>1. 攻めを休んで、囲いを進める。</strong><br>
+            <strong>2. となりの筋を攻める。</strong><br>
+            <strong>3. 攻めの駒を、もう1枚足す。</strong></p>
+            <p>図は、相手が1四と3四の歩で、2六の銀を止めたところです。銀が進めるマスは、どちらも歩に見張られています。</p>`,
+          board: pic('ln1gk1snl/1rs3gb1/p1pppp1p1/6p1p/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', { 26: 'hint', 14: 'ng', 34: 'ng' }, [['26', '15', 'ng'], ['26', '35', 'ng']]),
+        },
+        kumi('ln1gk1snl/1rs3gb1/p1pppp1p1/6p1p/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', {
+          last: '1314',
+          ans: ['5968', '5969'],
+          prompt: '2六の銀は、どこへ進んでも、歩に取られます。攻めを休んで、<strong>玉を、飛車からはなれる向きへ</strong>1マス動かしてください。正解は、1つではありません。',
+          hint: '飛車は2八。玉を、左へ寄せます。',
+          misses: { 5958: '5八は、まだ真ん中です。飛車からも、はなれていません。' },
+          other: { any: 'いまは、玉を動かしましょう。' },
+          why: '攻められないときは、囲いを進めるチャンスです。待っているあいだに、玉が安全になります。',
+        }),
+        kumi('ln1gk2nl/1rs3gs1/p1ppppbpp/6p2/1p5P1/6PS1/PPPPPP2P/1BG4R1/LNS1KG1NL', {
+          last: '3122',
+          ans: ['3635'],
+          prompt: '2四は、歩と角に守られていて、いまは破れません。<strong>となりの3筋で、歩をぶつけて</strong>、銀の進む道を作ってください。',
+          hint: '3六の歩を、1つ前へ進めます。',
+          misses: { 2524: '2四は、歩と角の2枚で守られています。いまの攻めの数では、破れません。' },
+          other: { S: '銀が動く前に、歩で道を作りましょう。', any: 'いまは、3筋で歩をぶつけましょう。' },
+          then: {
+            lead: '3筋に、戦いの場所をうつしました。', reply: '3435', say: '<b>相手は、歩で取りました</b>',
+            prompt: '<strong>銀で、取り返して</strong>ください。',
+            ans: ['2635'], hint: '2六の銀は、ななめ前へ進めます。', other: { any: '取られた歩を、取り返しましょう。' },
+            why: '銀が、5段目まで出られました。3三の角の頭（3四）を、ねらえる場所です。',
+          },
+        }),
+        kumi('ln1gk2nl/1rs3gs1/p1ppppbp1/8p/1p4SP1/9/PPPPPP2P/1BG4R1/LNS1KG1NL Pp', {
+          last: '1314',
+          ans: ['*P34'],
+          prompt: '銀が3五まで出ました。<strong>持ち駒の歩を打って</strong>、相手の角（3三）をねらってください。',
+          hint: '角は、すぐ前のマスを守れません。角の頭は、どこでしょう。',
+          other: { D: 'そこに打っても、角はねらえません。', any: '持ち駒の歩を使いましょう。' },
+          why: '3五の銀が守っているので、この歩は取られません。角は、逃げるしかありません。角の頭は、攻めるときも、ねらい目です。',
+        }),
+        kumi('ln1gk1snl/1rs3g2/p1ppppbpp/6p2/1p5P1/7S1/PPPPPPP1P/1BG4R1/LNS1KG1NL', {
+          last: '2233',
+          ans: ['7776'],
+          prompt: '相手は、3三の角で2四を守っています。<strong>あなたの角の道をあける歩</strong>を進めて、角も攻めに加えてください。',
+          hint: '8八の角は、ななめに動きます。じゃまをしている歩は、どれでしょう。',
+          other: { P: 'その歩が動いても、角の道はあきません。', any: 'いまは、角の道をあけましょう。' },
+          why: '8八の角が、3三の角をにらみました。攻めの駒が、1枚ふえたのと同じです。',
+        }),
+        {
+          type: 'quiz', prompt: '攻めが止められたとき、<strong>いちばん良くない</strong>のは、どれでしょう。',
+          choices: [
+            { t: '取られると分かっていても、銀を進める' },
+            { t: '攻めを休んで、囲いを進める', why: 'これは良い考えです。玉が安全になってから、また攻められます。' },
+            { t: 'となりの筋で、歩をぶつける', why: 'これは良い考えです。守りのうすい所が、見つかるかもしれません。' },
+          ],
+          answer: 0,
+          why: '攻めの銀がいなくなると、もう攻められません。「取られないか」を見てから進むのは、攻めるときも同じです。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-itsu', game: 'shogi', title: 'いつ、攻めはじめる？', desc: '歩をぶつける前の、3つの点検',
+      steps: [
+        {
+          type: 'teach', title: '「よし、攻めるぞ」の前に',
+          body: `<p>攻めの駒が前へ出ると、すぐに歩をぶつけたくなります。その前に、3つだけ点検しましょう。</p>
+            <p><strong>1. 玉は、囲ってあるか。</strong>（真ん中にいないか）<br>
+            <strong>2. 攻めの駒は、3枚そろったか。</strong><br>
+            <strong>3. 相手から、先に攻められていないか。</strong></p>
+            <p>3つともよければ、攻めはじめです。1つでもだめなら、先にそちらを直します。</p>
+            <p>図は、3つともよい形です。攻めの飛車・銀・歩が、6五をねらっています。</p>`,
+          board: pic('ln3g1nl/1r2gskb1/p3sp1p1/2ppp1p1p/1p7/2PPS3P/PPB1PPPP1/3RG1SK1/LN3G1NL', { 65: 'target', 68: 'ok', 56: 'ok', 66: 'ok', 28: 'ok' }),
+        },
+        {
+          type: 'quiz', prompt: '攻めの銀が、5六まで出ました。でも、歩をぶつける前に、<strong>先にやること</strong>があります。どれでしょう。',
+          board: pic('ln1gkgsnl/1r5b1/p2spp1pp/2pp2p2/1p7/2PPS4/PPB1PPPPP/3R5/LN1GKGSNL'),
+          choices: [
+            { t: '玉を囲う' },
+            { t: '攻めの銀を、前へ出す', why: '攻めの銀は、もう5六まで出ています。' },
+            { t: '飛車の場所を決める', why: '飛車は、もう6八へ動かしました。' },
+          ],
+          answer: 0,
+          why: '玉が、まだはじめの場所（5九）です。このまま戦いになると、自分の玉のほうが先に危なくなります。',
+        },
+        {
+          type: 'quiz', prompt: '飛車は6八、囲いも完成しました。攻めはじめる前に、<strong>先にやること</strong>は、どれでしょう。',
+          board: pic('ln3gsnl/1r1sg1kb1/p2p1p1p1/2p1p1p1p/1p7/2PP4P/PPB1PPPP1/3RG1SK1/LNS2G1NL'),
+          choices: [
+            { t: '左の銀を、前へ出す' },
+            { t: '玉を、もっと右へ動かす', why: '玉は、もう2八に入っています。囲いは完成しています。' },
+            { t: 'すぐに、6五へ歩をぶつける', why: 'いま6五に届くのは、歩と飛車の2枚です。もう1枚、ほしいところです。' },
+          ],
+          answer: 0,
+          why: '左の銀が、まだ7九にいます。銀が加われば、攻めの駒が3枚そろいます。',
+        },
+        kumi('ln3g1nl/1r2gskb1/p3sp1p1/2ppp1p1p/1p7/2PPS3P/PPB1PPPP1/3RG1SK1/LN3G1NL', {
+          last: '7374',
+          ans: ['6665'],
+          prompt: '玉は囲いました。飛車・銀・歩の3枚も、6五に集まっています。さあ、<strong>歩をぶつけて</strong>、攻めはじめてください。',
+          hint: '6筋の歩を、1つ前へ進めます。',
+          misses: { 5665: '銀を先に出すと、歩に取られてしまいます。先に、歩をぶつけましょう。' },
+          other: { G: '囲いの金は、動かさないでおきましょう。', any: '準備は終わっています。6筋で、歩をぶつけましょう。' },
+          why: '歩が進んだので、うしろの角（7七）の道もあきました。攻めの駒が、いっせいに働きはじめます。',
+        }),
+        kumi('ln1gkgsnl/1r1s3b1/p1pppp1pp/6p2/9/1pPP5/PPB1PPPPP/3R1K3/LNSG1GSNL', {
+          last: '8586',
+          ans: ['8786', '7786'],
+          prompt: '玉を囲いはじめたところで、相手が8六へ、<strong>歩をぶつけてきました</strong>。まず、この歩を取ってください。正解は、1つではありません。',
+          hint: '8六に届いているのは、8七の歩と、7七の角です。',
+          other: { any: '相手の攻めが、先に来ています。まず、ぶつかった歩を取りましょう。' },
+          why: 'どちらで取っても、角の頭は破られません。相手の攻めを止めてから、囲いにもどりましょう。',
+        }),
+        {
+          type: 'quiz', prompt: '攻めはじめる前の点検に、<strong>入っていない</strong>のは、どれでしょう。',
+          choices: [
+            { t: '持ち駒が、3枚以上あるか' },
+            { t: '玉は、囲ってあるか', why: '大事な点検です。真ん中の玉のまま攻めると、反撃されたときに危なくなります。' },
+            { t: '攻めの駒は、3枚そろったか', why: '大事な点検です。数が足りないと、とちゅうで止まってしまいます。' },
+          ],
+          answer: 0,
+          why: 'はじめの攻めは、盤の上の駒で始めます。持ち駒は、歩をぶつけて、駒を取り合ううちに、ふえていきます。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-drill', game: 'shogi', title: '囲いと攻めの総復習', desc: '10問つづけて',
+      steps: [
+        {
+          type: 'teach', title: '10問、いってみましょう',
+          body: `<p>この章で習ったことを、まぜて出します。迷ったら、この順番で考えてください。</p>
+            <p>1. <strong>相手から、攻められていないか。</strong>（とくに角の頭）<br>
+            2. <strong>玉は、囲ってあるか。</strong>（飛車と反対がわ）<br>
+            3. <strong>攻めの駒は、3枚そろったか。</strong><br>
+            4. <strong>進む先は、相手に取られないか。</strong></p>`,
+        },
+        spots('ln1g3nl/1ks1grsb1/ppppp2pp/5pp2/9/2P2SPP1/PP1PPP2P/1BK1G2R1/LNSG3NL', 'guard', {
+          side: 'w',
+          prompt: '<strong>相手の玉</strong>（8二）のすぐそば（2マス以内）にいる<strong>金と銀</strong>を、全部タップしてください。',
+          why: '相手も、美濃囲いを組んでいます。向こうから見た形も、だんだん見なれてきます。',
+        }),
+        kumi('ln1g1gsnl/1r1s1k1b1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R1K3/LNSG1GSNL', {
+          last: '5142',
+          ans: ['4838'],
+          prompt: '飛車は6八、玉は4八です。玉を、<strong>飛車からはなれる向きへ</strong>、もう1マス動かしてください。',
+          hint: '玉を、右へ動かします。',
+          other: { any: 'いまは、玉を動かしましょう。' },
+          why: 'つぎに2八へ入れば、玉は囲いの場所に着きます。',
+        }),
+        kumi('lnsgk1snl/6gb1/p1ppppppp/9/7P1/1r7/P1PPPPP1P/1BG3SR1/LNS1KG1NL Pp', {
+          last: '8286',
+          ans: ['*P87'],
+          prompt: '相手の飛車が、角の頭のすぐ前（8六）まで来ました。<strong>持ち駒を使って</strong>、追い返してください。',
+          hint: '持ち駒の歩を、飛車のすぐ前に打ちます。',
+          other: { D: 'そこに打っても、飛車は追い返せません。', any: '持ち駒の歩を使いましょう。' },
+          why: '7八の金が、8七を守っています。だから、この歩は取られません。',
+        }),
+        kumi('lnsgkgsnl/1r5b1/pppp1p1pp/4p1p2/7P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL', {
+          last: '5354',
+          ans: ['2524'],
+          prompt: '相手の角の頭（2三）は、まだ歩が1枚いるだけです。<strong>歩をぶつけて</strong>、攻めてください。',
+          hint: '飛車の前の歩を、もう1つ進めます。',
+          other: { any: '2筋は、攻める数のほうが多くなっています。' },
+          why: '攻めは歩と飛車の2枚、守りは歩の1枚。数が勝っている所で、歩をぶつけます。',
+        }),
+        spots('ln3g1nl/1r2gskb1/p3sp1p1/2ppp1p1p/1p7/2PPS3P/PPB1PPPP1/3RG1SK1/LN3G1NL', 'safe', {
+          from: '56',
+          prompt: '5六の銀が動けるマスのうち、<strong>相手に取られないマス</strong>を、全部タップしてください。',
+          why: '5五と6五は、相手の歩のすぐ前です。4五なら、だれも届いていません。6七へもどるのも、安全です。',
+        }),
+        kumi('ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3RG2K1/LNS2GSNL', {
+          last: '5354',
+          ans: ['3938'],
+          prompt: '美濃囲いまで、<strong>あと1手</strong>です。足りない駒を動かして、完成させてください。',
+          hint: '玉2八・銀3八・金4九・金5八。まだ、その場所にいない駒は、どれでしょう。',
+          misses: { 3948: '銀は、玉のすぐ横の3八に置きます。', 4938: '金ではなく、銀を3八へ上げます。4九の金は、はじめの場所のまま使います。' },
+          other: { G: '金は、2枚とも、もう囲いの場所にいます。', any: '囲いを、先に完成させましょう。' },
+          why: '玉・銀・金・金が、横にならびました。美濃囲いの完成です。',
+        }),
+        kumi('ln1g3nl/1ks1grsb1/ppppp2pp/5pp2/9/2P2SPP1/PP1PPP2P/1BK1G2R1/LNSG3NL', {
+          last: '3132',
+          ans: ['3635'],
+          prompt: '4六の銀が、攻めを待っています。<strong>3筋で歩をぶつけて</strong>、銀が前へ出る道を作ってください。',
+          hint: '3六の歩を、1つ前へ進めます。',
+          misses: { 4635: '銀を先に出すと、歩に取られてしまいます。先に、歩をぶつけましょう。' },
+          other: { any: 'いまは、3筋で歩をぶつけましょう。' },
+          then: {
+            lead: '歩が、ぶつかりました。', reply: '3435', say: '<b>相手は、歩で取りました</b>',
+            prompt: '<strong>銀で、取り返して</strong>ください。',
+            ans: ['4635'], hint: '4六の銀は、ななめ前へ進めます。', other: { any: '取られた歩を、取り返しましょう。' },
+            why: '銀が、5段目へ出ました。歩を1枚ずつ取り合って、銀の道が開けました。',
+          },
+        }),
+        kumi('ln1g2snl/1r3kgb1/p1pspp1pp/3p2pS1/1p7/9/PPPPPPP1P/1BG4R1/LNSK1G1NL P', {
+          last: '*P23',
+          ans: ['2423'],
+          prompt: '相手は、2三に歩を打って守りました。うしろには、飛車がいます。<strong>攻めを続ける手</strong>を指してください（成っても、成らなくてもかまいません）。',
+          hint: '2四の銀で、取れる駒があります。',
+          misses: { 2415: '銀が下がると、せっかくの攻めが、止まってしまいます。' },
+          other: { any: '2四の銀を、前へ進めましょう。' },
+          why: '銀を取られても、うしろの飛車が、金を取って成りこめます。',
+        }),
+        kumi('lnsgk1snl/1r4gb1/p1ppppppp/9/7P1/1p7/PPPPPPP1P/1BG3SR1/LNS1KG1NL', {
+          last: '8586',
+          ans: ['8786'],
+          prompt: '棒銀の準備をしていたら、相手が先に、8六へ歩をぶつけてきました。<strong>いちばん急ぐ手</strong>を指してください。',
+          hint: '自分の攻めより、相手の攻めが先に来ています。',
+          other: { any: '相手の歩が、角の頭まで来ています。放っておけません。' },
+          why: '攻められたら、先に受ける。そのあとで、自分の攻めにもどります。',
+        }),
+        {
+          type: 'quiz', prompt: '手前（あなた）の形です。序盤の3つの仕事のうち、<strong>まだ終わっていない</strong>のは、どれでしょう。',
+          board: pic('ln1gkgsnl/1r5b1/p2spp1pp/2pp2p2/1p7/2PPS4/PPB1PPPPP/3R5/LN1GKGSNL'),
+          choices: [
+            { t: '玉を囲う' },
+            { t: '飛車の場所を決める', why: '飛車は、6八へ動かしてあります。四間飛車です。' },
+            { t: '攻めの駒を、前へ出す', why: '左の銀が、もう5六まで出ています。' },
+          ],
+          answer: 0,
+          why: '玉が、まだ5九にいます。飛車が左なので、玉は右へ囲います。',
+        },
+      ],
+    },
+    {
+      id: 'shogi.kumi-play', game: 'shogi', title: 'はじめの15手を、指してみる', desc: '15手たったら、5つの点検',
+      steps: [
+        {
+          type: 'teach', title: '自分の力で、組み立てる',
+          body: `<p>いよいよ、本物の盤で指します。あなたは先手（手前）。まず<strong>15手だけ</strong>指して、下の5つができたかを点検します。</p>
+            <p>1. 玉を、真ん中から動かした<br>
+            2. 玉のそばに、金と銀が2枚以上いる<br>
+            3. 玉と飛車が、4筋以上はなれている<br>
+            4. 攻めの駒が、前へ出た<br>
+            5. 駒を、大きく損していない</p>
+            <p><strong>5つのうち4つできれば合格</strong>です。飛車は、左へ動かしても、右のままでも、かまいません。</p>`,
+        },
+        { type: 'play', shape: BIG, variant: 'kumi', goals: ['shogi.castle'] },
+      ],
+    },
+  ];
+
+  // 「六　駒得の手筋」の次に入れる
+  const at = shogi.chapters.findIndex((c) => c.title.startsWith('六　')) + 1;
+  shogi.chapters.splice(at, 0, { title: '七　囲いと攻めの組み立て', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/data/go-seme.js ──────────────────────────────────────
+// 囲碁：攻め合い（囲まれた石どうしで、どちらが先に相手を取るか）
+//   「石の生き死に」の次に読む章。呼吸点を数える → 勝ち負けを見分ける → つめる順番 → ふやす・止める → セキ・眼 → どの攻め合いから打つか、の順に進む。
+//   どの手のあとも、最後（どちらかが取られる・セキになる）まで読み切った手順を持っている（D）。まちがえたら、それを盤の上で見せる。
+//   形は、「数えた結果」と「読み切った結果」が同じになるものだけを選んだ（わざとちがう、セキと眼の回はのぞく）。
+//   答えと手順は自作の読みのプログラムで出し、tests/lessons.mjs で、べつに書いた読みと、アプリの読み（NS_GO.raceRead）の両方とくらべている
+const NS_DGO_SEME = (() => {
+  const { go } = NS_DGO;
+
+  /**
+   * 問題の盤と手順。盤は上の段から「/」で区切る（X 黒・O 白・. 空いた点・, 問題の外・小文字 ABCの印）。view は、大きく見せる範囲 [左, 上, 右, 下]。
+   * me ＝ 攻め合いをしている黒の石、target ＝ 白の石（どちらも [左から, 上から]）。手は2文字：'ca' は左から3・上から1、'--' はパス。
+   * good＝正解の手とその続き、bad＝ほかの手と、そのあとの手順。くわしくは STEPS.glife
+   */
+  const D = {
+    nani1: { board: ',XOXX.O,,/X.OOX.O,,/,XOOXO,,,/,X...O,,,/,,XXO,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [5, 3], target: [4, 3] },
+    nani2: { board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,OX,,,,,/,O..X,,,,/O.XOX,,,,/,OXO.X,,,/,OXO.X,,,/,O..X,,,,', view: [0, 3, 5, 8], me: [3, 8], target: [4, 8] },
+    nani3: { ask: 'kill', board: ',O.XO.X,,/,O.XOX,,,/,,OXO.X,,/,,,OXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 3], me: [4, 2], target: [5, 2], tree: { good: { fa: ['ca', { good: { fc: 0 }, bad: {} }], fc: ['ca', { good: { fa: 0 }, bad: {} }] }, bad: { ca: 'cb', cb: 'ca' } } },
+    nani4: { board: ',,O..X,,,/,OXXO.X,,/,O.XOX,,,/,,OXOX,,,/,,,OX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 6, 4], me: [4, 3], target: [5, 3] },
+    nani5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,X,,O,,/,,X.XO.O,/,,XOOXX.O/,,X.OXX.O/,,,XOXX.O', view: [2, 4, 8, 8], me: [6, 7], target: [5, 7], starts: { gf: { good: { df: ['hg', { good: { dh: 0 }, bad: { hh: 'hi', hi: 'hh' } }], dh: ['hg', { good: { df: 0 }, bad: { hh: 'hi', hi: 'hh' } }] }, bad: { hg: 'hhdfhi', hh: 'hgdfhi', hi: 'hgdfhh' } }, hg: { good: { df: ['gf', { good: { dh: 0 }, bad: { hh: 'hi', hi: 'hh' } }], dh: ['gf', { good: { df: 0 }, bad: { hh: 'hi', hi: 'hh' } }] }, bad: { gf: 'hhdfhi', hh: 'gfdfhi', hi: 'gfdfhh' } } } },
+    kazoe1: { board: '.X.O.X,,,/.XOOX,,,,/OXO.X,,,,/,OXX,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 3], me: [2, 2], target: [3, 2] },
+    kazoe2: { board: ',,,,,,,,,/,,,,,,OOO/,,,,,O.../,,,,O.XXX/,,,,X.OOO/,,,,,X.OX/,,,,,,XX,/,,,,,,,,,/,,,,,,,,,', view: [4, 1, 8, 6], me: [7, 4], target: [7, 5] },
+    kazoe3: { board: ',,X.OOXX./,,X.OOXX./,,,XO...O/,,,X.XOO,/,,,,X,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 4], me: [7, 1], target: [6, 1] },
+    kazoe4: { board: ',,,,,,,,,/,,,,,,,,,/,,OXX,,,,/,O...X,,,/O.XOOX,,,/O.XXO.X,,/,O.XOX,,,/,,OOX,,,,/,,,,,,,,,', view: [0, 2, 6, 7], me: [3, 5], target: [4, 5] },
+    kazoe5: { board: ',O.XO.X,,/,O.XOO.X,/,O.XOOX,,/,,O..O.X,/,,,OXXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 4], me: [4, 2], target: [5, 2] },
+    kazoe6: { board: ',,X.OOXX./,,,XOO.XO/,,,X...XO/,,,,XXOO,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [7, 1], target: [6, 1] },
+    saki1: { board: '.OOXO,,,,/.OOX.O,,,/XXOX.O,,,/,X..O,,,,/,,XO,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], me: [4, 1], target: [3, 1] },
+    saki2: { ask: 'status', board: 'OOOO.X,,,/XXXOX,,,,/....X,,,,/OOOX,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 3], me: [2, 2], target: [2, 1], answer: 'me', seq: { me: 'eaacdc', foe: 'aceabcdc' } },
+    saki3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,OO,,,,,,/O..O,,,,,/OXXO,,,,,/OXOXX,,,,/OXOOOX,,,/O....X,,,', view: [0, 3, 5, 8], me: [2, 8], target: [3, 8], answer: 'first', seq: { me: 'cibediceei', foe: 'becicedibi' } },
+    saki4: { ask: 'status', board: ',,,X.OOXX/,,,,X.OXX/,,,,,X.../,,,,,,XOO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 3], me: [8, 1], target: [7, 1], answer: 'foe', seq: { me: 'eahcfbic', foe: 'hceaic' } },
+    saki5: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,XX,,O,,/,XOOXOXO,/,XOOOXXO,/,,X....O,/,,,XXOO,,/,,,,,,,,,/,,,,,,,,,', view: [1, 2, 7, 6], me: [6, 5], target: [5, 5], answer: 'first', seq: { me: 'dfffef', foe: 'ffdfgf' } },
+    saki6: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/O,O,,,,,,/.O.O,,,,,/XOX.O,,,,/XXX.O,,,,/OOO.X,,,,/.X.X,,,,,/X,X,,,,,,', view: [0, 2, 4, 8], me: [1, 6], target: [1, 7], answer: 'me', seq: { me: 'dgadahcdch', foe: 'addgcdahdech' } },
+    soto1: { board: ',,O.XOOO./,,O.XXXO./,,,OOXXO./,,,,O.OXX/,,,,,O,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 4], me: [6, 2], target: [6, 1] },
+    soto2: { ask: 'kill', board: 'OOO.X,,,,/XXO.X,,,,/XXOX,,,,,/OXXO,,,,,/O..O,,,,,/,OO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 5], me: [1, 2], target: [1, 1], good: { da: 'bedb', db: 'beda' }, bad: { be: 'ce', ce: 'be' } },
+    soto3: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,X,X,,,,/,X.X.X,,,/,XOOOX,,,/,OXXXO,,,/,,O..O,,,', view: [1, 4, 5, 8], me: [4, 8], target: [4, 7], good: { cf: 'dief', ef: 'dicf' }, bad: { di: 'ei', ei: 'di' } },
+    soto4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/XXX,,,,,,/...X,,,,,/OOOX,,,,,/OOOX,,,,,/XXXO,,,,,/XXX.O,,,,/..OO,,,,,', view: [0, 2, 4, 8], me: [1, 7], target: [1, 6], good: { ad: 'dhbdaicd', bd: 'dhadaicd', cd: 'dhadaibd' }, bad: { dh: 'aiadbi', ai: 'dhadbi', bi: 'dhadai' } },
+    soto5: { ask: 'kill', board: ',,,,,X.../,,,,,XOOO/,,,,,OXXX/,,,,,,OX./,,,,,O.XX/,,,,,,OO./,,,,,,,,O/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], me: [8, 3], target: [8, 2], tree: { good: { ga: ['ge', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }], ha: ['ge', { good: { ga: ['if', { good: { ia: 0 }, bad: {} }], ia: ['ga', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'if', if: 'id' } }], ia: ['ge', { good: { ga: ['if', { good: { ha: 0 }, bad: {} }], ha: ['ga', { good: { ha: ['if', { good: { ia: 0 }, bad: {} }], ia: ['if', { good: { ha: 0 }, bad: {} }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'if', if: 'id' } }] }, bad: { id: 'gegaif', ge: 'ifgaid', if: 'gegaid' } } },
+    uchi1: { board: ',,,XO..O,/,,,XOXXO,/,,,XOOXO,/,,XOOXXO,/,,X.XOO,,/,,,X,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 7, 5], me: [6, 4], target: [5, 4] },
+    uchi2: { ask: 'kill', board: ',OXX.O.X,/,,OXOOX,,/,O.XOX,,,/,,OOX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], me: [4, 2], target: [5, 2], good: { ga: 'ccea' }, bad: { ea: 'cc', cc: 'ea' } },
+    uchi3: { ask: 'kill', board: ',,,,XOO.X/,,,,XOOXX/,,,X.OOXX/,,,,XXXOX/,,,,,,,O./,,,,,,,,O/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 5], me: [8, 2], target: [7, 2], good: { ec: 'ieha' }, bad: { ha: 'ie', ie: 'ha' } },
+    uchi4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,XXOO,/,,,X.OXXO/,,,,XO.X./,,,X.OXX./,,,,XXOOO/,,,,,,,,,/,,,,,,,,,', view: [3, 2, 8, 6], me: [7, 4], target: [6, 4], good: { ed: 'ieefifge', ef: 'ieedifge' }, bad: { ge: 'ieedif', ie: 'ifedge', if: 'ieedge' } },
+    uchi5: { ask: 'kill', board: '..O,,,,,,/XXXO,,,,,/.OXO,,,,,/OOOX,,,,,/..X,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 3, 5], me: [2, 2], target: [2, 3], good: { ae: 'aabebaac', be: 'aaaebaac' }, bad: { aa: 'baaeac', ba: 'acaeaa', ac: 'aaaeba' } },
+    uchi6: { ask: 'kill', board: '.XXX.O,,,/OOOXO,,,,/XOOXO,,,,/X.XO,,,,,/,X,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 5, 4], me: [3, 1], target: [3, 2], tree: { good: { bd: ['ea', { good: { aa: 0 }, bad: {} }] }, bad: { aa: 'ea', ea: 'aa' } } },
+    nobi1: { board: '.OX..O,,,/.OXXa.O,,/OOXO.O,,,/.XO,O,,,,/X,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 3], target: [2, 3] },
+    nobi2: { ask: 'kill', board: '.OXOO,,,,/.OXO.O,,,/XOXX..O,,/,XOO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 1], target: [2, 1], good: { ec: 'ebaafcab' }, bad: { aa: 'ec', ab: 'ec', eb: 'ec', fc: 'ec', ed: 'ec' } },
+    nobi3: { ask: 'kill', board: ',,,,,X.../,,,,,XOOO/,,,,,OXXX/,,,,,,OX./,,,,,O.../,,,,,,O.O/,,,,,,,O,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 6], me: [9, 3], target: [9, 2], good: { he: 'idgagehaieia' }, bad: { ga: 'hehaid', ha: 'hegaid', ia: 'hegaid', id: 'hegaie', ge: 'hegaid', ie: 'hegaid', hf: 'hegaid' } },
+    nobi4: { ask: 'kill', board: '.OXXO,,,,/.OX..O,,,/.OXX..O,,/XXOO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [3, 3], target: [2, 3], good: { ec: 'dbaaebacfcab' }, bad: { aa: 'ecabdb', ab: 'ecaadb', db: 'ecaaeb', eb: 'ecaadb', ac: 'ecaadb', fc: 'ecaadb', ed: 'ecaadb' } },
+    nobi5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OO,,,,/,,O..OOX,/,,O..XXOX/,,,O..XO./,,,,OOXO./,,,,,XOO.', view: [2, 3, 8, 8], me: [7, 6], target: [8, 6], good: { ef: 'eeigdfihegii' }, bad: { de: 'efigfg', ee: 'efigfg', df: 'efigfg', eg: 'efigfg', fg: 'efigeg', ig: 'efihfg', ih: 'efigfg', ii: 'efigfg' } },
+    tome1: { board: 'O,,,,,,,,/.OXXX,,,,/XXOb.X,,,/XXOOa.X,,/.OXX..X,,/O,,,XX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [2, 3], target: [3, 3] },
+    tome2: { ask: 'kill', board: ',,OXXO.../,,O.XOO../,,O.XOX.X/,,,OOX,X,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [5, 2], target: [6, 2], good: { hb: 'dbga' }, bad: { ga: 'hbhadbibdc', ha: 'dbgadc', ia: 'dbgadc', ib: 'dbgadc', hc: 'dbgadc', db: 'dc', dc: 'db' } },
+    tome3: { ask: 'kill', board: ',,,,,,O../,,,,,OXXX/,,,,,XOOO/,,,,,XXO./,,,,X..../,,,,,XX.X/,,,,,,,X,/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], me: [7, 2], target: [7, 3], good: { he: 'haid' }, bad: { id: 'hegehaieia', fe: 'haidia', ge: 'haidia', ie: 'haidia', hf: 'haidia', ha: 'ia', ia: 'ha' } },
+    tome4: { ask: 'kill', board: ',,,,,,,,,/,X,,,O,,,/X.X,O.O,,/X..XOXO,,/..OOXXO,,/X.XXO.O,,/,X,,,O,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 6, 6], me: [5, 5], target: [4, 5], good: { be: 'fccd' }, bad: { cd: 'bebdfcaeff', bc: 'fccdff', bd: 'fccdff', ae: 'fccdff', bf: 'fccdff', fc: 'ff', ff: 'fc' } },
+    tome5: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/OOXXX,,,,/.XO..X,,,/.XOO..X,,/.XO...X,,', view: [0, 5, 6, 8], me: [2, 9], target: [3, 9], good: { eh: 'agdgahdi' }, bad: { dg: 'ehegagfhahdiai', di: 'ehdgagegahfhai', eg: 'agdgahehai', fh: 'agdgahehai', ei: 'agdgahehai', fi: 'agdgahehai', ag: 'ahdgai', ah: 'agdgai', ai: 'agdgah' } },
+    toru1: { board: ',,,,,,,,,/X,,,,,,,,/aOOXXX,,,/OX..O.X,,/OXXOOX,,,/XOOXX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 6, 5], me: [3, 5], target: [4, 5] },
+    toru2: { ask: 'kill', board: 'XOXOO.X,,/XOXXO.X,,/X..OXX,,,/,XO,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [3, 1], target: [4, 1], good: { bc: 'bafaccfb' }, bad: { fa: 'cc', fb: 'cc', cc: 'bc' } },
+    toru3: { ask: 'kill', board: ',,,,,XXX,/,,,,XOO.O/,,,,OXX.O/,,,,XOXO,/,,,X.OOX,/,,,,X.X,,/,,,,,X,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 6], me: [6, 3], target: [6, 4], good: { hb: 'fbeehcff' }, bad: { hc: 'hb', ee: 'hc', ff: 'hc' } },
+    toru4: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,O,,,,/,,,X.X,,,/,,XOOX,,,/,,OXXOX,,/,O.XOOX,,/,X.OO.X,,', view: [1, 3, 6, 8], me: [4, 8], target: [5, 8], good: { ee: 'dfcichfi' }, bad: { ch: 'ci', ci: 'ch', fi: 'ch' } },
+    toru5: { ask: 'kill', board: ',,,,,,,,,/,,,,,OX,,/,,,,OXOX,/,,,O.XO.X/,,,OXXOOX/,,O.OOX.X/,,,XXX,X,/,,,,,,,,,/,,,,,,,,,', view: [2, 1, 8, 6], me: [6, 5], target: [7, 5], good: { df: 'edhdefhf' }, bad: { hd: 'ed', hf: 'ed' } },
+    seki1: { board: 'XO.XO,,,,/XO.XO,,,,/XOOXO,,,,/,XXO,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 3], me: [4, 3], target: [3, 3] },
+    seki2: { ask: 'status', seki: true, board: ',,,,,,O,,/,,,,,OXOO/,,,,,OXXX/,,,,,OX../,,,,,XOOO/,,,,,,XXX/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 5], me: [7, 4], target: [7, 5], answer: 'seki', seq: { me: 'hdid', foe: 'hdid' } },
+    seki3: { ask: 'status', seki: true, board: ',,,,,,XX./,,,,,XOOO/,,,,,OXX./,,,,,,OX./,,,,,,,OO/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 4], me: [8, 3], target: [8, 2], answer: 'first', seq: { me: 'iaidic', foe: 'idiaic' } },
+    seki4: { ask: 'status', seki: true, board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,OXX,,,/,,OXOOX,,/,O.X.O.X,/,O.X.O.X,', view: [1, 5, 7, 8], me: [4, 7], target: [5, 7], answer: 'seki', seq: { me: 'ghchgiciehei', foe: 'chghcigiehei' } },
+    seki5: { ask: 'kill', board: ',,,,XO.XO/,,,XOO.XO/,,,X.OOXO/,,,,XXXO,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [3, 0, 8, 3], me: [8, 3], target: [7, 3], goal: 'seki', good: { ec: '' }, bad: { ga: 'gb', gb: 'ga' } },
+    me1: { board: '.XaXO,,,,/OXXXO,,,,/OOOOX,,,,/XX.X,,,,,/,,X,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 4, 4], me: [2, 1], target: [2, 3] },
+    me2: { ask: 'status', board: 'XO.XXXO,,/XOOX.XO,,/XOOOXXO,,/,X.XOO,,,/,,X,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [4, 2], target: [4, 3], answer: 'me', seq: { me: 'cd--ca', foe: 'cacd' } },
+    me3: { ask: 'status', board: ',,,,,XOO./,,,,,,XOO/,,,,,,OX./,,,,,OXXX/,,,,,,O.O/,,,,,,,O,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [5, 0, 8, 5], me: [8, 3], target: [9, 2], answer: 'foe', seq: { me: 'iche', foe: 'he--ic' } },
+    me4: { ask: 'kill', board: ',OXX.OX,,/,OX..OX,,/,OXXXO.X,/,,OOOXX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 3], me: [3, 1], target: [6, 2], good: { eb: 'eagc' }, bad: { gc: '', ea: 'dbgceb', db: 'eagceb' } },
+    me5: { ask: 'kill', board: '.OO,,,,,,/XXXO,,,,,/X..O,,,,,/XXOX,,,,,/.OOX,,,,,/.OX,,,,,,/XX,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 3, 6], me: [1, 4], target: [3, 4], good: { cc: 'aaaf--ae' }, bad: { ae: '', af: '', aa: 'ccafae--bc', bc: 'ccafae--aa' } },
+    dore1: { ask: 'kill', board: 'OOOOaX,,,/XXXOX,,,,/....X,,,,/OOOX,,,,,/,,,,,,,,,/,,,OXX,,,/,,OXO.X,,/,OcXOX,,,/,O.XObX,,', me: [4, 8], target: [5, 8], other: [[2, 2], [2, 1]], labels: ['a', 'b', 'c'], only: true, good: { fi: 'chfg' }, bad: { ea: 'chfgci', ch: 'ci' } },
+    dore2: { ask: 'kill', board: 'XXOO.X,,,/XXObX,,,,/...X,,,,,/OOX,,,,,,/,,,,,,XOO/,,,,,Xa.c/,,,,XOOXX/,,,,XOOXX/,,,,X.OXX', me: [8, 7], target: [7, 7], other: [[2, 1], [3, 1]], swap: true, labels: ['a', 'b', 'c'], only: true, good: { gf: 'hffi' }, bad: { db: 'hfgfif', if: 'hf' } },
+    dore3: { ask: 'kill', board: ',,X.OX.O,/,,,XOX.O,/,,XcOXO,,/X,,XXO,,O/.X,,,,,O./O.X,,,OOX/OObX,O.XX/XX.O,Xa.X/XX.O,XOOO', me: [6, 2], target: [5, 2], other: [[9, 8], [9, 9], [1, 8], [1, 7]], whose: '上の', labels: ['a', 'b', 'c'], only: true, good: { dc: 'gada' }, bad: { gh: 'gadagb', cg: 'gadagb' } },
+    dore4: { board: ',,O.XXOO./,,,OOXOOX/,,,,O..X,/,,,,,OX,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [2, 0, 8, 3], me: [6, 1], target: [7, 1] },
+    ma2: { board: ',,,,,,,,,/,,,,,,,,,/,,,,,OXX,/,,,,O..OX/,,,,OX.OX/,,,,OXXOX/,,,,O...X/,,,,,OOX,/,,,,,,,,,', view: [4, 2, 8, 7], me: [7, 6], target: [8, 6] },
+    ma3: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,OXX,,/,,OO...X,/,O.XXOOX,/,,O.XOOX,/,O.XXO.X,', view: [1, 4, 7, 8], me: [5, 7], target: [6, 7], answer: 'me', seq: { me: 'ffefgfcggi', foe: 'efffcggfdhgi' } },
+    ma4: { ask: 'kill', board: ',,,,,OO../,,,,O.XXX/,,,,,OXXO/,,,,,XOOO/,,,,,X..O/,,,,,,XX./,,,,,,,,X/,,,,,,,,,/,,,,,,,,,', view: [4, 0, 8, 6], me: [7, 3], target: [7, 4], good: { ge: 'haheiaif', he: 'hageiaif', if: 'hageiahe' }, bad: { ha: 'fbgeia', ia: 'hagefb', fb: 'hageia' } },
+    ma5: { ask: 'status', board: '.OOXXXO,,/.OOXX.O,,/X...X.O,,/,XXOOO,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [4, 1], target: [3, 1], answer: 'foe', seq: { me: 'aafbabdcbcfc', foe: 'fbaadcabfc' } },
+    ma6: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,X,,/,,,,,X.X,/,,,,XOOX,/,,,,XOXO,/,,,,XOXXO/,,,,XO..O', view: [4, 3, 8, 8], me: [7, 8], target: [6, 8], good: { ge: 'higi' }, bad: { gi: 'hi', hi: 'gi' } },
+    ma7: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/XXX,,,,,,/...X,,,,,/OOOX,,,,,/XXXO,,,,,/.XO,,,,,,/...O,,,,,/..O,,,,,,', view: [0, 2, 3, 8], me: [3, 6], target: [3, 5], good: { bh: 'agadahbdchcd' }, bad: { ad: 'bhbdag', bd: 'bhadag', cd: 'bhadag', ag: 'bhadah', ah: 'bhadag', ch: 'bhadag', ai: 'bhadag', bi: 'bhadag' } },
+    ma8: { ask: 'kill', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,X,,/,,,,,X.X,/,,,,X...X/,,,,X.OX,/,,,,XOOOX/,,,,OXXXO/,,,,O..O,', view: [4, 2, 8, 8], me: [7, 8], target: [7, 7], good: { ge: 'fiff' }, bad: { ff: 'gegdfifegi', gd: 'figegi', fe: 'figegi', he: 'figegi', fi: 'gi', gi: 'fi' } },
+    ma9: { ask: 'kill', board: ',,,XO,,,,/,,X..O,,,/,XOOXXO,,/X.OXXO,,,/,XXOO.O,,/,,,XXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [5, 3], target: [4, 3], good: { fe: 'ebdbdebd' }, bad: { db: 'eb', eb: 'db', bd: 'eb' } },
+    ma10: { ask: 'status', board: ',,,,,,,,,/XXXX,,,,,/OOOOX,,,,/..OOX,,,,/XXXXO,,,,/OXOO,,,,,/,O,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 1, 4, 6], me: [3, 5], target: [3, 4], answer: 'seki', seq: { me: 'bdad', foe: 'bdad' } },
+    ma11: { ask: 'status', board: ',,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/OOO,,,,,,/XXXO,,,,,/X.XO,,,,,/XXOXX,,,,/.OOO.X,,,', view: [0, 4, 5, 8], me: [2, 8], target: [3, 8], answer: 'me', seq: { me: 'ei--ai', foe: 'aiei' } },
+    sai1: { ask: 'kill', board: '.O.XO,,,,/.OOXXO,,,/XOOXX.O,,/,XXO.O,,,/,,,,O,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 4], me: [4, 3], target: [3, 3], tree: { good: { aa: ['fc', { good: { ab: ['ed', { good: { ca: 0 }, bad: {} }] }, bad: { ca: 'ed', ed: 'ca' } }], ab: ['fc', { good: { aa: ['ed', { good: { ca: 0 }, bad: {} }] }, bad: { ca: 'ed', ed: 'ca' } }] }, bad: { ca: 'fcaaed', fc: 'edaaca', ed: 'fcaaca' } } },
+    sai2: { ask: 'kill', board: ',O,,,,,,,/O.OOXX,,,/..XXO.X,,/O.OXOX,,,/,OOXO.X,,/,,,OXX,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 5], me: [4, 5], target: [5, 5], tree: { good: { bc: ['bb', { good: { fc: ['ac', { good: { fe: 0 }, bad: {} }], fe: ['ac', { good: { fc: 0 }, bad: {} }] }, bad: { ac: 'bd', bd: 'ac' } }] }, bad: { bb: 'bc', ac: 'bc', fc: 'bc', bd: 'bc', fe: 'bc' } } },
+    sai3: { ask: 'kill', board: ',,XXOXO,,/,X.OOX.O,/,X.OXXO,,/,,XXOOX,,/,,,,X.X,,/,,,,,X,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [1, 0, 7, 5], me: [6, 2], target: [5, 2], tree: { good: { fe: ['gb', { good: { cb: ['ed', { good: { cc: 0, fd: ['--', { good: { cc: 0, ed: ['--', { good: { cc: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }], cc: ['ed', { good: { cb: 0, fd: ['--', { good: { cb: 0, ed: ['--', { good: { cb: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }], ed: ['cc', { good: { cb: 0, fd: ['--', { good: { cb: 0 }, bad: {} }] }, bad: {} }], fd: ['cb', { good: { cc: 0, ed: ['--', { good: { cc: 0 }, bad: {} }] }, bad: {} }] }, bad: {} }] }, bad: { cb: 'gb', cc: 'gb' } } },
+    sai4: { ask: 'kill', board: '.XO..X,,,/.XOO..X,,/.XO..X,,,/OOXXX,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,/,,,,,,,,,', view: [0, 0, 6, 3], me: [2, 1], target: [3, 1], tree: { good: { eb: ['aa', { good: { dc: ['ab', { good: { da: 0, ac: ['aa', { good: { da: 0 }, bad: { ea: 'ab', ab: 'aa', fb: 'ab', ec: 'ab' } }] }, bad: { ea: 'ac', fb: 'ac', ec: 'ac' } }], da: ['ea', { good: { dc: ['ab', { good: { da: 0, ac: ['aa', { good: { da: 0 }, bad: { ab: 'aa', fb: 'ab', ec: 'ab' } }] }, bad: { fb: 'ac', ec: 'ac' } }] }, bad: { ab: 'acdaaa', fb: 'acdaab', ec: 'acdaab', ac: 'ab' } }] }, bad: { ea: 'acdaab', ab: 'acdaaa', fb: 'acdaab', ec: 'acdaab', ac: 'ab' } }] }, bad: { da: 'ebeaaafbacdcab', dc: 'ebdaaaeaacfbab', ea: 'aadaacebab', fb: 'aadaacebab', ec: 'aadaacebab', aa: 'abdaac', ab: 'acdaaa', ac: 'aadaab' } } },
+  };
+  /** 問題を1つ作る。rest＝問題文・ヒント・説明など */
+  const q = (id, rest) => { const { board, ...d } = D[id]; return { type: 'glife', board: board.split('/'), ...d, ...rest }; };
+  /** 数える問題（どちらの呼吸点が多いか） */
+  const cmp = (id, rest) => { const { board, ...d } = D[id]; return { type: 'gcount', what: 'cmp', board: board.split('/'), ...d, prompt: '△の黒と△の白の、攻め合いです。<strong>呼吸点が多い</strong>のは、どちらでしょう。', hint: '黒と白の呼吸点を、それぞれ数えましょう。', ...rest }; };
+  /** 図：攻め合いの石に△、呼吸点に丸（dots: false なら丸なし）。labels ＝ 文字を出す点 */
+  const zu = (id, { dots = true, labels = [], marks = {} } = {}) => {
+    const { board, view, me, target } = D[id], rows = board.split('/'), p = NS_GO.parse(rows), at = ([x, y]) => (y - 1) * p.n + x - 1, key = (i) => `${(i % p.n) + 1},${((i / p.n) | 0) + 1}`, out = { [me]: 'tri', [target]: 'tri' };
+    if (dots) for (const [v, k] of [[me, 'libX'], [target, 'libO']]) for (const i of NS_GO.group(p.s, p.n, at(v)).libs) out[key(i)] = out[key(i)] ? 'libB' : k;
+    return { board: rows, view, labels, marks: { ...out, ...marks } };
+  };
+  /** 文の中に出す、呼吸点の丸（X 黒だけ・O 白だけ・B 共通） */
+  const dot = (k) => `<svg class="gl__dot" viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="${{ X: '黒い丸', O: '白い丸', B: '半分ずつの丸' }[k]}"><circle cx="10" cy="10" r="7.5" fill="${k === 'X' ? '#15181b' : '#fff'}" stroke="${k === 'X' ? '#fff' : '#15181b'}" stroke-width="2"/>${k === 'B' ? '<path d="M10 3A7 7 0 0 0 10 17Z" fill="#15181b"/>' : ''}</svg>`;
+  /** かっこつきの丸（行の終わりで、かっこと丸が分かれないように） */
+  const maru = (k) => `<span class="nb">（${dot(k)}）</span>`;
+  /** 見分け方の表 */
+  const table = (list) => `<table class="gl__tab gl__list"><tbody>${list.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
+  const COUNT = '黒と白の呼吸点を、それぞれ数えて、くらべましょう。';
+
+  const LESSONS = [
+    // ── 1. 攻め合いとは ───────────────────────────────────
+    {
+      id: 'go.seme-nani', game: 'go', title: '攻め合いって、なに？', desc: '助かる道は、相手を先に取ること',
+      steps: [
+        {
+          type: 'teach', title: '先に取ったほうが、生き残る',
+          body: `<p>黒も白も囲まれていて、どちらにも眼がない。このままでは、どちらも生きられません。</p>
+            <p>助かる道は1つ。<strong>となりの相手を、先に取る</strong>ことです。この競争を「<strong>攻め合い（せめあい）</strong>」といいます。図では、△の黒と△の白が、攻め合いをしています。</p>
+            <p>やることは、かんたんです。相手の<strong>呼吸点</strong>（石にくっついている、空いた点）を、1つずつふさいでいきます。</p>
+            <p class="note">この章の問題では、色のうすい所につながっている石は強くて、取られないものとします。</p>`,
+          go: zu('nani1', { dots: false }),
+        },
+        {
+          type: 'gpick', groups: true, answer: [D.nani2.target], pickMark: 'ok', board: D.nani2.board.split('/'), view: D.nani2.view, marks: { [D.nani2.me]: 'tri' },
+          prompt: '△の黒は囲まれていて、眼もありません。この黒と<strong>攻め合いをしている白</strong>を、タップしてください。',
+          hint: '黒にくっついている白のうち、黒石に囲まれているほうです。色のうすい所へ出られる白は、囲まれていません。',
+          why: 'この白も囲まれていて、眼がありません。黒と白の、どちらが先に取られるかの競争です。',
+        },
+        q('nani3', { hint: '白の呼吸点は、2つ。1つずつ、ふさいでいきます。', why: '白の呼吸点を2つともふさいで、取りました。黒が取られるより、<strong>1手早かった</strong>ので、黒の勝ちです。' }),
+        {
+          type: 'quiz', prompt: '△の黒は、白に囲まれていて、眼もありません。<strong>黒が助かる道</strong>は、どれでしょう。', go: zu('nani4', { dots: false }),
+          choices: ['となりにいる△の白を、先に取る',
+            { t: 'このままにして、ほかの所に打つ', why: 'そのあいだに、白が黒の呼吸点をふさいで、取ってしまいます。' },
+            { t: '黒の呼吸点に打って、すき間をなくす', why: '自分の呼吸点がへって、もっと早く取られてしまいます。' }],
+          answer: 0,
+          why: '白を取ると、そのあとに空いた点ができます。囲みがやぶれるので、黒は助かります。',
+        },
+        q('nani5', {
+          prompt: '△の黒と△の白の、攻め合いです。白が先に打ってきます。<strong>白をぜんぶ取る</strong>まで、打ってください。',
+          hint: '白がどこに打ってきても、あわてずに、白の呼吸点をふさいでいきます。',
+          why: 'はじめの呼吸点は、黒が4つ、白が2つ。黒のほうが多かったので、白に先に打たれても、先に取れました。',
+        }),
+      ],
+    },
+    // ── 2. 数える ────────────────────────────────────────
+    {
+      id: 'go.seme-kazoe', game: 'go', title: '呼吸点を、数えくらべる', desc: '共通の呼吸点は、どちらにも数える',
+      steps: [
+        {
+          type: 'teach', title: '黒と白を、それぞれ数える',
+          body: `<p>攻め合いになったら、まず<strong>呼吸点の数</strong>をくらべます。図の丸が、呼吸点です。</p>
+            ${table([[`${dot('X')} 黒い丸`, '黒だけの呼吸点'], [`${dot('O')} 白い丸`, '白だけの呼吸点'], [`${dot('B')} 半分ずつ`, 'おたがいに<strong>共通</strong>の呼吸点']])}
+            <p>共通の呼吸点は、<strong>黒にも白にも、1つずつ</strong>数えます。図では、黒が3つ、白も3つです。</p>`,
+          go: zu('kazoe1'),
+        },
+        {
+          type: 'gpick', answer: 'libs', target: D.kazoe2.me, board: D.kazoe2.board.split('/'), view: D.kazoe2.view, marks: { [D.kazoe2.me]: 'tri' },
+          prompt: '△の黒の<strong>呼吸点</strong>を、ぜんぶタップしてください。', hint: 'つながっている黒石の、上下左右にある、空いた点です。', why: '黒の呼吸点は、4つです。',
+        },
+        {
+          type: 'gcount', what: 'libs', target: D.kazoe3.target, board: D.kazoe3.board.split('/'), view: D.kazoe3.view, marks: { [D.kazoe3.target]: 'tri' },
+          prompt: '△の白の<strong>呼吸点</strong>は、いくつでしょう。', hint: 'つながっている白石の、上下左右にある、空いた点を数えます。', why: '青い丸の所が、白の呼吸点です。',
+        },
+        cmp('kazoe4', { why: '1つちがうだけでも、攻め合いでは大きな差です。' }),
+        cmp('kazoe5', { why: '数は同じです。' }),
+        cmp('kazoe6', { hint: '黒と白の両方にくっついている点は、どちらにも1つずつ数えます。', why: `共通の呼吸点${maru('B')}は、どちらにも数えました。` }),
+      ],
+    },
+    // ── 3. 勝ち負けを見分ける ─────────────────────────────
+    {
+      id: 'go.seme-saki', game: 'go', title: '多いほうが勝ち。同じなら、先に打つほう', desc: '数えれば、打つ前に分かる',
+      steps: [
+        {
+          type: 'teach', title: '数で、勝ち負けが分かる',
+          body: `<p>黒も白も、1手で1つずつ、相手の呼吸点をふさぎます。だから、<strong>数をくらべれば</strong>、打つ前に勝ち負けが分かります。</p>
+            ${table([['黒が多い', '<strong>黒の勝ち</strong>（白が先に打っても）'], ['同じ', '<strong>先に打ったほうの勝ち</strong>'], ['白が多い', '<strong>白の勝ち</strong>（黒が先に打っても）']])}
+            <p>図は、どちらも3つ。黒が先に打てば黒の勝ち、白が先に打てば白の勝ちです。</p>`,
+          go: zu('saki1'),
+        },
+        q('saki5', { hint: COUNT, why: 'どちらも2つ。同じ数なら、先に打ったほうが、1手早く取れます。' }),
+        q('saki2', { hint: COUNT, why: '黒は3つ、白は2つ。白が先に1つふさいでも、2つと2つで、黒の番です。' }),
+        q('saki4', { hint: COUNT, why: '黒は2つ、白は3つ。黒が先に1つふさいでも、2つと2つで、白の番です。' }),
+        q('saki3', { hint: COUNT, why: 'どちらも3つ。同じ数なので、先に打ったほうの勝ちです。' }),
+        q('saki6', { hint: COUNT, why: '黒は4つ、白は3つ。<strong>1つでも多ければ</strong>、相手に先に打たれても、勝てます。' }),
+      ],
+    },
+    // ── 4. 相手の呼吸点をつめる ───────────────────────────
+    {
+      id: 'go.seme-soto', game: 'go', title: 'つめるのは、相手の呼吸点', desc: '自分の呼吸点には、打たない',
+      steps: [
+        {
+          type: 'teach', title: '自分の呼吸点に、打たない',
+          body: `<p>相手の呼吸点をふさぐことを、「<strong>つめる</strong>」といいます。攻め合いで打つのは、<strong>相手の呼吸点</strong>${maru('O')}です。</p>
+            <p>自分の呼吸点${maru('X')}に打つと、自分で自分を、取られやすくしてしまいます。</p>
+            <p>図は、どちらも3つ。${dot('O')}に打てば、黒3つ・白2つになって、黒の勝ち。${dot('X')}に打つと、黒2つ・白3つになって、黒の負けです。</p>`,
+          go: zu('soto1'),
+        },
+        q('soto2', { hint: '相手の白だけが持っている呼吸点を、1つつめます。', why: 'どちらも2つで、黒の番でした。白をつめて、黒2つ・白1つ。もう、黒の勝ちです。' }),
+        q('soto3', { hint: '白の呼吸点を、探しましょう。黒石のまわりの空いた点には、打ちません。', why: 'どちらも2つで、黒の番でした。白をつめて、黒2つ・白1つ。もう、黒の勝ちです。' }),
+        q('soto4', { hint: '白の呼吸点は、3つあります。どれをつめても、大丈夫です。', why: 'どちらも3つで、黒の番でした。白をつめて、黒3つ・白2つ。もう、黒の勝ちです。' }),
+        q('soto5', { hint: '白の呼吸点は、3つ。黒石のまわりの空いた点には、打たないようにします。', why: '自分の呼吸点には1回も打たずに、白の3つだけをつめました。1手もむだにしなければ、先に取れます。' }),
+      ],
+    },
+    // ── 5. 共通の呼吸点は、最後 ───────────────────────────
+    {
+      id: 'go.seme-uchi', game: 'go', title: '外側から先に。共通の所は、最後', desc: '共通の所に打つと、自分の数もへる',
+      steps: [
+        {
+          type: 'teach', title: '共通の所は、あとまわし',
+          body: `<p>おたがいに<strong>共通の呼吸点</strong>${maru('B')}に打つと、相手の数がへります。でも、<strong>自分の数も、1つへって</strong>しまいます。</p>
+            <p>だから、つめる順番は、こうです。</p>
+            ${table([['1番目', `外側（${dot('O')} 白だけの呼吸点）`], ['最後', `共通の所${maru('B')}`]])}
+            <p class="note">外側の呼吸点を「外ダメ（そとだめ）」、共通の呼吸点を「内ダメ（うちだめ）」といいます。「攻め合いは、外ダメから」という格言（かくげん。昔からの教え）もあります。</p>`,
+          go: zu('uchi1'),
+        },
+        q('uchi2', { hint: '黒と白の両方にくっついている点は、共通の呼吸点です。そこは、あとまわしにします。', why: '外側から、つめました。黒2つ・白1つになって、黒の勝ちです。' }),
+        q('uchi3', { hint: '白だけにくっついている、外側の点を探しましょう。', why: '外側から、つめました。共通の所は、最後まで取っておきます。' }),
+        q('uchi4', { hint: '黒石にくっついている点は、まだ打ちません。', why: '外側から、つめました。黒3つ・白2つになって、黒の勝ちです。' }),
+        q('uchi5', { hint: '白だけにくっついている、外側の点は、どこでしょう。', why: '外側から、つめました。共通の所に打っていたら、黒も2つにへって、白の番。まにあいませんでした。' }),
+        q('uchi6', { hint: '外側をつめて、さいごに共通の所へ打ちます。', why: '外側から先に、共通の所は最後。この順番なら、自分の数をへらさずに取れます。' }),
+      ],
+    },
+    // ── 6. ふやす ────────────────────────────────────────
+    {
+      id: 'go.seme-nobi', game: 'go', title: 'のびて、呼吸点をふやす', desc: '足りないときは、自分の数をふやす',
+      steps: [
+        {
+          type: 'teach', title: '足りないなら、ふやす',
+          body: `<p>図は、黒2つ・白3つ。黒が先に打っても、このまま<strong>つめるだけでは、まにあいません</strong>。</p>
+            <p>そんなときは、<strong>自分の数をふやす手</strong>を探します。空いているほうへ、石をつなげて打つことを「<strong>のびる</strong>」といいます。</p>
+            <p>Aにのびると、黒の呼吸点は<strong>2つから4つ</strong>にふえます。白の3つより多いので、つぎが白の番でも、黒の勝ちです。</p>`,
+          go: zu('nobi1', { labels: ['a'] }),
+        },
+        q('nobi2', { hint: '黒の呼吸点は、あと1つ。そこに打つと、いくつにふえるでしょう。', why: 'のびて、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('nobi3', { hint: 'つめるだけでは、1つ足りません。広いほうへ、のびましょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('nobi4', { hint: '黒の呼吸点は、2つ。どちらに打つと、たくさんふえるでしょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('nobi5', { hint: '黒2つ・白3つ。黒の数を、白より多くできる点を探しましょう。', why: 'のびて、黒の呼吸点が2つから4つにふえました。同じ1手でも、つめるより、ずっと得でした。' }),
+      ],
+    },
+    // ── 7. 止める ────────────────────────────────────────
+    {
+      id: 'go.seme-tome', game: 'go', title: 'のびられる前に、止める', desc: '相手がのびたい所から、つめる',
+      steps: [
+        {
+          type: 'teach', title: '相手がのびたい所に、先に打つ',
+          body: `<p>のびて呼吸点をふやせるのは、相手も同じです。のびられると、せっかくの数が、ひっくり返ってしまいます。</p>
+            <p>だから、つめるときは、<strong>相手がのびたい所（広いほう）から</strong>。</p>
+            <p>図の白の呼吸点は、AとBです。Aをつめれば、白はもうふやせません。Bをつめると、白はAにのびて、呼吸点がふえてしまいます。</p>`,
+          go: zu('tome1', { labels: ['a', 'b'] }),
+        },
+        q('tome2', { hint: 'もし白の番なら、どこに打ちたいでしょう。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome3', { hint: '白の呼吸点は、2つ。広いほうは、どちらでしょう。', why: '広いほうを、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome4', { hint: '白がのびると、たくさんふえる点があります。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('tome5', { hint: '白の呼吸点は、3つ。この中に、白がのびたい所が1つあります。', why: 'どこをつめても、へるのは1つずつ。でも、ここをつめておかないと、つぎに白がのびて、逆転されるところでした。' }),
+      ],
+    },
+    // ── 8. 取ってふやす ───────────────────────────────────
+    {
+      id: 'go.seme-toru', game: 'go', title: 'じゃまな石を取って、ふやす', desc: '取った石のあとは、呼吸点になる',
+      steps: [
+        {
+          type: 'teach', title: 'まわりの石を、取ってしまう',
+          body: `<p>数をふやす方法は、もう1つあります。黒を囲んでいる白石の中に、<strong>アタリ</strong>（あと1手で取れる形）の石があれば、<strong>取ってしまう</strong>のです。</p>
+            <p>取った石のあとは、空いた点になります。図のAに打つと、白石が2つ取れて、黒の呼吸点は<strong>1つから3つ</strong>にふえます。</p>`,
+          go: zu('toru1', { labels: ['a'] }),
+        },
+        q('toru2', { hint: '黒を囲んでいる白石の中に、アタリの石があります。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru3', { hint: '△の白は、すぐには取れません。ほかの白石の、呼吸点を見てみましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru4', { hint: '黒は、いまアタリ。取られる前に、取れる白石を探しましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('toru5', { hint: '呼吸点が1つしかない白石は、どれでしょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+      ],
+    },
+    // ── 9. セキ ─────────────────────────────────────────
+    {
+      id: 'go.seme-seki', game: 'go', title: 'セキ：どちらも、取れない', desc: '共通の呼吸点が2つあると、起きることがある',
+      steps: [
+        {
+          type: 'teach', title: '先に打ったほうが、取られる',
+          body: `<p>図で残っているのは、共通の呼吸点${maru('B')}が2つだけ。黒がどちらかに打つと、<strong>黒の呼吸点も、残り1つ</strong>になって、つぎに白に取られます。白が先に打っても、同じです。</p>
+            <p>だから、<strong>どちらも打てません</strong>。このまま終わりまで残って、黒も白も生きになります。これが「<strong>セキ</strong>」です。</p>
+            <p>どちらにも眼がなくて、<strong>共通の呼吸点が2つ以上</strong>あるときは、セキになることがあります。</p>`,
+          go: zu('seki1'),
+        },
+        q('seki2', { hint: 'もし黒が先に打ったら？ もし白が先に打ったら？ 頭の中で、2回ためします。', why: '残っているのは、共通の呼吸点が2つだけ。先に打ったほうが取られるので、どちらも打てません。' }),
+        q('seki3', { hint: '共通の呼吸点は、いくつありますか。', why: 'どちらも2つで、共通の呼吸点は<strong>1つだけ</strong>。セキにはなりません。先に外側をつめたほうの勝ちです。' }),
+        q('seki4', { hint: '外側をおたがいにつめていくと、さいごに何が残るでしょう。', why: 'どちらも4つ。外側をつめあうと、共通の2つだけが残ります。そこには、どちらも先に打てません。' }),
+        q('seki5', {
+          prompt: '△の黒と△の白の、攻め合いです。黒は2つ、白は3つで、もう白を取るのは、まにあいません。黒の番です。<strong>セキにして、黒が助かる手</strong>は、どこでしょう。',
+          hint: '共通の2つは、残しておきます。', tell: { ga: '共通の所に打つと、黒の呼吸点も、残り1つ。つぎに、白に取られてしまいます。', gb: '共通の所に打つと、黒の呼吸点も、残り1つ。つぎに、白に取られてしまいます。' },
+          why: '外側をつめて、残りは共通の2つだけ。白も打てないので、黒は取られません。<strong>負けそうな攻め合いでも、セキにできれば助かります</strong>。',
+        }),
+      ],
+    },
+    // ── 10. 眼 ──────────────────────────────────────────
+    {
+      id: 'go.seme-me', game: 'go', title: '眼があるほうが、強い', desc: '呼吸点が同じ数なら、眼のあるほうの勝ち',
+      steps: [
+        {
+          type: 'teach', title: '眼は、いちばん最後',
+          body: `<p>図では、黒にだけ<strong>眼</strong>（A）があります。呼吸点は、黒も白も2つずつ。でも、<strong>白が先に打っても、黒の勝ち</strong>です。</p>
+            <p>白は、眼の中（A）には、最後にしか打てません。その前に共通の所${maru('B')}へ打つと、<strong>白の呼吸点もへって</strong>、先に取られてしまうのです。</p>
+            <p>共通の呼吸点があって、片方にだけ眼があるときは、数が同じでも、<strong>眼があるほうの勝ち</strong>です。</p>
+            <p class="note">「眼あり眼なしは、カラの攻め合い」という格言があります。眼のないほうは、とても不利だ、という意味です。</p>`,
+          go: zu('me1', { labels: ['a'] }),
+        },
+        q('me2', { hint: '呼吸点の数だけでなく、眼があるかどうかも見ましょう。', why: '呼吸点は2つずつですが、眼があるのは黒だけ。白が共通の所に打つと、白の数もへって、黒に先に取られます。' }),
+        q('me3', { hint: '眼があるのは、黒ですか、白ですか。', why: '呼吸点は2つずつですが、眼があるのは白だけ。黒が先に打っても、まにあいません。' }),
+        q('me4', { hint: '外側をつめる前に、もっと強くなる手があります。', tell: { gc: '外側をつめても、共通の所が2つ残って、セキになってしまいます。' }, why: '黒に、眼が1つできました。白は共通の所に打てないので、もう黒の勝ちです。' }),
+        q('me5', { hint: 'あと1手で、黒に眼ができる所があります。', tell: { ae: '共通の所に打っても、眼がないままなので、セキになってしまいます。', af: '外側をつめても、眼がないままなので、セキになってしまいます。' }, why: '黒に、眼が1つできました。眼のない白は、もう勝てません。' }),
+      ],
+    },
+    // ── 11. どの攻め合いから打つ ───────────────────────────
+    {
+      id: 'go.seme-dore', game: 'go', title: '打つ攻め合い、打たない攻め合い', desc: '急ぐのは、まだ決まっていないほう',
+      steps: [
+        {
+          type: 'teach', title: '急いで打つのは、どれ？',
+          body: `<p>攻め合いが2つ、同時に起きることもあります。先に打つのは、<strong>まだ勝ち負けが決まっていないほう</strong>です。</p>
+            ${table([['黒が多い', 'もう勝ち。<strong>打たなくてよい</strong>'], ['同じ', '<strong>すぐに打つ</strong>'], ['白が多い', 'もう負け。<strong>打たずに、ほかの所へ</strong>']])}
+            <p>勝っている攻め合いに打つと、1手むだになります。負けている攻め合いに打つと、取られる石もふえてしまいます。</p>
+            <p class="note">白が多いときも、あきらめる前に、「のびる」「取る」「セキにする」手がないかだけ、たしかめましょう。</p>`,
+        },
+        q('dore1', {
+          prompt: '△の攻め合いと、□の攻め合いがあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '△と□を、べつべつに数えましょう。数が同じなのは、どちらですか。',
+          tell: { a: '□の攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。打たなくてよい所に打っているあいだに、△の黒を取られました。', c: 'そこは、△の黒の呼吸点です。自分で、1つへらしてしまいました。' },
+          why: '△は、どちらも2つ。先に打ったほうの勝ちなので、急ぐ所です。□は、黒3つ・白2つ。打たなくても、もう黒の勝ちです。',
+        }),
+        q('dore2', {
+          prompt: '△の攻め合いと、□の攻め合いがあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '△と□を、べつべつに数えましょう。先に打てば勝てるのは、どちらですか。',
+          tell: { b: '△の攻め合いは、黒2つ・白3つで、もうまにあいません。そのあいだに、□の黒も取られました。', c: 'そこは、□の黒の呼吸点です。自分で、1つへらしてしまいました。' },
+          why: '□は、どちらも2つ。先に打ったほうの勝ちなので、急ぐ所です。△は、黒2つ・白3つ。打っても、もうまにあいません。',
+        }),
+        {
+          type: 'quiz', go: zu('dore4', { marks: { '5,2': 'last' } }),
+          prompt: '△の攻め合いは、黒3つ・白2つで、黒が勝っていました。黒がほかの所に打ったあと、白が印のついた石を打って、いまは<strong>2つと2つ</strong>です。黒は、どうしますか。',
+          choices: ['すぐに、白の呼吸点をつめる',
+            { t: 'もう勝っているので、また、ほかの所に打つ', why: 'もう1つつめられると、黒1つ・白2つ。今度は、黒の負けになってしまいます。' },
+            { t: '黒の呼吸点に打って、守る', why: '自分の呼吸点をへらすと、もっと早く取られてしまいます。' }],
+          answer: 0,
+          why: '相手がつめてきたら、<strong>数え直します</strong>。2つと2つで、黒の番。いま打てば、まだ黒の勝ちです。',
+        },
+        q('dore3', {
+          prompt: '△の攻め合いが、3つあります。黒の番です。<strong>A・B・Cの、どこに打ちますか</strong>。', hint: '1つずつ、黒と白の数を数えましょう。もう勝っているもの、もう負けているものがあります。',
+          tell: { a: 'Aの攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。そのあいだに、上の黒を取られました。', b: 'Bの攻め合いは、黒2つ・白3つで、もうまにあいません。そのあいだに、上の黒も取られました。' },
+          why: 'Cの攻め合いだけが、2つと2つ。先に打ったほうの勝ちです。Aは黒3つ・白2つで、もう勝ち。Bは黒2つ・白3つで、もうまにあいません。',
+        }),
+      ],
+    },
+    // ── 12. 総復習 ───────────────────────────────────────
+    {
+      id: 'go.seme-matome', game: 'go', title: '総復習（10問）', desc: '数える・つめる・ふやす・止める',
+      steps: [
+        {
+          type: 'teach', title: '攻め合いの、考え方',
+          body: `${table([['数える', '共通の呼吸点は、どちらにも1つずつ'], ['くらべる', '多いほうの勝ち。同じなら、先に打ったほうの勝ち'], ['つめる', '外側から先に。相手がのびたい所から'], ['足りない', 'のびる・まわりの石を取る・セキにする'], ['眼がある', '共通の呼吸点があれば、同じ数でも、眼のあるほうの勝ち']])}
+            <p>ここからは、いろいろな向きの問題を10問。レッスンの順番とは関係なく出てきます。</p>`,
+        },
+        cmp('ma2', { hint: '共通の呼吸点は、黒にも白にも数えます。', why: '白が先に打っても、黒の勝ちです。' }),
+        q('ma3', { hint: COUNT, why: '黒は4つ、白は3つ。黒のほうが多いので、白が先に打っても、黒の勝ちです。' }),
+        q('ma4', { hint: '白だけの呼吸点を、つめます。', why: 'どちらも3つで、黒の番でした。白をつめて、黒3つ・白2つ。もう、黒の勝ちです。' }),
+        q('ma7', { hint: 'つめるだけでは、1つ足りません。黒の数をふやせる所は、ありませんか。', why: 'のびて、黒の呼吸点が2つから4つにふえました。白の3つより多いので、黒の勝ちです。' }),
+        q('ma5', { hint: COUNT, why: '黒は3つ、白は4つ。黒が先に打っても、まにあいません。' }),
+        q('ma6', { hint: '共通の所は、最後です。', why: '外側から、つめました。黒2つ・白1つになって、黒の勝ちです。' }),
+        q('ma9', { hint: '黒は、いまアタリ。まわりの白石の、呼吸点を見てみましょう。', why: '白石を2つ取って、黒の呼吸点が1つから3つにふえました。白の2つより多いので、黒の勝ちです。' }),
+        q('ma10', { seki: true, hint: '残っている呼吸点は、だれのものですか。', why: '残っているのは、共通の呼吸点が2つだけ。先に打ったほうが取られるので、どちらも打てません。' }),
+        q('ma8', { hint: 'もし白の番なら、どこに打ちたいでしょう。', why: '白がのびたい所を、先に止めました。白の呼吸点は、もうふえません。' }),
+        q('ma11', { seki: true, hint: '眼があるのは、どちらですか。', why: '呼吸点は2つずつですが、眼があるのは黒だけ。白が共通の所に打つと、白の数もへって、黒に先に取られます。' }),
+      ],
+    },
+    // ── 13. 最後まで ─────────────────────────────────────
+    {
+      id: 'go.seme-saigo', game: 'go', title: '最後まで打ちきる', desc: '白の抵抗を受けて、白をぜんぶ取る',
+      steps: [
+        {
+          type: 'teach', title: '1手打つたびに、数え直す',
+          body: `<p>最後は、白を取るまで、自分で打つ問題です。白も、いちばんねばる手で、応えてきます。</p>
+            <p>1手ごとに、<strong>黒と白の呼吸点の数</strong>が、盤の下に出ます。「<strong>いま、どちらが多い？</strong>」と、たしかめながら打ちましょう。</p>
+            <p>まちがえても、その手のすぐ前から、やり直せます。</p>`,
+        },
+        q('sai1', { hint: '外側から先に。共通の所は、最後です。', why: '外側をつめてから、さいごに共通の所。順番を守って、白を取りました。' }),
+        q('sai2', { hint: ['まず、のびて、黒の数をふやします。', '黒のほうが多くなったら、白の呼吸点をつめます。'], why: 'のびて数をふやしてから、白をつめました。足りないときは「ふやす → つめる」の順です。' }),
+        q('sai3', { hint: ['黒は、アタリです。まわりに、取れる白石がありませんか。', '黒の数がふえたら、白の呼吸点をつめます。'], why: 'まわりの白石を取って、数をふやしてから、つめました。' }),
+        q('sai4', { hint: ['まず、白がのびたい所を止めます。', 'つぎは、残っている白の呼吸点をつめます。'], why: '広いほうを止めてから、残りをつめました。これで、この章は終わりです。対局でも、石がぶつかったら、まず呼吸点を数えてみてください。' }),
+      ],
+    },
+    // ── 14. 対局 ────────────────────────────────────────
+    {
+      id: 'go.seme-jissen', game: 'go', title: '攻め合いから始まる碁を、打ってみる', desc: '攻め合いに勝って、最後まで',
+      steps: [
+        {
+          type: 'teach', title: '左上で、攻め合いが起きています',
+          body: `<p>仕上げに、攻め合いから始まる碁を、終わりまで打ってみましょう。あなたは黒で、いま、黒の番です。</p>
+            <p>左上の、△の黒と△の白が、攻め合いをしています。呼吸点は、<strong>どちらも3つ</strong>。だれが先に打つかで、決まります。</p>
+            <p>攻め合いに勝つと、白石を6つ取れて、大きくリードします。そのあとは、<strong>弱い石 → 大きい所</strong>の順に、打っていきましょう。</p>
+            <p class="note">盤の下に、△の攻め合いの、いまの呼吸点の数が出ます。コーチも、攻め合いを読んで、気づいたことを教えてくれます。</p>`,
+          go: { board: NS_PLAY.GO_SETUPS.seme9.setup.split('/'), marks: Object.fromEntries(NS_PLAY.GO_SETUPS.seme9.race.map((v) => [v, 'tri'])), coords: true },
+        },
+        { type: 'play', variant: 'seme9', prompt: 'あなたは黒です。左上の、△の攻め合いから始まります。終局したとき、地とアゲハマの合計が多いほうが勝ちです（白にコミ6目半）。' },
+      ],
+    },
+  ];
+
+  const at = go.chapters.findIndex((c) => c.title === '七　石の生き死に') + 1;
+  go.chapters.splice(at, 0, { title: '八　攻め合い', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/data/mahjong-kiru.js ─────────────────────────────────
+// 麻雀：何を切る？の基本（14枚を、かたまりに分けて考える）
+//   「役を覚える」の次に読む章。分ける → ひとりの牌から切る → タネの強さ → かたまりは5つ → 弱いタネを外す・頭を残す → 形（334・3456）→ 残りの枚数 → テンパイの待ち → 点の高さ、の順に進む。
+//   切る牌の答え・手が進む牌の枚数・かたまりの分け方・まちがいの理由は、ここには書かずに、どれも手の牌から計算する（STEPS.kiru）。
+//   手は、いちばん良い切り方と2番目の切り方が、はっきりちがうもの（3枚以上か、テンパイまでの枚数がちがう）だけを選んだ
+const NS_DMAHJONG_KIRU = (() => {
+  const { mahjong } = NS_DMAHJONG;
+  /** 牌の短い書き方（'234m 67p 中中'）を、牌の一覧にする。m＝萬子・p＝筒子・s＝索子 */
+  const JI = { 東: 'z1', 南: 'z2', 西: 'z3', 北: 'z4', 白: 'z5', 發: 'z6', 中: 'z7' };
+  const T = (s) => [...s.matchAll(/(\d+)([mps])|([東南西北白發中])/g)].flatMap(([, n, k, z]) => (z ? [JI[z]] : [...n].map((d) => k + d)));
+  const one = (s) => T(s)[0];
+  /** 何を切る？の問題。ask＝聞くこと（STEPS.kiru を見る）、hand＝手の中の牌、seen＝場に見えている牌、misses＝まちがえたときの説明 { 選んだもの: 文 } */
+  const kiru = (ask, hand, { seen, dora, seat, round, shape, shapes, have, misses, ...rest } = {}) => ({
+    type: 'kiru', ask, ...(hand ? { hand: T(hand) } : {}), ...(shape ? { shape: T(shape) } : {}), ...(shapes ? { shapes: shapes.map(T) } : {}), ...(have ? { have: T(have) } : {}), ...(seen ? { seen: T(seen) } : {}),
+    ...(dora ? { dora: one(dora) } : {}), ...(seat ? { seat: JI[seat] } : {}), ...(round ? { round: JI[round] } : {}),
+    ...(misses ? { misses: Object.fromEntries(Object.entries(misses).map(([k, v]) => [/^(\d[mps]|[東南西北白發中])$/.test(k) ? one(k) : k, v])) } : {}), ...rest,
+  });
+  /** 見分け方の表 */
+  const table = (list) => `<table class="gl__tab gl__list"><tbody>${list.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
+
+  const LESSONS = [
+    // ── 1. 分ける ────────────────────────────────────────
+    {
+      id: 'mahjong.kiru-wakeru', game: 'mahjong', title: '14枚を、かたまりに分ける', desc: '組・タネ・頭・ひとりの牌',
+      steps: [
+        {
+          type: 'teach', title: 'まず、分けて見る',
+          body: `<p>麻雀は、1枚引いて1枚切る、のくり返しです。でも、14枚をただながめていても、切る牌は決まりません。</p>
+            <p>コツは、<strong>かたまりに分けて見る</strong>ことです。</p>
+            ${table([['組（くみ）', '3枚そろった形。234 や 777 など'], ['タネ', 'あと1枚で、組になる2枚。34 や 57 など'], ['頭（あたま）', '同じ牌が2枚'], ['ひとりの牌', 'どこにもつながっていない牌']])}`,
+          kiru: T('234m 67p 99s 北'), plain: true,
+        },
+        {
+          type: 'teach', title: 'つながっている？ いない？',
+          body: `<p>数の牌は、<strong>同じ色</strong>で、数の差が<strong>2まで</strong>なら、つながっています。</p>
+            ${table([['3と4（差は1）', '<strong>つながっている</strong>。2か5が来れば、組になる'], ['3と5（差は2）', '<strong>つながっている</strong>。間の4が来れば、組になる'], ['3と6（差は3）', '<strong>つながっていない</strong>。間が2枚もあいている']])}
+            <p>字牌（東や白など）は、<strong>同じ牌とだけ</strong>つながります。</p>`,
+        },
+        kiru('single', '23477m 234p 23678s 發', { plain: true, hint: '3枚の組と、同じ牌2枚を、先に見つけましょう。残った牌を見くらべます。', why: '發は1枚だけなので、どこにもつながりません。' }),
+        kiru('single', '4569m 23477p 2367s 南', { plain: true, hint: '9萬は、456萬とつながっていますか。数の差を見ましょう。', why: '9萬と6萬は、差が3あるので、つながっていません。南も、1枚だけです。' }),
+        kiru('single', '234888m 157p 348s 東東', { plain: true, hint: '5筒と7筒は、間の6筒が来れば、組になります。', why: '5筒7筒は、つながったタネです。東は2枚あるので、頭になります。' }),
+        kiru('single', '24789m 449p 12369s 南', { plain: true, hint: 'ひとりの牌は、全部で4枚あります。', why: '6索は、3索とも9索とも、差が3。どちらにも、つながっていません。' }),
+      ],
+    },
+
+    // ── 2. ひとりの牌から ─────────────────────────────────
+    {
+      id: 'mahjong.kiru-hitori', game: 'mahjong', title: 'まず、ひとりの牌から切る', desc: '組とタネと頭は、残す',
+      steps: [
+        {
+          type: 'teach', title: 'ひとりの牌を切っても、手はくずれない',
+          body: `<p>組・タネ・頭は、あがりの形の<strong>部品</strong>です。1枚でも切ると、部品がこわれて、あがりが遠くなります。</p>
+            <p>ひとりの牌は、まだ何の部品でもありません。だから、<strong>まず、ひとりの牌から</strong>切ります。</p>
+            <p>図の手で、ひとりの牌は東だけ。東を切ると、残りの13枚が全部はたらいて、<strong>テンパイ</strong>（あと1枚であがれる形）になります。</p>`,
+          kiru: T('567m 23478p 33678s 東'), plain: true,
+        },
+        kiru('cut', '456m 23478p 34588s 白', { plain: true, hint: 'どこにもつながっていない牌は、どれですか？', why: '白を切って、テンパイです。6筒か9筒が来れば、あがれます。' }),
+        kiru('cut', '1678m 34588p 12379s', { plain: true, hint: '字牌はありません。数の差が3以上ある、ひとりの牌を探しましょう。', why: '1萬と6萬は、はなれすぎています。1萬を切って、8索を待つテンパイです。' }),
+        kiru('cut', '234m 3478p 11678s 東南', { plain: true, hint: 'ひとりの牌が、2枚あります。どちらを切っても、同じです。', why: '東も南も、ひとりの牌です。ほかの12枚は、全部つながっています。' }),
+        kiru('cut', '567m 478p 345888s 發發', { plain: true, hint: '發は2枚あるので、頭になります。では、ひとりの牌は？', why: '4筒はまん中の牌ですが、7筒8筒とは、差が3以上。發は2枚で頭になるので、4筒を切ってテンパイです。', misses: { 發: '發は2枚あるので、たった1つの頭です。くずすと、頭がなくなります。' } }),
+        kiru('cut', '234678m 3389p 45s 東中', { plain: true, hint: '8筒と9筒は、7筒が来れば組になります。ひとりの牌では、ありません。', why: '東と中が、ひとりの牌です。どちらを切っても同じです。8筒9筒は弱く見えても、組になるタネなので、まだ残します。' }),
+      ],
+    },
+
+    // ── 3. ひとりの牌の順番 ────────────────────────────────
+    {
+      id: 'mahjong.kiru-jun', game: 'mahjong', title: 'ひとりの牌が、いくつもあるとき', desc: '字牌 → 1・9 → 2・8 → 3〜7',
+      steps: [
+        {
+          type: 'teach', title: '育ちにくい牌から、切る',
+          body: `<p>ひとりの牌が何枚もあるときは、どれから切るのでしょう。</p>
+            <p>ひとりの牌も、となりの牌を引けば、タネに育ちます。<strong>育ててくれる牌の枚数</strong>は、こんなにちがいます。</p>
+            ${table([['字牌', '<strong>3枚</strong>（同じ牌だけ）'], ['1・9', '<strong>11枚</strong>'], ['2・8', '<strong>15枚</strong>'], ['3〜7', '<strong>19枚</strong>']])}
+            <p>だから、切る順番は<strong>「字牌 → 1・9 → 2・8 → 3〜7」</strong>。はしから切って、まん中を残します。</p>
+            <p class="note">たとえば5筒は、3・4・6・7筒が4枚ずつと、5筒があと3枚で、19枚です。</p>`,
+        },
+        kiru('cut', '2347m 22567p 678s 西北', { plain: true, hint: 'ひとりの牌は、7萬・西・北の3枚です。いちばん育ちにくいのは？', why: '西を育てるのは、同じ西の3枚だけ。7萬より、ずっと育ちにくい牌です。北も同じなので、どちらを切ってもかまいません。' }),
+        kiru('cut', '3458m 1789p 23699s 東', { plain: true, hint: 'ひとりの牌は、8萬・1筒・6索・東の4枚です。まず、どれから？', why: '字牌の東は、1・9よりも、もっと育ちにくい牌です。東のつぎに切るのは、はしの1筒です。' }),
+        kiru('cut', '3789m 234789p 1558s', { plain: true, hint: 'ひとりの牌の中に、字牌はありません。つぎに育ちにくいのは、はしの牌です。', why: '1索は、はしの牌です。3萬や8索より、となりに来る牌が少ないので、先に切ります。' }),
+        kiru('cut', '1678m 227p 3678s 西西西', { plain: true, hint: 'ひとりの牌は、1萬・7筒・3索です。', why: '1萬は、はしの牌。7筒と3索のほうが、育ちやすい牌です。西は3枚で、もう組になっています。' }),
+        kiru('cut', '26m 234789p 3678s 北北', { plain: true, hint: 'ひとりの牌は、2萬・6萬・3索です。字牌も、1・9もありません。', why: '2萬の外がわには、1萬しかありません。3〜7のまん中の牌のほうが、育ちやすいので残します。' }),
+      ],
+    },
+
+    // ── 4. タネの強さ ─────────────────────────────────────
+    {
+      id: 'mahjong.kiru-kazu', game: 'mahjong', title: 'タネの強さは、枚数で決まる', desc: '両面は8枚、カンチャンとペンチャンは4枚',
+      steps: [
+        {
+          type: 'teach', title: '組にする牌は、何枚ある？',
+          body: `<p>タネにも、強い形と弱い形があります。くらべ方は、かんたんです。<strong>組にする牌が、何枚あるか</strong>。同じ牌は、4枚ずつあります。</p>
+            ${table([['両面（34 など）', '2と5で、<strong>8枚</strong>'], ['カンチャン（35 など）', '間の4だけ、<strong>4枚</strong>'], ['ペンチャン（12・89）', '3だけ、7だけで、<strong>4枚</strong>'], ['同じ牌2枚（77 など）', 'のこりの<strong>2枚</strong>']])}
+            <p>両面は、カンチャンの<strong>2倍</strong>。同じ「あと1枚」でも、そろう早さが、ぜんぜんちがいます。</p>
+            <p class="note">引くと手が進む牌の枚数を、「受け入れ」ともいいます。</p>`,
+        },
+        kiru('count', '', { shape: '67s', opts: [4, 8, 12], hint: '6索7索の、両側を考えます。左どなりは何索で、右どなりは何索ですか？', why: '5索でも8索でも、組になります。4枚と4枚で、8枚です。', misses: { 4: '両側に、1種類ずつあります。', 12: '6索や7索を引いても、3枚の組にはなりません。' } }),
+        kiru('count', '', { shape: '46m', opts: [2, 4, 8], hint: '4萬と6萬の間に入る牌は、何でしょう。', why: '組にするのは、間の5萬だけ。4枚です。', misses: { 8: '3萬や7萬を引いても、4萬6萬は、まだ組になりません。' } }),
+        kiru('best', '', { shapes: ['57p', '89m', '34s'], hint: '両側を待てる形は、どれですか？', why: '3索4索は、両側の2索と5索で組になる<strong>両面</strong>。ほかの2つの、2倍の強さです。' }),
+        kiru('weak', '', { shapes: ['23m', '68p', '45s'], hint: '間が1つあいている形は、どれですか？', why: '6筒8筒は、間の7筒だけを待つ<strong>カンチャン</strong>。両面の半分の枚数です。' }),
+        kiru('count', '', { shape: '34p', have: '22p', opts: [4, 6, 8], prompt: '手の中に、2筒がもう2枚あります。3筒4筒を<strong>組にする牌</strong>は、<span class="nb">あと何枚ありますか？</span>', hint: '自分が持っている牌は、もう引けません。2筒は、あと何枚ありますか？', why: '2筒はあと2枚、5筒は4枚。合わせて6枚です。<strong>自分の手にある牌は、引いて数えます</strong>。', misses: { 8: '2筒を2枚、自分で持っています。そのぶんは、もう引けません。', 4: '5筒のほかに、2筒でも組になります。' } }),
+        kiru('weak', '', { shapes: ['56m', '13s', '99p'], hint: '組（3枚）にするとしたら、何枚の牌を待てますか？', why: '9筒2枚は、あと2枚の9筒を引いたときだけ、組になります。ただし、<strong>頭として1つは必要</strong>なので、いつも外してよいわけではありません。' }),
+      ],
+    },
+
+    // ── 5. かたまりは5つ ───────────────────────────────────
+    {
+      id: 'mahjong.kiru-itsutsu', game: 'mahjong', title: 'かたまりは、5つで足りる', desc: '組4つと、頭1つ',
+      steps: [
+        {
+          type: 'teach', title: 'あがりの形は、かたまり5つ',
+          body: `<p>3枚の組が<strong>4つ</strong>と、頭が<strong>1つ</strong>。あがりの形は、合わせて<strong>かたまり5つ</strong>です。</p>
+            <p>手の中の<strong>組・タネ・頭</strong>を数えると、いま何をすればよいかが分かります。</p>
+            ${table([['4つまで', '足りない。ひとりの牌を、タネに育てる'], ['5つ', 'ちょうどいい。ひとりの牌を切る'], ['6つ以上', '多い。弱いタネを、1つ外す']])}`,
+          groups: ['234m', '567m', '345p', '678s', '99s'].map(T),
+        },
+        kiru('blocks', '12367m 2399p 678s 南中', { plain: true, opts: [4, 5, 6], hint: '萬子・筒子・索子の順に、組・タネ・頭を数えます。ひとりの牌は、数えません。', why: '組が2つ、タネが2つ、頭が1つで、5つ。ちょうどいい数なので、つぎは南か中を切ります。' }),
+        kiru('blocks', '4588m 23478p 12368s', { plain: true, opts: [4, 5, 6], hint: 'ひとりの牌は、ありません。14枚を、全部かたまりに分けてみましょう。', why: '組が2つ、タネが3つ、頭が1つで、6つ。1つ多いので、弱いタネを外します。' }),
+        kiru('blocks', '34588m 378p 4569s 東發', { plain: true, opts: [4, 5, 6], hint: 'ひとりの牌が、4枚あります。それは数えません。', why: '組が2つ、タネが1つ、頭が1つで、4つ。1つ足りないので、まん中のひとりの牌を、タネに育てます。' }),
+        kiru('blocks', '23m 777m 13p 67p 456s 白白', { plain: true, opts: [4, 5, 6], hint: '7萬の3枚は、もう組です。白の2枚は、頭になります。', why: '組が2つ、タネが3つ、頭が1つで、6つです。1筒3筒も、つながったタネです。' }),
+        kiru('blocks', '22567m 3499p 1678s 中', { plain: true, opts: [4, 5, 6], hint: '同じ牌2枚が、2つあります。どちらも、1つずつ数えます。', why: '組が2つ、タネが1つ、同じ牌2枚が2つで、5つ。片方が頭になって、もう片方は、3枚目を待てます。' }),
+      ],
+    },
+
+    // ── 6. 6つあったら ────────────────────────────────────
+    {
+      id: 'mahjong.kiru-muttsu', game: 'mahjong', title: '6つあったら、弱いタネを外す', desc: '全部は育てられない',
+      steps: [
+        {
+          type: 'teach', title: '6つ目は、あがりの形に入らない',
+          body: `<p>かたまりが6つあると、1つは、あがりの形に入りません。全部を育てようとすると、どれもそろわないうちに、終わってしまいます。</p>
+            <p>ひとりの牌がなくて、かたまりが6つあるときは、<strong>いちばん弱いタネ</strong>を、自分から外します。</p>
+            <p>図の手は、6つ。いちばん弱いのは、1筒2筒の<strong>ペンチャン</strong>です。1筒か2筒を切ります。</p>`,
+          kiru: T('34789m 1267p 22567s'),
+        },
+        kiru('cut', '12367m 34588p 2389s', { hint: 'かたまりは6つ。両面でないタネが、1つだけあります。', why: '8索9索は、7索だけを待つペンチャン。1つ多いかたまりの中で、いちばん弱いタネでした。' }),
+        kiru('cut', '3488m 234999p 3479s', { hint: 'タネは3つ。3萬4萬・3索4索・7索9索です。', why: '7索9索は、8索だけを待つカンチャン。両面の2つを残せば、手が進む牌は16枚です。' }),
+        kiru('cut', '3488m 23478p 3479s 西', { hint: 'かたまりが6つ。でも、その前に、ひとりの牌はありませんか？', why: 'かたまりが6つあっても、<strong>ひとりの牌があれば、そちらが先</strong>です。弱いタネを外すのは、そのつぎです。' }),
+        kiru('cut', '2478m 2256p 111567s', { hint: '間が1つあいているタネは、どれですか？', why: '2萬4萬は、3萬だけを待つカンチャンです。両面の7萬8萬と5筒6筒を残します。' }),
+        kiru('cut', '2388m 12567p 22268s', { hint: '弱いタネが、2つあります。どちらを外しても、同じ枚数です。', why: 'ペンチャンの1筒2筒と、カンチャンの6索8索は、どちらも4枚。どちらを外しても、手が進む牌は同じです。両面の2萬3萬は、残します。' }),
+      ],
+    },
+
+    // ── 7. 頭 ───────────────────────────────────────────
+    {
+      id: 'mahjong.kiru-atama', game: 'mahjong', title: '頭を、1つ残す', desc: '弱く見えても、なくせない2枚',
+      steps: [
+        {
+          type: 'teach', title: '頭がないと、あがれない',
+          body: `<p>同じ牌2枚は、組にする牌が2枚だけ。いちばん弱いタネに見えます。</p>
+            <p>でも、あがりの形には<strong>頭が1つ</strong>いります。同じ牌2枚が1つしかないときは、<strong>それが頭</strong>。弱く見えても、残します。</p>
+            <p>図の手は、かたまりが6つ。外すのは、北の2枚ではなくて、7索9索のカンチャンです。</p>`,
+          kiru: T('567m 23678p 2379s 北北'),
+        },
+        kiru('cut', '345m 23678p 1367s 發發', { hint: '同じ牌2枚は、發だけです。發がなくなると、頭はどうなりますか？', why: '發の2枚は、たった1つの頭です。外すのは、いちばん弱いタネの1索3索（カンチャン）です。' }),
+        kiru('cut', '3337m 234789p 57s 西西', { hint: 'ひとりの牌は、どれですか？ 西は2枚あります。', why: '7萬は、3萬とはなれた、ひとりの牌です。西の2枚は頭なので残して、6索を待つテンパイです。' }),
+        {
+          type: 'teach', title: '同じ牌2枚が、3つあったら',
+          body: `<p>同じ牌2枚が2つあるのは、よい形です。片方が頭になって、もう片方は、3枚目を待てます。</p>
+            <p>でも、<strong>3つは多すぎます</strong>。頭にできるのは1つだけで、残りは2枚ずつしか待てないからです。</p>
+            <p>かたまりが6つで、同じ牌2枚が3つあるときは、<strong>その中の1つ</strong>をくずします。8枚待てる両面は、残します。</p>`,
+          kiru: T('2366m 23488p 11678s'),
+        },
+        kiru('cut', '12367m 11567p 3377s', { hint: '同じ牌2枚が、3つあります。両面のタネは、1つだけです。', why: '同じ牌2枚が、1つ多い手でした。どれをくずしても同じ枚数です。6萬7萬の両面を残したので、手が進む牌は12枚です。' }),
+        kiru('cut', '3367m 11567p 34588s', { hint: '6萬7萬と、同じ牌2枚の3つ。いちばん多く待てるのは、どれですか？', why: '3つあった同じ牌2枚の、1つをくずします。6萬7萬は、5萬と8萬の8枚を待てる、だいじなタネです。' }),
+        kiru('cut', '567m 23499p 68s 南南 中北', { hint: '同じ牌2枚は、9筒と南の2つ。3つはありません。では、ひとりの牌は？', why: '中と北が、ひとりの牌です。9筒と南は、どちらかが頭になって、もう片方は3枚目を待てます。<strong>2つまでなら、残してよい形</strong>です。' }),
+      ],
+    },
+
+    // ── 8. くっついた1枚 ──────────────────────────────────
+    {
+      id: 'mahjong.kiru-nokosu', game: 'mahjong', title: 'くっついた1枚は、むだではない', desc: '334 や 135 は、3枚で1つのかたまり',
+      steps: [
+        {
+          type: 'teach', title: '3枚で、1つのかたまり',
+          body: `<p>図の334筒。3筒が1枚、余っているように見えませんか。</p>
+            <p>でも、この形は<strong>2筒・5筒・3筒</strong>の、どれが来ても組になります。34筒の両面より、もっと強いかたまりです。</p>
+            <p>135索も、同じです。<strong>2索でも4索でも</strong>組になるので、両面と同じ8枚を待てます。</p>
+            <p>くっついた1枚は、むだではありません。<strong>ひとりの牌があれば、そちらを先に</strong>切ります。</p>`,
+          kiru: T('334p 135s'),
+        },
+        kiru('cut', '23478m 455p 34588s 南', { hint: '455筒は、3筒・6筒・5筒を待てる形です。', why: '5筒を切ると、5筒と8索の分がへって、16枚になります。南なら、20枚のまま。余って見える5筒も、はたらいています。' }),
+        kiru('cut', '234m 13588p 34789s 北', { hint: '1筒3筒5筒は、2筒でも4筒でも、組になります。', why: '135筒は、カンチャンが2つ重なった形です。1筒や5筒を切ると、待てる牌が半分になります。ひとりの牌の北が、先です。' }),
+        kiru('cut', '34789m 4789p 33488s', { hint: 'まん中の牌でも、ひとりの牌は、ひとりの牌です。', why: '4筒はまん中の牌ですが、かたまりはもう5つあるので、育てる場所がありません。334索は、3枚とも残します。' }),
+        kiru('cut', '24699m 123789p 156s', { hint: '2萬4萬6萬は、3枚で1つのかたまりです。', why: '1索が、ひとりの牌です。246萬は、3萬でも5萬でも組になる形なので、残します。' }),
+      ],
+    },
+
+    // ── 9. 組のとなり ─────────────────────────────────────
+    {
+      id: 'mahjong.kiru-tonari', game: 'mahjong', title: '組のとなりの1枚は、強い', desc: '3456 のように、4枚つながった形',
+      steps: [
+        {
+          type: 'teach', title: '3456 の1枚は、よく育つ',
+          body: `<p>かたまりが足りないときは、ひとりの牌を育てます。では、図の<strong>3456萬</strong>のような形は、どうでしょう。</p>
+            <p>できた組（345 か 456）に、1枚くっついています。ここに2萬が来れば23456、7萬が来れば34567。<strong>組と、両面のタネ</strong>が、同時にできます。</p>
+            <p>育ててくれる牌は、1萬から8萬まで、<strong>8種類の28枚</strong>。まん中のひとりの牌（19枚）より、ずっと育ちやすい形です。</p>`,
+          kiru: T('3456m'),
+        },
+        kiru('cut', '345699m 4789p 1456s', { hint: 'ひとりの牌は、4筒と1索。どちらが育ちにくいですか？', why: '1索は、はしの牌です。3456萬と4筒を、タネに育てます。' }),
+        kiru('cut', '5678m 4789p 123699s', { hint: '5678萬は、組に1枚くっついた形です。それより育ちにくい牌は？', why: '4筒と6索は、まん中のひとりの牌。それでも、5678萬の1枚のほうが、よく育ちます。4筒と6索は、どちらを切っても同じ枚数です。' }),
+        kiru('cut', '4567m 266999p 1236s', { hint: 'ひとりの牌は、2筒と6索です。', why: '2筒の外がわには、1筒しかありません。まん中の6索と、よく育つ4567萬を残します。' }),
+        kiru('cut', '222567m 4567p 36s 中中', { hint: '中は2枚で頭です。ひとりの牌と、4567筒の1枚を、くらべましょう。', why: '4567筒は、3筒・5筒・6筒・8筒が来れば、組と両面になります。ひとりの牌の3索か6索を、先に切ります。' }),
+      ],
+    },
+
+    // ── 10. 残りの枚数 ────────────────────────────────────
+    {
+      id: 'mahjong.kiru-nokori', game: 'mahjong', title: '残っている枚数を、数える', desc: '場に見えている牌は、もう引けない',
+      steps: [
+        {
+          type: 'teach', title: '見えている牌を、引いて数える',
+          body: `<p>同じ牌は、全部で4枚しかありません。だれかが捨てた牌や、鳴いた組に<strong>見えている分</strong>は、もう引けません。</p>
+            <p>だから、両面の8枚も、場に3枚見えていたら、残りは5枚。<strong>名前ではなく、残りの枚数</strong>で、強さをくらべます。</p>
+            <p>まずは、自分のタネが待っている牌だけ、場を見て数えてみましょう。それだけで、十分です。</p>`,
+        },
+        kiru('count', '', { shape: '67s', seen: '5s 5s 8s 東 1m 9p', opts: [5, 6, 8], prompt: '6索7索を<strong>組にする牌</strong>は、<span class="nb">あと何枚残っていますか？</span><br>場に見えている牌は、もう引けません。', hint: '待っているのは、5索と8索。場に何枚ずつ見えていますか？', why: '5索は2枚見えていて、残り2枚。8索は1枚見えていて、残り3枚。合わせて5枚です。', misses: { 8: '場に、5索と8索が見えています。そのぶんを引きましょう。', 6: '5索と8索は、場に合わせて3枚見えています。' } }),
+        kiru('best', '', { shapes: ['34p', '68s', '12m'], seen: '2p 2p 5p 5p 5p 3m 3m 北 9s', prompt: '場に見えている牌を引いて数えると、<strong>いちばん多く残っているタネ</strong>は、どれですか？', hint: '3筒4筒は、2筒と5筒を待ちます。場に、もう何枚見えていますか？', why: '両面の3筒4筒は、もう5枚見えていて、残り3枚。カンチャンの6索8索は、7索が4枚とも残っています。' }),
+        kiru('cut', '33789m 1379p 23678s', { seen: '8p 8p 8p 東 白 5m 9m', hint: 'カンチャンが2つあります。待っている牌は、場に見えていませんか？', why: '7筒9筒が待つ8筒は、3枚見えていて、残り1枚だけ。同じカンチャンなら、2筒が4枚残っている1筒3筒を残します。', misses: { '1p': '1筒3筒が待つ2筒は、まだ1枚も見えていません。', '3p': '1筒3筒が待つ2筒は、まだ1枚も見えていません。' } }),
+        kiru('cut', '44478m 46p 12678s 北北', { seen: '5p 5p 5p 南 發 1m 3m 9s', hint: '4筒6筒は5筒を、1索2索は3索を待っています。残りの枚数は？', why: 'まん中の4筒6筒は強そうに見えますが、5筒は残り1枚です。ペンチャンでも、3索が4枚残っている1索2索のほうが、上です。', misses: { '1s': '1索2索が待つ3索は、まだ1枚も見えていません。', '2s': '1索2索が待つ3索は、まだ1枚も見えていません。' } }),
+      ],
+    },
+
+    // ── 11. テンパイ ──────────────────────────────────────
+    {
+      id: 'mahjong.kiru-tenpai', game: 'mahjong', title: 'テンパイするなら、待ちの多いほう', desc: '切る牌で、待ちが変わる',
+      steps: [
+        {
+          type: 'teach', title: '待ちは、自分で選べる',
+          body: `<p>切るとテンパイになる牌が、2つあることがあります。そんなときは、<strong>待っている牌の枚数が多いほう</strong>を選びます。</p>
+            <p>図の手には、346索があります。</p>
+            ${table([['6索を切る', '34索の両面。2索と5索の<strong>8枚待ち</strong>'], ['3索を切る', '46索のカンチャン。5索の<strong>4枚待ち</strong>']])}
+            <p>待ちが2倍なら、あがれる見込みも、ずっと大きくなります。リーチは、待ちを決めてからです。</p>`,
+          kiru: T('345m 234678p 34688s'),
+        },
+        kiru('cut', '123678m 235p 23477s', { hint: '2筒3筒5筒から、1枚切ります。残した2枚は、何を待ちますか？', why: '5筒を切ると、23筒の両面。1筒と4筒の8枚を待つテンパイです。2筒を切ると、4筒の4枚だけでした。' }),
+        kiru('cut', '222678m 23477p 445s', { hint: '4索を切ったときと、5索を切ったときの待ちを、くらべましょう。', why: '4索を1枚切ると、45索の両面で、3索と6索の8枚待ち。5索を切ると、7筒と4索が2枚ずつの、4枚待ちです。' }),
+        kiru('cut', '123567m 789p 3456s 北', { hint: '頭が、まだありません。3456索は、どこを切り取ると頭になりますか？', why: '3456索は、3索を引けば33と456、6索を引けば345と66。<strong>2種類で頭ができる</strong>ので、6枚待ちです。3索か6索を切ると、北の3枚だけを待つ形でした。' }),
+        kiru('cut', '34599m 677889p 246s', { seen: '5s 5s 5s 東 西 9s 1m', hint: '2索を切れば5索待ち、6索を切れば3索待ち。場に見えている牌は？', why: '5索は3枚見えていて、残り1枚。3索は、4枚とも残っています。同じカンチャンなら、<strong>残っているほう</strong>を待ちます。' }),
+        kiru('cut', '356m 123678p 22567s', { hint: '3萬5萬6萬から、1枚切ります。両面が残るのは、どれを切ったときですか？', why: '3萬を切ると、56萬の両面。4萬と7萬の8枚を待ちます。' }),
+      ],
+    },
+
+    // ── 12. 高さ ─────────────────────────────────────────
+    {
+      id: 'mahjong.kiru-takai', game: 'mahjong', title: '枚数が同じなら、高くなるほう', desc: '先に枚数、そのあとで点の高さ',
+      steps: [
+        {
+          type: 'teach', title: 'まよったら、点の高さで決める',
+          body: `<p>手が進む牌の枚数が、同じ切り方もあります。そこではじめて、<strong>点の高さ</strong>を考えます。</p>
+            ${table([['ドラ', 'ドラを使えるタネを残す'], ['タンヤオ', '1・9・字牌のタネを外して、2〜8だけにする'], ['役牌', '白・發・中などの2枚を残す'], ['三色など', '同じ数の順子がそろうほうを残す']])}
+            <p>順番が大事です。<strong>先に枚数、そのあとで高さ</strong>。枚数をへらしてまで高い手をねらうのは、なれてからで大丈夫です。</p>`,
+        },
+        kiru('high', '13678m 1388p 34789s', { dora: '3m', hint: 'カンチャンは、1萬3萬と1筒3筒。どちらも4枚待ちです。ドラは、どちらにありますか？', why: 'どちらのカンチャンを外しても、枚数は同じ。それなら、<strong>ドラの3萬</strong>を使えるほうを残します。', misses: { '1m': '1萬と3萬は、2萬が来れば、ドラ入りの組になります。', '3m': '3萬はドラです。切ると、1翻へってしまいます。' } }),
+        kiru('high', '24777m 13678p 3477s', { hint: '1・9・字牌は、どこにありますか？', why: '1筒3筒を外すと、残りは2〜8の牌だけ。<strong>タンヤオ</strong>がつきます。', misses: { '2m': '2萬4萬を外すと、1筒が残ります。タンヤオがつきません。', '4m': '2萬4萬を外すと、1筒が残ります。タンヤオがつきません。' } }),
+        kiru('high', '23499m 11678p 45s 中中', { hint: '同じ牌2枚が、3つあります。3枚そろうと役になるのは、どれですか？', why: '中が3枚になれば、<strong>役牌</strong>で1翻。9萬と1筒は、3枚になっても役がつかないので、そちらをくずします。', misses: { 中: '中は、3枚そろえば役牌になります。' } }),
+        kiru('high', '23479m 2488p 23478s', { hint: '234萬と234索が、もうできています。もう1色は？', why: '3筒が来れば、234の順子が3色そろって<strong>三色</strong>（2翻）です。7萬9萬のカンチャンを外します。', misses: { '2p': '2筒4筒に3筒が来ると、234が3色でそろいます。', '4p': '2筒4筒に3筒が来ると、234が3色でそろいます。' } }),
+      ],
+    },
+
+    // ── 13. 総復習 ────────────────────────────────────────
+    {
+      id: 'mahjong.kiru-matome', game: 'mahjong', title: '何を切る？の総復習（10問）', desc: '全部をまぜた問題',
+      steps: [
+        {
+          type: 'teach', title: '何を切る？の、考える順番',
+          body: `${table([['1. 分ける', '組・タネ・頭・ひとりの牌に分ける'], ['2. ひとりの牌から', '字牌 → 1・9 → 2・8 → 3〜7 の順に切る'], ['3. 数える', 'かたまりは5つ。6つあったら、弱いタネを外す。頭は1つ残す'], ['4. テンパイなら', '待っている牌の、残りの枚数が多いほう'], ['5. 同じ枚数なら', '点が高くなるほう']])}
+            <p>ここからは、いろいろな手を10問。レッスンの順番とは関係なく出てきます。</p>`,
+        },
+        kiru('cut', '3678m 4569p 366s 發發發', { hint: 'ひとりの牌は、3萬・9筒・3索の3枚です。', why: 'ひとりの牌の中で、いちばん育ちにくいのは、はしの9筒です。發は3枚で、もう組になっています。' }),
+        kiru('cut', '2257m 23666p 23789s', { hint: 'かたまりは6つ。ひとりの牌は、ありません。', why: 'かたまりが6つあるので、弱いタネを外します。5萬7萬は、6萬だけを待つカンチャンです。' }),
+        kiru('blocks', '2379m 345888p 4599s', { opts: [4, 5, 6], hint: '萬子に2つ、筒子に2つ、索子に2つ、見つかりますか？', why: '組が2つ、タネが3つ、頭が1つで、6つ。1つ多いので、弱い7萬9萬から外します。' }),
+        kiru('cut', '3367m 344p 234789s 東', { hint: '344筒は、3枚で1つのかたまりです。', why: '東が、ひとりの牌です。余って見える4筒は、4筒をもう1枚引いたときに、組になります。' }),
+        kiru('cut', '13789m 12378p 34s 南南', { hint: '同じ牌2枚は、南だけです。では、いちばん弱いタネは？', why: '南の2枚は、たった1つの頭。外すのは、2萬だけを待つ1萬3萬（カンチャン）です。' }),
+        kiru('cut', '23477m 467p 123678s', { hint: '4筒6筒7筒から、1枚切ります。残した2枚の待ちを、くらべましょう。', why: '4筒を切ると、67筒の両面。5筒と8筒の8枚を待つテンパイです。' }),
+        kiru('cut', '4789m 2345999p 4s 北北', { hint: 'ひとりの牌と、2345筒の1枚を、くらべましょう。', why: '2345筒は、組に1枚くっついた、よく育つ形です。ひとりの牌の4萬か4索を切ります。' }),
+        kiru('cut', '11789m 12366p 4478s', { hint: '同じ牌2枚が、3つあります。', why: '同じ牌2枚が、1つ多い手です。どれか1つをくずして、8枚待てる7索8索を残します。' }),
+        kiru('high', '33678m 24777p 3479s', { hint: 'カンチャンが2つ。枚数は、どちらを外しても同じです。', why: '7索9索を外すと、残りは2〜8の牌だけ。<strong>タンヤオ</strong>がつきます。', misses: { '2p': '2筒4筒を外すと、9索が残ります。タンヤオがつきません。', '4p': '2筒4筒を外すと、9索が残ります。タンヤオがつきません。' } }),
+        kiru('cut', '345888m 566p 34588s', { hint: '5筒を切ったときと、6筒を切ったときの待ちを、くらべましょう。', why: '6筒を1枚切ると、56筒の両面で、4筒と7筒の8枚待ち。5筒を切ると、6筒と8索の4枚待ちでした。' }),
+      ],
+    },
+
+    // ── 14. 実戦 ─────────────────────────────────────────
+    {
+      id: 'mahjong.kiru-game', game: 'mahjong', title: '分けてから切る、1局', desc: 'かたまりナビを見ながら打つ',
+      steps: [
+        {
+          type: 'teach', title: 'かたまりナビの使い方',
+          body: `<p>最後は、4人で打ちます。手の下に<strong>「かたまりナビ」</strong>が出ます。いまの手を、組・タネ・頭・ひとりの牌に分けて、かたまりがいくつあるかを、1枚引くたびに数え直します。</p>
+            <p>どれを切るかは、ナビには出ません。<strong>「ひとりの牌から」「6つなら、弱いタネを外す」</strong>を思い出して、自分で決めましょう。</p>
+            <p>まちがえても、大丈夫。コーチが、何がなくなったかを教えてくれます。</p>
+            <p class="note">だれかがリーチしたら、あがることより、守ることが大事になります。くわしくは、あとの章「リーチされたときの守り方」で習います。</p>`,
+        },
+        { type: 'play4', rule: { naki: false }, kiruNavi: true, links: true, prompt: '<strong>かたまりナビ</strong>を見ながら、1局。まず、ひとりの牌から切りましょう。' },
+        { type: 'play4', rule: { naki: false }, links: true, prompt: '今度は、ナビなしで1局。頭の中で、かたまりに分けてから切ってみましょう。' },
+      ],
+    },
+  ];
+
+  const at = mahjong.chapters.findIndex((c) => c.title === '八　役を覚える') + 1;
+  mahjong.chapters.splice(at, 0, { title: '九　何を切る？の基本', lessons: LESSONS });
+  return { lessons: LESSONS };
+})();
+
+// ── js/data/similar.js ──────────────────────────────────────
+// 似たレッスンの案内。同じ話が何度か出てくるレッスンに、「くわしくは◯章」「◯章の復習」とつける（レッスンの一覧と、レッスンのはじめに出る）。
+//   ・レッスンも問題も、消さない。ここには、レッスンのIDと、何の話かだけを書く
+//   ・章の番号と名前は、そのレッスンがいまある章から作る。章を足しても、ここは直さなくてよい
+const NS_SIMILAR = (() => {
+  /** 短い入口のレッスン → [何の話か, くわしく習うレッスン]（2つまで） */
+  const MORE = {
+    'chess.stalemate': [['ステイルメイト', 'chess.kachi-stale']],
+    'chess.routine': [['タダで取られる駒の見つけ方', 'chess.tada-nani']],
+    'chess.fork': [['フォーク（両取り）', 'chess.waza-nani']],
+    'chess.pin': [['ピンとスキュア（串刺し）', 'chess.waza-pin']],
+    'chess.plan': [['序盤の仕事', 'chess.hajime-nani']],
+    'chess.discovered': [['ディスカバードアタック', 'chess.tac-disc']],
+    'chess.endgame': [['ルークでの詰ませ方', 'chess.kachi-rwall']],
+    'chess.pitfall': [['4手詰めの防ぎ方', 'chess.hajime-4te']],
+    'chess.openings': [['イタリアンなどの序盤', 'chess.rep-italian']],
+    'chess.endgame-kp': [['キングとポーンの終盤', 'chess.kpk']],
+    'chess.middlegame': [['ナイトの拠点や、7段目のルーク', 'chess.mid-outpost']],
+    'chess.rook-endgame': [['ルーク終盤の決まった形', 'chess.rook-behind']],
+    'chess.rook-basics': [['ルーセナとフィリドール', 'chess.lucena']],
+    'shogi.check': [['1手詰め', 'shogi.tsumi-jouken']],
+    'shogi.kakoi': [['美濃囲い', 'shogi.kumi-mino']],
+    'shogi.tesuji': [['割り打ちの銀', 'shogi.koma-gin'], ['垂れ歩', 'shogi.tesuji-fu']],
+    'shogi.endgame': [['終盤の早さの数え方', 'shogi.speed']],
+    'shogi.bogin': [['棒銀', 'shogi.kumi-bogin']],
+    'shogi.kuzushi': [['囲いの崩し方', 'shogi.kuzushi2']],
+    'shogi.speed': [['必至', 'shogi.hisshi'], ['詰めろ', 'shogi.tsumero']],
+    'go.territory': [['地の数え方', 'go.owari-ji']],
+    'go.end': [['終局と数え方', 'go.owari-agehama']],
+    'go.dame': [['境界の閉じ方', 'go.owari-kyoukai']],
+    'go.eye': [['眼と生き死に', 'go.iki-naze']],
+    'go.falseeye': [['欠け眼', 'go.iki-kakeme']],
+    'go.shape': [['生きの形と死にの形', 'go.iki-san']],
+    'go.seki': [['セキ', 'go.seme-seki']],
+    'go.semeai': [['攻め合い', 'go.seme-nani']],
+    'mahjong.chiitoi': [['七対子', 'mahjong.yk-chiitoi']],
+    'mahjong.yaku-why': [['役', 'mahjong.yk-han']],
+    'mahjong.yaku3': [['リーチ・タンヤオ・役牌', 'mahjong.yk-han']],
+    'mahjong.efficiency': [['切る順番', 'mahjong.kiru-jun']],
+    'mahjong.nanikiru': [['何を切るか', 'mahjong.kiru-wakeru']],
+    'mahjong.tartsu': [['弱いターツの外し方', 'mahjong.kiru-muttsu']],
+    'mahjong.oshihiki': [['安全な牌の見つけ方', 'mahjong.mamori-kimeru']],
+    'mahjong.naki': [['鳴くかどうかの決め方', 'mahjong.naki-shitsumon']],
+    'mahjong.situation': [['押すか降りるか', 'mahjong.situation-push']],
+    'mahjong.fu': [['符の数え方', 'mahjong.fu-dojo']],
+  };
+  /** 前の章で習った話が、もう一度出てくるレッスン → [何の話か, はじめに習ったレッスン] */
+  const BACK = {
+    'chess.defense': ['ねらわれた駒の助け方', 'chess.tada-nigeru'],
+    'chess.pat-rooks': ['ルーク2枚の詰み', 'chess.kachi-rooks1'],
+    'chess.pat-support': ['クイーンをキングで守る詰み', 'chess.kachi-qmate'],
+    'chess.tac-fork': ['両取り', 'chess.waza-nani'],
+    'chess.tac-pin': ['ピン', 'chess.waza-pin'],
+    'chess.tac-skewer': ['串刺し', 'chess.waza-kushi'],
+    'chess.endgame-rook': ['ルーク1枚の詰ませ方', 'chess.kachi-rface'],
+    'shogi.pat-atama': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-shiri': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-hara': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-ryu': ['竜で詰ます形', 'shogi.tsumi-hisha'],
+    'shogi.pat-kei': ['桂で詰ます形', 'shogi.tsumi-kei'],
+    'shogi.senpo': ['棒銀と美濃囲い', 'shogi.kumi-bogin'],
+    'shogi.uke2': ['合駒', 'shogi.mamori-aigoma'],
+    'shogi.hisshi1': ['必至', 'shogi.hisshi'],
+    'shogi.tsumero-dojo': ['詰めろ', 'shogi.tsumero'],
+    'shogi.funa': ['舟囲い', 'shogi.kumi-funa'],
+    'go.tsumego1': ['急所の見つけ方', 'go.iki-san'],
+    'go.dojo-tsumego': ['急所の見つけ方', 'go.iki-san'],
+    'go.dojo-tesuji': ['シチョウやゲタ', 'go.shicho'],
+    'go.dojo-yose': ['ヨセ', 'go.yose-edge'],
+    'mahjong.blocks': ['かたまりの数え方', 'mahjong.kiru-itsutsu'],
+    'mahjong.yomi': ['スジと壁', 'mahjong.mamori-suji'],
+    'mahjong.betaori': ['最後まで降りる方法', 'mahjong.mamori-orikiru'],
+    'mahjong.pat-nanikiru': ['切る牌の選び方', 'mahjong.kiru-matome'],
+    'mahjong.yaku-more': ['一盃口や三色など', 'mahjong.yk-iipeiko'],
+    'mahjong.yomi-suji': ['スジ', 'mahjong.mamori-suji'],
+    'mahjong.judge': ['鳴くかどうかの決め方', 'mahjong.naki-shitsumon'],
+    'mahjong.yomi-kabe': ['壁', 'mahjong.mamori-kabe'],
+    'mahjong.oshihiki-dojo': ['押すか降りるか', 'mahjong.mamori-kimeru'],
+    'mahjong.oshihiki2': ['順位で変わる打ち方', 'mahjong.situation-push'],
+    'mahjong.yaku-judge': ['鳴いたときの役', 'mahjong.yk-naki'],
+    'mahjong.han': ['翻の数え方', 'mahjong.yk-han'],
+  };
+  const homes = new WeakMap();
+  const homeOf = (g, id) => {
+    if (!homes.has(g)) homes.set(g, new Map(g.chapters.flatMap((ch) => ch.lessons.map((lesson) => [lesson.id, { lesson, ch }]))));
+    return homes.get(g).get(id);
+  };
+  /**
+   * レッスン id につける案内。なければ null。
+   *   kind … more＝くわしくは、あとの章で／back＝前の章の復習　　to … [{ topic: 何の話か, lesson, no: '七', name: '両取り・ピン・串刺し' }]
+   *   tag … 一覧に出す短い言葉　　text … レッスンのはじめに出す文
+   */
+  function of(g, id) {
+    const kind = MORE[id] ? 'more' : BACK[id] ? 'back' : '';
+    if (!kind) return null;
+    const to = (kind === 'more' ? MORE[id] : [BACK[id]]).map(([topic, key]) => {
+      const h = homeOf(g, key), [no, name] = h ? h.ch.title.split('　') : [];
+      return name && { topic, lesson: h.lesson, no, name };
+    });
+    if (!to.every(Boolean)) return null;
+    return { kind, to,
+      tag: kind === 'more' ? `くわしくは${to.map((x) => x.no).join('・')}章` : `${to[0].no}章の復習`,
+      text: kind === 'more' ? `${to.map((x) => `${x.topic}は、${x.no}章「${x.name}」で`).join('、')}、くわしく習います。` : `${to[0].no}章「${to[0].name}」で習う、${to[0].topic}の復習です。` };
+  }
+  return { MORE, BACK, of };
 })();

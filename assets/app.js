@@ -92,7 +92,7 @@ const NS_APP = (async () => {
   }
 
   /** パネルをダイアログとして扱う：Escで閉じる・開いたらフォーカスを移す・閉じたら元へ戻す */
-  function wireSheet(sheet, card) {
+  function wireSheet(sheet, card, close = () => sheet.remove()) {
     const opener = document.activeElement;
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
@@ -101,7 +101,7 @@ const NS_APP = (async () => {
     card.tabIndex = -1;
     card.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') { sheet.remove(); return; }
+      if (e.key === 'Escape') { close(); return; }
       if (e.key !== 'Tab') return;
       // フォーカスをパネルの中にとどめる（背後の画面へ抜けないように）
       const items = [...card.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
@@ -116,6 +116,269 @@ const NS_APP = (async () => {
     new MutationObserver((_, obs) => {
       if (!sheet.isConnected) { document.removeEventListener('keydown', onKey); obs.disconnect(); opener?.focus?.(); }
     }).observe(document.body, { childList: true });
+  }
+
+  /**
+   * 下から紙を出す（言葉の説明・「おかしいかも」）。端末の「戻る」では、画面を移らずに、紙だけを閉じる。
+   * 戻り値は、閉じる関数。close(true) は、このあとすぐ別の画面へ移るとき（「戻る」のための記録を、そのまま使う）
+   */
+  let paperOpen = false;
+  function openPaper(sheet, card) {
+    paperOpen = true;
+    let pushed = false;
+    const onBack = () => close(true);
+    function close(gone = false) {
+      if (!sheet.isConnected) return;
+      window.removeEventListener('popstate', onBack);
+      sheet.remove();
+      if (gone || !pushed || !history.state?.paper) return void (paperOpen = false);
+      // 「戻る」のために足した記録を、取りのぞく。終わるまで、つぎの紙は開かない
+      const ready = () => { clearTimeout(timer); window.removeEventListener('popstate', ready); paperOpen = false; }, timer = setTimeout(ready, 400);
+      window.addEventListener('popstate', ready);
+      history.back();
+    }
+    try { history.pushState({ paper: true }, ''); pushed = true; } catch { /* 「戻る」で閉じられないだけ */ }
+    window.addEventListener('popstate', onBack);
+    // まわりの暗い所を押すと閉じる。出した直後は、2回つづけて押した2回目なので、閉じない
+    const born = performance.now();
+    sheet.addEventListener('click', (e) => { if (e.target === sheet && performance.now() - born > 350) close(); });
+    document.body.appendChild(sheet);
+    wireSheet(sheet, card, close);
+    return close;
+  }
+
+  // ── 言葉の説明（words.js） ───────────────────────────────
+  /** 言葉の図を描く。'レッスンID#番号' なら、そのレッスンの説明カードと同じ図。図がなければ false */
+  function wordFigure(host, game, e) {
+    const [id, n] = typeof e.f === 'string' ? e.f.split('#') : [];
+    const f = id ? flat(GAMES[game]).find((l) => l.id === id)?.steps[n] : e.f;
+    if (!f) return false;
+    // 牌の列：「持っている牌」「待ち」のように、名前をつけて並べる
+    for (const [label, sets] of f.rows || []) {
+      const row = el('div', 'wordcard__row', label ? `<span>${label}</span>` : ''), line = el('div', 'wordcard__sets');
+      for (const tiles of sets) { const box = el('div'); line.appendChild(box); NS_TILES.renderTiles(box, tiles, { disabled: true, tight: true }); }
+      row.appendChild(line);
+      host.appendChild(row);
+    }
+    NS_LESSON.showFigure(host, game, f);
+    if (f.hand) host.appendChild(el('p', 'note', `持ち駒：${Object.keys(f.hand).map((k) => NS_SHOGI.PIECE_JA[k]).join('・')}`));
+    return true;
+  }
+  /**
+   * 言葉の短い説明を、下から出す。説明の中の言葉も押せて、「もどる」でもとの言葉へ戻れる。
+   * link ＝ くわしく習うレッスンへのボタンを出す（レッスンの途中では出さない）
+   */
+  function openWord(game, w, { link = false } = {}) {
+    if (paperOpen || !NS_WORDS.get(game, w)) return;
+    const sheet = el('div', 'sheet sheet--word'), card = el('div', 'sheet__card wordcard'), trail = [];
+    card.style.setProperty('--tone', `var(--${game})`);
+    const head = el('h2'), body = el('div'), row = el('div', 'sheet__row');
+    card.append(head, body, row);
+    sheet.appendChild(card);
+    const show = (e) => {
+      head.innerHTML = `${e.w}${e.r ? `<small>${e.r}</small>` : ''}`;
+      body.innerHTML = '';
+      const m = el('p', 'wordcard__m', e.m), fig = el('div', 'wordcard__fig');
+      NS_WORDS.dress(m, game, [e.w]);
+      body.appendChild(m);
+      fig.inert = true;   // 図は見るだけ
+      if (wordFigure(fig, game, e)) {
+        body.appendChild(fig);
+        if (e.c) { const c = el('p', 'wordcard__c', e.c); NS_WORDS.dress(c, game, [e.w]); body.appendChild(c); }
+      }
+      const l = e.l && flat(GAMES[game]).find((x) => x.id === e.l);
+      if (l && !link && location.hash.split('/')[2] !== l.id) body.appendChild(el('p', 'wordcard__l', `レッスン「${l.title}」で習います。`));
+      row.innerHTML = '';
+      const button = (label, cls, fn) => { const b = el('button', `btn${cls}`, label); b.addEventListener('click', fn); row.appendChild(b); return b; };
+      button('閉じる', '', () => close());
+      if (trail.length) button('← もどる', ' btn--ghost', () => { show(trail.pop()); card.focus(); });
+      // 用語集から開いたときは、レッスンへ進める（説明のぶんの「戻る」を、レッスンに置きかえる）
+      if (l && link) button(`<small>習うレッスン</small>${l.title}`, ' btn--ghost wordcard__go', () => { close(true); location.replace(`#/${game}/${l.id}`); });
+      card.scrollTop = 0;
+    };
+    const go = (t) => { const e = NS_WORDS.get(game, t.dataset.w); if (!e) return; trail.push(NS_WORDS.get(game, w)); w = e.w; show(e); card.focus(); };
+    card.addEventListener('click', (ev) => { const t = ev.target.closest('.word'); if (t) go(t); });
+    card.addEventListener('keydown', (ev) => { const t = ev.target.closest('.word'); if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); go(t); } });
+
+    show(NS_WORDS.get(game, w));
+    const close = openPaper(sheet, card);
+  }
+  // 点線のついた言葉を押したとき（レッスン・対局のコーチ・用語集のどこでも）
+  {
+    const tap = (t) => openWord(t.dataset.game, t.dataset.w, { link: !t.closest('.stage') });
+    const wordAt = (e) => { const t = e.target.closest?.('.word'); return t?.isConnected && !t.closest('.sheet--word') ? t : null; };
+    document.addEventListener('click', (e) => { const t = wordAt(e); if (t) tap(t); });
+    document.addEventListener('keydown', (e) => { const t = (e.key === 'Enter' || e.key === ' ') && wordAt(e); if (t) { e.preventDefault(); tap(t); } });
+  }
+
+  // ── この問題、おかしいかも ───────────────────────────────
+  //    どの問題かが分かる文を作って、コピーする。自動では、どこにも送らない
+  const REPO = 'https://github.com/atqgamtgbgt/tablegames';
+  const REPORT_WHY = { 問題: ['答えがちがう', '説明がわからない'], 説明: ['まちがっている', 'わからない'], 対局: ['コーチがおかしい', '相手がおかしい'] };
+  /**
+   * 画面に出ている問題の、もとのレッスンと番号。今日の1問・復習テスト・自分の悪手からなど、よそから出した問題は、中身をくらべて探す。
+   * その場で作った問題（詰碁ドリルなど）は、もとがないので null
+   */
+  function sourceOf(g, lesson, step) {
+    const home = flat(g).find((l) => l.id === lesson.id);
+    if (home) return { lesson: home, i: home.steps.indexOf(step) };
+    if (step.fromId) { const l = flat(g).find((x) => x.id === step.fromId), i = l ? stepIndexOf(l, step.fromKey) : -1; if (i >= 0) return { lesson: l, i }; }
+    const OUT = new Set(['prompt', 'fromLesson', 'fromId', 'fromKey', 'mistakeId', 'retryAsMistake']);
+    const body = (st) => JSON.stringify(st, (k, v) => (OUT.has(k) ? undefined : v)), want = body(step);
+    const same = problemPool(g).filter((p) => p.step.type === step.type && body(p.step) === want);
+    // 中身が同じ問題が2つあるときは、問題の文も同じほうを選ぶ
+    const hit = same.find((p) => standalone(p.step, '').prompt === step.prompt) || same[0];
+    return hit ? { lesson: hit.lesson, i: hit.i } : null;
+  }
+  const appVersion = () => /[?&]v=(\d+)/.exec(document.querySelector('script[src*="app.js"]')?.src || '')?.[1] || '？';
+  const deviceName = () => {
+    const ua = navigator.userAgent, pick = (list) => (list.find(([re]) => re.test(ua)) || [])[1];
+    const os = pick([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Mac OS X/, navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac'], [/Windows/, 'Windows'], [/Linux|CrOS/, 'パソコン']]) || '端末は不明';
+    const by = pick([[/Line\//, 'LINE'], [/EdgA?\/|EdgiOS/, 'Edge'], [/FxiOS|Firefox/, 'Firefox'], [/SamsungBrowser/, 'Samsung'], [/CriOS|Chrome/, 'Chrome'], [/Safari/, 'Safari']]) || '';
+    const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    return `${os}${by ? `の${by}` : ''}${home ? '（ホーム画面から）' : ''}`;
+  };
+  /** 問題・説明・対局のどれか（ボタンの「この◯◯、おかしいかも」から読む） */
+  const reportKind = (run) => /この(.+?)、/.exec(run.host.querySelector('.report')?.textContent || '')?.[1] || '問題';
+  /** 伝えるための文。run ＝ 動いているレッスン（LessonRunner） */
+  function reportText(run, { why = '', memo = '' } = {}) {
+    const { lesson, step } = run, g = GAMES[lesson.game], src = sourceOf(g, lesson, step), stage = run.host.querySelector('.stage');
+    const cut = (t, n) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+    const seen = (q) => [...(stage?.querySelectorAll(q) || [])].filter((n) => n.offsetParent !== null), says = (q) => seen(q).map((n) => n.innerText).join(' ');
+    const home = src && src.lesson.id === lesson.id, out = [`【盤戯】この${reportKind(run)}、おかしいかも`], add = (k, v) => { if (v) out.push(`・${k}：${v}`); };
+    add('気になること', why);
+    add('ひとこと', memo.trim().replace(/\s*\n\s*/g, ' '));
+    if (src) {
+      add('場所', `${g.name}「${src.lesson.title}」の${src.i + 1}番目（全${src.lesson.steps.length}画面）${home ? '' : `・「${lesson.title}」で出た問題`}`);
+      add('番号', `${src.lesson.id} の ${src.i + 1}（${step.type}・${stepKeys(src.lesson)[src.i]}）`);
+    } else {
+      add('場所', `${g.name}「${lesson.title}」の${run.pos + 1}番目（${step.type}）`);
+      add('中身', cut(JSON.stringify(step, (k, v) => (['fromLesson', 'retryAsMistake', 'why', 'prompt'].includes(k) ? undefined : v)), 900));
+    }
+    add('問題の文', cut(`${run.titleEl.textContent} ${run.promptEl.textContent}`, 160));
+    const play = reportKind(run) === '対局';
+    add('画面の文', cut(says('.note:not(.look)'), 140));
+    add('アプリのことば', cut(says('.feedback, .cbub__text, .coach__line'), 260));
+    add('押した順', run.log.slice(-10).join(' → '));
+    for (const h of seen('.boardwrap')) if (h._board) add('盤', h._board.text());
+    for (const h of seen('.hand')) add(h.querySelector('.hand__label')?.textContent || '持ち駒', [...h.querySelectorAll('.hand__p')].map((b) => b.textContent.trim()).join('・') || 'なし');
+    const trace = run.trace?.();
+    if (play) add('相手など', seen('.ailevel').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
+    if (trace) add(g.id === 'mahjong' ? '場' : '手順', trace);
+    else for (const h of seen('.tiles').slice(0, 4)) add('牌', NS_TILES.tilesText([...h.querySelectorAll('[data-t]')].map((t) => t.dataset.t)));
+    add('アプリ', `版${appVersion()}・画面${innerWidth}×${innerHeight}・${deviceName()}`);
+    if (src) out.push(`開く：${location.origin}${location.pathname}#/${g.id}/${src.lesson.id}/${src.i + 1}`);
+    out.push(`コード：${REPO}`);
+    return out.join('\n');
+  }
+  /** 気になることを選んで、文をコピーする紙。対局や問題は、そのまま続けられる */
+  function openReport(run) {
+    if (paperOpen) return;
+    const sheet = el('div', 'sheet sheet--word'), card = el('div', 'sheet__card wordcard reportcard');
+    card.style.setProperty('--tone', `var(--${run.lesson.game})`);
+    const kind = reportKind(run);
+    card.append(el('h2', null, `この${kind}、おかしいかも`),
+      el('p', 'wordcard__m', `どの${kind}のことかが分かる文を、コピーできます。Claudeなど、伝えたい相手に、そのままはりつけてください。`));
+    let why = '';
+    const chips = el('div', 'report__why');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', '気になること');
+    const memo = el('textarea', 'report__memo');
+    memo.rows = 2;
+    memo.placeholder = 'くわしく書く（なくても大丈夫です）';
+    memo.setAttribute('aria-label', 'くわしく書く');
+    const more = el('details', 'report__more', '<summary>コピーされる文を見る</summary>'), view = el('textarea', 'report__text');
+    view.readOnly = true;
+    view.rows = 8;
+    view.setAttribute('aria-label', 'コピーされる文');
+    more.appendChild(view);
+    const text = () => reportText(run, { why, memo: memo.value }), fresh = () => { view.value = text(); note.textContent = ''; copy.textContent = 'コピー'; };
+    for (const w of [...REPORT_WHY[kind], '絵がおかしい', 'ボタンが動かない']) {
+      const b = el('button', 'report__b', w);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => { why = why === w ? '' : w; for (const x of chips.children) x.setAttribute('aria-pressed', String(x.textContent === why)); fresh(); });
+      chips.appendChild(b);
+    }
+    memo.addEventListener('input', fresh);
+    const row = el('div', 'sheet__row'), copy = el('button', 'btn', 'コピー'), note = el('p', 'report__note');
+    note.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      view.value = text();
+      try {
+        await navigator.clipboard.writeText(view.value);
+        copy.textContent = 'コピーしました ✓';
+        note.textContent = '伝えたい相手に、はりつけてください。';
+      } catch {
+        // コピーできない画面では、文を出して、選んでおく
+        more.open = true;
+        view.focus();
+        view.select();
+        note.textContent = '下の文を長押しして、コピーしてください。';
+      }
+    });
+    row.appendChild(copy);
+    if (navigator.share) {
+      const send = el('button', 'btn btn--ghost', '共有');
+      send.setAttribute('aria-label', '共有（ほかのアプリへ送る）');
+      send.addEventListener('click', async () => { try { await navigator.share({ text: text() }); } catch { /* 送るのをやめただけ */ } });
+      row.appendChild(send);
+    }
+    const shut = el('button', 'btn btn--ghost', '閉じる');
+    shut.addEventListener('click', () => close());
+    row.appendChild(shut);
+    card.append(chips, memo, row, note, more, el('p', 'report__safe', '自動では、どこにも送られません。'));
+    fresh();
+    sheet.appendChild(card);
+    const close = openPaper(sheet, card);
+  }
+
+  /** 用語集のページ：言葉を、まとまりごとに並べる。さがす欄で、ひらがなでも引ける */
+  function viewWords(gameId) {
+    const g = GAMES[gameId], root = el('div', 'shell'), total = NS_WORDS.all(g.id).length;
+    root.style.setProperty('--tone', `var(--${g.id})`);
+    root.appendChild(el('div', 'crumb', `<a href="#/${g.id}">${g.name}</a> ／ 用語集`));
+    root.appendChild(el('div', 'hero', `<h1>${g.name}の用語集</h1><p>${total}の言葉を、短い説明で引けます。レッスンの中でも、点線のついた言葉を押すと、同じ説明が出ます。</p>`));
+    const find = el('input', 'wsearch');
+    find.type = 'search';
+    find.placeholder = 'さがす（ひらがなでもOK）';
+    find.setAttribute('aria-label', '言葉をさがす');
+    find.autocomplete = 'off';
+    const note = el('p', 'note wnote');
+    note.setAttribute('role', 'status');
+    root.append(find, note);
+    const parts = NS_WORDS.LIST[g.id].map(({ title, words }, k) => {
+      const box = el('details', 'wgroup'), list = el('div', 'llist');
+      box.open = k === 0;
+      const count = el('small');
+      const head = el('summary', '', title);
+      head.appendChild(count);
+      box.append(head, list);
+      const rows = words.map((e) => {
+        const b = el('button', 'wrow', `<b>${e.w}</b>${e.r ? `<small>${e.r}</small>` : ''}<span>${e.m.split('。')[0]}。</span>`);
+        b.addEventListener('click', () => openWord(g.id, e.w, { link: true }));
+        list.appendChild(b);
+        return [e, b];
+      });
+      root.appendChild(box);
+      return { box, rows, count, first: k === 0 };
+    });
+    const narrow = () => {
+      const q = find.value.trim(), hit = new Set(NS_WORDS.search(g.id, q));
+      for (const { box, rows, count, first } of parts) {
+        for (const [e, b] of rows) b.hidden = !hit.has(e);
+        const n = rows.filter(([e]) => hit.has(e)).length;
+        count.textContent = `${n}語`;
+        box.hidden = !n;
+        box.open = q ? n > 0 : first;
+      }
+      note.textContent = !q ? '' : hit.size ? `${hit.size}語 見つかりました。` : '見つかりませんでした。ほかの言い方でも、さがしてみてください。';
+    };
+    find.addEventListener('input', narrow);
+    narrow();
+    const others = Object.values(GAMES).filter((x) => x !== g).map((x) => `<a href="#/${x.id}/_words" style="--tone:var(--${x.id})">${x.name}</a>`).join('');
+    root.appendChild(el('p', 'wothers', `ほかの用語集：${others}`));
+    return root;
   }
 
   // ── 盤の模様（カードの背景） ───────────────────────────────
@@ -466,7 +729,7 @@ const NS_APP = (async () => {
     }
     if (kind === '_review') {
       // 強くなるコース・道場の問題から10問。対局・解説は除く。間違えた問題は「自分の悪手から」で出し直す（関数で判定する問題は保存できないので除く）
-      const SKIP = new Set(['teach', 'play', 'play4', 'gfree', 'kpkplay']);
+      const SKIP = new Set(['teach', 'play', 'play4', 'gfree', 'kpkplay', 'kachiplay']);
       const pool = [];
       for (const c of g.chapters) {
         if (!/強くなる|道場/.test(c.title)) continue;
@@ -737,6 +1000,20 @@ const NS_APP = (async () => {
   }
 
   let lessonFilter = 'all';
+  const chapMemo = {};   // 自分で開いたり、たたんだりした章（アプリを開いているあいだだけ覚える）
+  /** 一覧で、はじめから開いておく章：つぎのレッスンがある章と、いちばん最近やった章（まだ途中のとき） */
+  function chaptersNow(g) {
+    const st = stageOf(g), left = (c) => c && c.lessons.some((l) => !store.isDone(l.id)), at = (l) => store.state.lessons[l.id]?.at || 0;
+    const last = [...st.done].sort((a, b) => at(b) - at(a))[0], recent = g.chapters.findIndex((c) => c.lessons.includes(last));
+    // 途中の章から始めた人には、はじめの章ではなく、最近やった章（終わっていれば、その先）を開く
+    const next = (st.skipped && g.chapters.slice(recent).find(left)) || g.chapters.find(left);
+    return new Set([next, left(g.chapters[recent]) && g.chapters[recent]].filter(Boolean));
+  }
+  /** 目安（ここまでで1局指せます、など）と、そこまでのまだのレッスンの数。章の goal から作る */
+  function goalsOf(g) {
+    let left = 0;
+    return g.chapters.flatMap((c) => { left += c.lessons.filter((l) => !store.isDone(l.id)).length; return c.goal ? [{ chapter: c, ...c.goal, left }] : []; });
+  }
   function viewGame(gameId) {
     const g = GAMES[gameId];
     const root = el('div', 'shell');
@@ -757,6 +1034,15 @@ const NS_APP = (async () => {
       go.addEventListener('click', () => (location.hash = `#/${g.id}/${nextLesson.id}`));
       root.appendChild(go);
     }
+    // つぎの目安まで、あといくつか（途中の章から始めた人には、数が合わないので出さない）
+    const goals = goalsOf(g), { skipped } = stageOf(g), aim = !skipped && goals.find((x) => x.left);
+    if (aim) root.appendChild(el('p', 'nextgoal', `あと${aim.left}レッスンで、${aim.to}`));
+    // 用語集：わからない言葉を、いつでも引けるように、上のほうに置く
+    const words = el('button', 'lrow wordslink', `<span class="lrow__no">あ</span>
+      <span><span class="lrow__t">用語集</span><br><span class="lrow__d">わからない言葉を調べる</span></span>
+      <span class="lrow__s">${NS_WORDS.all(g.id).length}語</span>`);
+    words.addEventListener('click', () => (location.hash = `#/${g.id}/_words`));
+    root.appendChild(words);
     root.appendChild(trainingPanel(g));
     // 始めたばかりの人（修了したレッスンが3つ未満）には、練習メニューより先にレッスンの一覧を見せる
     const beginner = lessons.filter((l) => store.isDone(l.id)).length < 3;
@@ -876,7 +1162,7 @@ const NS_APP = (async () => {
 
     // 復習：間違えたままの問題があるレッスン（期限が来た数も出す）
     const pend = store.pendingReviews(`${g.id}.`);
-    const dueOf = (id) => pend.filter((r) => r.lessonId === id && (r.due || 0) <= Date.now()).length;
+    const dueNow = dueReviews(g), dueOf = (id) => dueNow.filter((r) => r.lessonId === id).length;
     if (pend.length) {
       const byLesson = new Map();
       for (const r of pend) {
@@ -909,7 +1195,7 @@ const NS_APP = (async () => {
     const tagsOf = (ch, l) => ({
       todo: !store.isDone(l.id),
       dojo: /道場|強くなる/.test(ch.title) || /道場/.test(l.title),
-      play: l.steps.some((s) => s.type === 'play' || s.type === 'play4' || s.type === 'kpkplay'),
+      play: l.steps.some((s) => ['play', 'play4', 'kpkplay', 'kachiplay'].includes(s.type)),
     });
     const FILTERS = [['all', 'すべて'], ['todo', 'まだのレッスン'], ['dojo', '道場・強くなるコース'], ['play', '対局']];
     const counts = { all: 0, todo: 0, dojo: 0, play: 0 };
@@ -918,19 +1204,32 @@ const NS_APP = (async () => {
     fbar.setAttribute('role', 'group');
     fbar.setAttribute('aria-label', 'レッスンの絞り込み');
     root.appendChild(fbar);
-    const sections = [];
+    // 章ごとにたたんで、いま習っている章だけを開く。自分で開いた章は、つぎに来たときも開けておく
+    const memo = (chapMemo[g.id] ||= new Map()), nowOpen = chaptersNow(g), sections = [];
+    // 覚えるのは、はじめの開き方とちがうときだけ。章が進んで、はじめの開き方が変わったら、忘れる
+    const keep = (ch, open) => memo.set(ch.title, { open, base: nowOpen.has(ch) }), kept = (ch) => { const m = memo.get(ch.title); return m?.base === nowOpen.has(ch) ? m.open : nowOpen.has(ch); };
+    const allBtn = el('button', 'chapall');
+    allBtn.type = 'button';
+    root.appendChild(allBtn);
     for (const ch of g.chapters) {
-      const head = el('h2', 'chapter', ch.title);
-      root.appendChild(head);
-      const list = el('div', 'llist');
-      const rows = [];
-      sections.push({ head, list, rows });
+      const box = el('details', 'chap'), sum = el('summary'), count = el('span', 'chap__n'), list = el('div', 'llist'), rows = [];
+      const done = ch.lessons.filter((l) => store.isDone(l.id)).length, total = ch.lessons.length;
+      box.dataset.s = done === total ? 'done' : nowOpen.has(ch) ? 'now' : '';
+      box.style.setProperty('--p', `${(done / total) * 100}%`);
+      sum.append(el('h2', 'chap__t', ch.title), count);
+      box.append(sum, list);
+      root.appendChild(box);
+      sum.addEventListener('click', () => { keep(ch, !box.open); setTimeout(label); });
+      const goal = goals.find((x) => x.chapter === ch), mark = goal && el('p', 'chapgoal', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.6 3.8L17 12.6H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+        + `<span>${goal.left ? `ここまでで、${goal.to}${skipped ? '' : `<small>あと${goal.left}レッスン</small>`}` : `${goal.done} ✓`}</span>`);
+      if (mark) { mark.dataset.s = goal.left ? '' : 'done'; root.appendChild(mark); }
+      sections.push({ ch, box, count, rows, mark, all: `${done === total ? '✓ ' : ''}${done} / ${total}` });
       for (const l of ch.lessons) {
         n++;
         const done = store.isDone(l.id);
         const rec = store.state.lessons[l.id];
         const row = el('button', 'lrow');
-        const tg = tagsOf(ch, l);
+        const tg = tagsOf(ch, l), same = NS_SIMILAR.of(g, l.id);   // 似たレッスンの案内（くわしくは◯章・◯章の復習）
         row.dataset.todo = tg.todo ? '1' : '';
         row.dataset.dojo = tg.dojo ? '1' : '';
         row.dataset.play = tg.play ? '1' : '';
@@ -938,21 +1237,32 @@ const NS_APP = (async () => {
         row.dataset.s = done ? 'done' : l.id === nextId ? 'now' : '';
         row.innerHTML = `
           <span class="lrow__no">${n}</span>
-          <span><span class="lrow__t">${l.title}</span><br><span class="lrow__d">${l.desc}</span></span>
+          <span><span class="lrow__t">${l.title}</span><br><span class="lrow__d">${l.desc}</span>${same ? `<br><span class="lrow__r" data-k="${same.kind}">${same.tag}</span>` : ''}</span>
           <span class="lrow__s">${done ? `${rec.correct}/${rec.total} 正解` : l.id === nextId ? 'つぎ' : ''}</span>`;
         row.addEventListener('click', () => (location.hash = `#/${g.id}/${l.id}`));
         list.appendChild(row);
       }
-      root.appendChild(list);
     }
+    const shown = () => sections.filter((x) => !x.box.hidden);
+    const label = () => { allBtn.textContent = shown().every((x) => x.box.open) ? '章を全部たたむ' : '章を全部ひらく'; };
+    allBtn.addEventListener('click', () => {
+      const open = !shown().every((x) => x.box.open);
+      for (const x of shown()) { x.box.open = open; keep(x.ch, open); }
+      label();
+    });
     const applyFilter = (f) => {
       lessonFilter = f;
       for (const b of fbar.querySelectorAll('[data-f]')) b.setAttribute('aria-pressed', String(b.dataset.f === f));
-      for (const sec of sections) {
-        let any = false;
-        for (const r of sec.rows) { const show = f === 'all' || r.dataset[f] === '1'; r.hidden = !show; any = any || show; }
-        sec.head.hidden = !any; sec.list.hidden = !any;
+      for (const { ch, box, count, rows, mark, all } of sections) {
+        for (const r of rows) r.hidden = !(f === 'all' || r.dataset[f] === '1');
+        const hit = rows.filter((r) => !r.hidden).length;
+        box.hidden = !hit;
+        count.textContent = f === 'all' ? all : `${hit}レッスン`;
+        if (mark) mark.hidden = f !== 'all';
+        // しぼりこんで少なくなったときは、全部開いて見せる
+        box.open = f !== 'all' && counts[f] <= 30 ? true : kept(ch);
       }
+      label();
     };
     fbar.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) applyFilter(b.dataset.f); });
     applyFilter(lessonFilter);
@@ -973,8 +1283,26 @@ const NS_APP = (async () => {
     return root;
   }
 
+  /**
+   * 似たレッスンの案内。はじめ（end なし）：「くわしくは、あとの章で」か「前の章の復習」。終わったあと（end）：くわしく習うレッスンへの入口。
+   * 1枚目の説明に、同じ章の名前がもう書いてあるときは、はじめには出さない
+   */
+  function similarNote(g, lesson, end = false) {
+    const x = NS_SIMILAR.of(g, lesson.id);
+    if (!x || (end && x.kind !== 'more') || (!end && x.kind === 'more' && x.to.every((t) => (lesson.steps[0].body || '').includes(`「${t.name}」`)))) return null;
+    const box = el('div', 'simi', `<p>${x.text}</p>`);
+    box.dataset.k = x.kind;
+    if (end || x.kind === 'back') for (const t of x.to) {
+      const a = el('a', 'simi__go', `${end ? '見てみる' : '見直す'}『${t.lesson.title}』&nbsp;→`);
+      a.href = `#/${g.id}/${t.lesson.id}`;
+      box.appendChild(a);
+    }
+    return box;
+  }
+
   function viewLesson(gameId, lessonId, mode = '') {
     if (lessonId === '_import' && GAMES[gameId]) return viewImport(gameId);
+    if (lessonId === '_words' && GAMES[gameId]) return viewWords(gameId);
     const g = GAMES[gameId];
     const lessons = flat(g);
     const synthetic = ['_daily', '_test', '_tactics', '_exam', '_mine', '_endgame', '_score', '_tsumego', '_review'].includes(lessonId);
@@ -993,15 +1321,32 @@ const NS_APP = (async () => {
     const host = el('div');
     root.appendChild(host);
 
-    const only = mode === 'review'
+    // 「#/chess/レッスンのID/3」のように番号をつけると、3番目の画面だけを開く（「おかしいかも」の文に書くリンク）
+    const nth = !synthetic && /^\d+$/.test(mode) ? Number(mode) : 0, look = nth >= 1 && nth <= lesson.steps.length;
+    const only = look ? [nth - 1] : mode === 'review'
       ? [...new Set(store.pendingReviews(`${lesson.id}#`).map((r) => stepIndexOf(lesson, r.stepKey)))]
         .filter((n) => n >= 0 && lesson.steps[n].type !== 'teach').sort((a, b) => a - b)
       : null;
     new LessonRunner(lesson, host, {
       only,
+      look,
+      onReport: openReport,
+      intro: synthetic ? null : () => similarNote(g, lesson),
       // 実力テストは記録しない（毎回ちがう問題なので）。今日の1問は連続日数に数える
       transient: ['_test', '_tactics', '_exam', '_mine', '_endgame', '_score', '_tsumego', '_review'].includes(lessonId),
       onFinish: ({ correct, total, review }) => {
+        if (look) {
+          const stage = el('div', 'stage', `<h2>${lesson.title}</h2><p>${lesson.steps.length}画面のうち、${nth}番目だけを開いていました。レッスンの記録はつけていません。</p>`), acts = el('div', 'actions');
+          stage.style.setProperty('--tone', `var(--${g.id})`);
+          for (const [label, cls, fn] of [['レッスンをはじめから', 'tone', () => (location.hash = `#/${g.id}/${lesson.id}`)], ['もう一度', 'ghost', render], ['一覧にもどる', 'ghost', () => (location.hash = `#/${g.id}`)]]) {
+            const b = el('button', `btn btn--${cls}`, label);
+            b.addEventListener('click', () => fn());
+            acts.appendChild(b);
+          }
+          stage.appendChild(acts);
+          host.replaceChildren(stage);
+          return;
+        }
         askPersist();   // 1つ終えたところで、進捗を消されにくくするようブラウザに頼む
         if (lessonId === '_exam') {
           store.recordLesson(`${g.id}._exam`, { correct, total });
@@ -1030,7 +1375,8 @@ const NS_APP = (async () => {
           <h2>${lesson.title} ${review ? '復習おわり' : '修了'}</h2>
           <p>${total ? `${total}問中 ${correct}問を一発で正解しました。` : 'お疲れさまでした。'}
           ${inReview ? `間違えた問題は、${g.name}の一覧の「復習」から解き直せます。` : ''}</p>`;
-        const acts = el('div', 'actions');
+        const acts = el('div', 'actions'), more = synthetic || review ? null : similarNote(g, lesson, true);
+        if (more) stage.appendChild(more);
         if (next) {
           const b = el('button', 'btn btn--tone', `つぎへ：${next.title}`);
           b.addEventListener('click', () => (location.hash = `#/${g.id}/${next.id}`));
@@ -1189,6 +1535,8 @@ const NS_APP = (async () => {
     group('見やすさ');
     row('印に形もつける', '良いマスに〇、危ないマスに×を重ねます。色だけに頼らない表示です',
       settings.get('shapes') !== false, (v) => settings.set('shapes', v));
+    row('言葉に点線をつける', '点線のついた言葉を押すと、短い説明が出ます。オンにすると、つぎの問題からつきます',
+      settings.get('words') !== false, (v) => settings.set('words', v));
     const ts = el('label', 'toggle toggle--row');
     ts.innerHTML = `<span><b>文字の大きさ</b><small>画面全体の大きさが変わります</small></span>`;
     const tsel = el('select', 'detail');
@@ -1276,10 +1624,17 @@ const NS_APP = (async () => {
     const host = el('div');
     host.style.cssText = 'position:absolute;left:-9999px;top:0;width:360px';
     document.body.appendChild(host);
-    let steps = 0;
-    const stepFails = [];
+    let steps = 0, rps = 0;
+    const stepFails = [], rpFails = [];
     for (const g of Object.values(GAMES)) {
       for (const l of flat(g)) {
+        // よそ（実力テストなど）で出したときも、もとのレッスンが分かるか。はじめと終わりの問題で見る
+        const own = problemPool({ chapters: [{ lessons: [l] }] });
+        for (const p of new Set([own[0], own[own.length - 1]].filter(Boolean))) {
+          rps++;
+          const src = sourceOf(g, { id: `${g.id}._test` }, standalone(p.step, l.title)), alone = (st) => JSON.stringify(standalone(st, ''));   // 番号だけがちがう同じ問題は、どちらでもよい
+          if (!src || alone(src.lesson.steps[src.i]) !== alone(p.step)) rpFails.push(`${l.id} #${p.i}：ほかの所で出すと、もとのレッスンが${src ? `${src.lesson.id} #${src.i}になる` : '見つからない'}`);
+        }
         for (let i = 0; i < l.steps.length; i++) {
           const t = l.steps[i].type;
           if (t === 'play' || t === 'play4') continue;
@@ -1287,9 +1642,15 @@ const NS_APP = (async () => {
           const box = el('div');
           host.appendChild(box);
           try {
-            new LessonRunner(l, box, { only: [i], transient: true });
+            const run = new LessonRunner(l, box, { only: [i], transient: true, onReport: () => {} });
             if (!box.querySelector('.stage')) stepFails.push(`${l.id} #${i}（${t}）が表示されない`);
             else if (/undefined|NaN|\[object/.test(box.textContent)) stepFails.push(`${l.id} #${i}（${t}）の文章に undefined/NaN`);
+            // 「おかしいかも」の文に、レッスンの番号と、いまの盤が入るか
+            rps++;
+            const text = reportText(run);
+            if (!text.includes(`の${i + 1}番目`) || !text.includes(`・番号：${l.id} の ${i + 1}（`) || !text.includes(`#/${g.id}/${l.id}/${i + 1}\n`)) rpFails.push(`${l.id} #${i}：番号がちがう`);
+            else if (/undefined|NaN|\[object/.test(text)) rpFails.push(`${l.id} #${i}：文に undefined/NaN`);
+            else if (box.querySelector('[data-sq]') && !/・盤：[^\n]*[A-Za-z1-9]\//.test(text)) rpFails.push(`${l.id} #${i}：盤が入っていない`);
           } catch (e) { stepFails.push(`${l.id} #${i}（${t}）で例外：${e}`); }
           box.remove();
           if (steps % 40 === 0) { prog.textContent = `問題の表示を確認中… ${steps}問`; await breathe(); }
@@ -1298,6 +1659,7 @@ const NS_APP = (async () => {
     }
     host.remove();
     section('すべての問題が表示できる', !stepFails.length, steps, stepFails);
+    section('「おかしいかも」の文で、どの問題かが分かる', !rpFails.length, rps, rpFails);
 
     // 1-2. レッスンのIDが重なっていないか（重なると、一覧で押したのと別のレッスンが開く）
     const idFails = [];
@@ -1312,6 +1674,36 @@ const NS_APP = (async () => {
       });
     }
     section('すべてのレッスンが一覧から開ける（IDが重ならない）', !idFails.length, ids, idFails);
+
+    // 1-2. 似たレッスンの案内：進む先のレッスンがあって、「くわしくは」はあとの章、「復習」は前の章を指しているか。はじめと終わりの文が作れるか
+    const smFails = [];
+    let sms = 0;
+    for (const [kind, table] of [['more', NS_SIMILAR.MORE], ['back', NS_SIMILAR.BACK]]) for (const id of Object.keys(table)) {
+      sms++;
+      const g = GAMES[id.split('.')[0]], at = (k) => g.chapters.findIndex((c) => c.lessons.some((l) => l.id === k)), lesson = flat(g).find((l) => l.id === id), x = lesson && NS_SIMILAR.of(g, id);
+      if (!x) { smFails.push(`${id}：レッスンか、進む先がない`); continue; }
+      if (x.kind !== kind || !x.to.every((t) => (kind === 'more' ? at(t.lesson.id) > at(id) : at(t.lesson.id) < at(id)))) smFails.push(`${id}：章の順番が逆`);
+      if (!similarNote(g, lesson, kind === 'more')?.querySelector('a[href]') || similarNote(g, lesson, kind === 'back' ? true : false)?.querySelector('a[href]')) smFails.push(`${id}：案内の出し方`);
+    }
+    section('似たレッスンの案内が、正しい章を指している', !smFails.length, sms, smFails);
+
+    // 言葉の説明（用語集）：図が描けて、習うレッスンがあるか。レッスンの文の中で、言葉が見つかるか
+    const wdFails = [];
+    let wds = 0;
+    for (const g of Object.values(GAMES)) {
+      const lessons = flat(g), prompts = lessons.flatMap((l) => l.steps).map((x) => x.prompt).filter((x) => typeof x === 'string').join('\n');
+      for (const e of NS_WORDS.all(g.id)) {
+        wds++;
+        try {
+          const host = el('div');
+          if (e.f && !(wordFigure(host, g.id, e) && host.querySelector('svg, .tile'))) wdFails.push(`${g.name}「${e.w}」の図が出ない`);
+        } catch (err) { wdFails.push(`${g.name}「${e.w}」の図：${err.message || err}`); }
+        if (e.l && !lessons.some((l) => l.id === e.l)) wdFails.push(`${g.name}「${e.w}」を習うレッスンがない`);
+        if (wds % 40 === 0) await breathe();
+      }
+      if (NS_WORDS.find(g.id, prompts).length < 10) wdFails.push(`${g.name}の問題文の中で、言葉が見つからない`);
+    }
+    section('言葉の説明と図が、全部そろっている', !wdFails.length, wds, wdFails);
 
     // 2. 詰みの検算（チェス・将棋）
     prog.textContent = '詰みの検算中…';
@@ -1349,7 +1741,7 @@ const NS_APP = (async () => {
     }
     section('詰みの問題が、書かれた手数で詰む', !mateFails.length, mates, mateFails);
 
-    // 2-2. チェスの両取り・ピン・串刺し：押して答える問題の答えがあるか。両取りの問題の正解が、本当に両取りか。まちがいのあとに見せる黒の手が指せるか
+    // 2-2. チェスの両取り・ピン・串刺し・はじめの10手：押して答える問題の答えがあるか。両取りの問題の正解が、本当に両取りか。まちがいのあとに見せる黒の手が指せるか
     const wzFails = [];
     let wzs = 0;
     for (const l of flat(GAMES.chess)) {
@@ -1357,13 +1749,29 @@ const NS_APP = (async () => {
         const o = { w: 8, h: 8 }, at = `${l.id} #${i}`;
         if (st.type === 'scan') { wzs++; const n = Object.values(NS_LESSON.scanSpots(st, o)).filter((x) => x.fork).length; if (n !== 1) wzFails.push(`${at}：両取りになるマスが${n}つ`); }
         if (st.type === 'cpick') { wzs++; if (!NS_LESSON.pickAnswer(st, o).length) wzFails.push(`${at}：答えの駒がない`); }
+        if (st.type === 'spots') { wzs++; const n = NS_LESSON.spotAnswer(st, o).length; if (!n || n > 6) wzFails.push(`${at}：答えが${n}個`); }
         if (st.type !== 'bestmove' || !st.show) continue;
         wzs++;
         if (st.aim === 'fork') for (const a of st.answers) if (NS_GOALS.chessTactic(st.board, C.applyMove(st.board, a.from, a.to, o), a, 'w', o)?.name !== '両取り') wzFails.push(`${at}：正解が両取りにならない`);
-        for (const [k, r] of Object.entries(st.replies || {})) if (!C.legalMoves(C.applyMove(st.board, k.slice(0, 2), k.slice(2), o), r.slice(0, 2), o).includes(r.slice(2))) wzFails.push(`${at}：黒の手 ${r} が指せない`);
+        for (const [k, r] of Object.entries(st.replies || {})) if (r && !C.legalMoves(C.applyMove(st.board, k.slice(0, 2), k.slice(2), o), r.slice(0, 2), o).includes(r.slice(2))) wzFails.push(`${at}：黒の手 ${r} が指せない`);
       }
     }
-    section('チェスの両取り・ピンの問題が、盤と合っている', !wzFails.length, wzs, wzFails);
+    section('チェスの両取り・ピン・はじめの10手の問題が、盤と合っている', !wzFails.length, wzs, wzFails);
+
+    // チェス「勝ちきる」：正解が指せて、引き分けにならないか。キング＋クイーン（ルーク）だけの局面は、詰みまでの手数の表とも比べる
+    const kcFails = [];
+    let kcs = 0;
+    for (const l of flat(GAMES.chess)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'kachi') continue;
+      kcs++;
+      for (const e of NS_LESSON.kachiErrors(st).slice(0, 3)) kcFails.push(`${l.id} #${i}：${e}`);
+      for (let s = st; s; s = s.next && NS_LESSON.kachiNext(s, s.good[0])) {
+        const list = s.opts ? null : NS_KXK.moves(s.board);
+        if (list) for (const m of s.good || []) if (!list.find((x) => x.from + x.to === m)?.n) kcFails.push(`${l.id} #${i}：${m} では、詰ませられない`);
+      }
+      if (kcs % 10 === 0) await breathe();
+    }
+    section('チェスの勝ちきる問題が、詰みまでの表と合っている', !kcFails.length, kcs, kcFails);
 
     // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
     prog.textContent = '1手詰めの検算中…';
@@ -1390,6 +1798,33 @@ const NS_APP = (async () => {
       }
     }
     section('将棋の1手詰めの、詰む手が1つだけ', !tmFails.length, tms, tmFails);
+
+    // 将棋「囲いと攻めの組み立て」：さがす問題の答えがあるか。正解・相手の応手・つづきの正解・まちがいのあとに見せる手が、本当に指せるか
+    const kmFails = [];
+    let kms = 0;
+    for (const l of flat(GAMES.shogi)) for (const [i, st] of l.steps.entries()) {
+      const at = `${l.id} #${i}`, sh = st.shape, { spotAnswer, moveKey } = NS_LESSON;
+      const find = (state, a) => S.allLegalMoves(state, sh).filter((m) => m.to === a.to && (m.from || null) === (a.from || null) && (m.drop || null) === (a.drop || null));
+      if (st.type === 'spots') { kms++; const n = spotAnswer(st, sh).length; if (!n || n > 6) kmFails.push(`${at}：答えが${n}個`); }
+      if (st.type !== 'bestmove' || st.aim !== 'kumi') continue;
+      kms++;
+      for (let s = st, state = st.state; s; s = s.follow) {
+        if (s.reply) {
+          const r = find(state, s.reply).find((m) => !!m.promote === !!s.reply.promote);
+          if (!r) { kmFails.push(`${at}：相手の応手が指せない`); break; }
+          state = S.applyMove(state, r, sh);
+        }
+        const ok = s.answers.map((a) => find(state, a)[0]);
+        if (ok.some((m) => !m) || !s.other?.any) { kmFails.push(`${at}：正解が指せないか、ほかの手へのひとことがない`); break; }
+        for (const [k, r] of Object.entries(s.replies || {})) {
+          const m = S.allLegalMoves(state, sh).find((x) => moveKey(x) === k);
+          if (r && !(m && S.allLegalMoves(S.applyMove(state, m, sh), sh).some((x) => moveKey(x) === r))) kmFails.push(`${at}：見せる手 ${r} が指せない`);
+        }
+        state = S.applyMove(state, ok[0], sh);
+      }
+      if (kms % 10 === 0) await breathe();
+    }
+    section('将棋の囲いと攻めの問題が、盤と合っている', !kmFails.length, kms, kmFails);
 
     // 3. 麻雀：待ち・受け入れ・牌の枚数
     prog.textContent = '麻雀の問題を検算中…';
@@ -1437,6 +1872,8 @@ const NS_APP = (async () => {
           else if (st.ask === 'han') { const r = L.ykRows(st, st.win), n = r.length ? r.reduce((a, x) => a + x[1], L.ykDora(st, st.win)) : 0; if (!st.opts.includes(n)) mjFails.push(`${at}：答えの${n}翻が、選択肢にない`); }
           else if (st.ask === 'pinfu') { if (L.ykPinfu(st, st.win).length > 1) mjFails.push(`${at}：足りない条件が2つ以上ある`); }
         }
+        // 何を切る？の問題：牌の枚数と、答えがはっきり決まるか（答えは、手の牌から計算する）
+        if (st.type === 'kiru') { mj++; for (const e of NS_LESSON.kiruErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
         if (st.type === 'discard' && st.tiles) {
           mj++;
           if (st.tiles.length !== (st.sets || 4) * 3 + 2) mjFails.push(`${l.id} #${i}：牌の枚数が合わない`);
@@ -1486,6 +1923,12 @@ const NS_APP = (async () => {
           gos++;
           for (const e of NS_LESSON.lifeErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
           if (gos % 20 === 0) await breathe();
+          continue;
+        }
+        if (st.type === 'gend') {
+          // 終わりの局面：手順がぜんぶ打てて、正解の手が、ほかのどの手よりも得か
+          gos++;
+          for (const e of NS_LESSON.endErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
           continue;
         }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
@@ -1661,7 +2104,7 @@ const NS_APP = (async () => {
     let talks = 0;
     const bad = (t) => !t || !t.text || /undefined|NaN|null|\[object/.test(t.text);
     const sample = { name: 'ナイト', by: 'ポーン', at: 'e5', moved: true, loss: 3, defended: false, target: 'ビショップ', piece: 'ナイト',
-      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, from: 62, to: 45 };
+      safe: true, gain: 3, n: 1, fork: false, tile: '5萬', diff: 4, best: '北', k: 2, line: 2, mat: 5, from: 62, to: 45, a: 3, b: 3 };
     for (const game of ['chess', 'shogi', 'go', 'mahjong']) {
       for (const kind of Object.keys(NS_COACH.KIND_JA)) {
         for (const level of ['miss', 'blunder']) {
@@ -1674,7 +2117,7 @@ const NS_APP = (async () => {
       }
       const goods = [{ mate: true }, { mateRun: 1 }, { stalemateSave: true }, { stalemate: true }, { deepGood: 3 }, { fork: true, hitNames: ['キング', 'ルーク'], hits: ['e8のキング', 'a8のルーク'] },
         { took: 'ナイト' }, { check: true }, { hits: ['e8のキング'], hitNames: ['キング'] }, { tenpai: true, waits: '5萬・8萬' }, { kinds: 3, tiles: 10 },
-        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, { gbest: true }, {}];
+        { gcap: true, k: 2 }, { gsave: true }, { gdouble: true }, { gatari: true }, { gbest: true }, { grace: true, a: 3, b: 2 }, {}];
       for (const d of goods) {
         for (const streak of [1, 3]) {
           talks++;
@@ -1683,6 +2126,12 @@ const NS_APP = (async () => {
             if (bad(t)) talkFails.push(`${game}・良い手 ${Object.keys(d).join(',') || '（ふつう）'}：文が作れない（${t && t.text}）`);
           } catch (e) { talkFails.push(`${game}・良い手：例外 ${e.message || e}`); }
         }
+      }
+      // 攻め合いの指摘は、打った所で文が変わる
+      if (game === 'go') for (const how of ['own', 'both', 'away', 'extra']) {
+        talks++;
+        const t = NS_COACH.talk(game, { level: 'miss', lines: [{ kind: 'gsemeai', what: '指摘の文', d: { how, a: 3, b: 3 } }] }, { streak: 0 });
+        if (bad(t)) talkFails.push(`囲碁・攻め合い（${how}）：文が作れない（${t && t.text}）`);
       }
       talks++;
       const tip = NS_COACH.talk(game, { level: 'ok', lines: [{ kind: 'good', what: '良い手', d: {} }, { kind: 'tip', what: 'ひとこと', talk: 'コツのひとこと', mood: 'happy' }] }, {});
@@ -1905,7 +2354,7 @@ const NS_APP = (async () => {
       }
       // 苦手の練習：いちばん多い種類のレッスンがまだ先の章なら、つぎに多いものをすすめる
       const games = [1, 2].map((at) => ({ at, kinds: { posi: 4, hang: 2 } })), ch = flat(GAMES.chess);
-      for (const [n, want] of [[14, 'hang'], [40, 'posi']]) {
+      for (const [n, want] of [[14, 'hang'], [ch.findIndex((l) => l.id === 'chess.calc'), 'posi']]) {
         mns++;
         finish(ch.slice(0, n), { games: { chess: games } });
         const got = weakPoint(GAMES.chess, 3);
@@ -1924,6 +2373,28 @@ const NS_APP = (async () => {
         finish(ch.slice(0, n), { mistakes });
         if (myMistakes(GAMES.chess).length !== want) mnFails.push(`チェスで${n}レッスン終えたときの「自分の悪手から」が${myMistakes(GAMES.chess).length}問になった（正しくは${want}問）`);
       }
+      // レッスンの一覧：いま習っている章だけが開く。目安までの残りの数が合う
+      for (const g of Object.values(GAMES)) {
+        const ls = flat(g), open = () => [...chaptersNow(g)].map((c) => g.chapters.indexOf(c)).sort((a, b) => a - b).join(), at = (l) => g.chapters.findIndex((c) => c.lessons.includes(l));
+        for (let k = 0, n = 0; k <= g.chapters.length; n += g.chapters[k++]?.lessons.length || 0) {
+          for (const m of k < g.chapters.length ? [n, n + 1] : [ls.length]) {
+            mns++;
+            finish(ls.slice(0, m));
+            const want = ls[m] ? String(at(ls[m])) : '', left = goalsOf(g).map((x) => x.left).join(), should = g.chapters.flatMap((c, i) => (c.goal ? [Math.max(0, g.chapters.slice(0, i + 1).reduce((t, x) => t + x.lessons.length, 0) - m)] : [])).join();
+            if (open() !== want) mnFails.push(`${g.name}で${m}レッスン終えたとき、開く章が${open()}（正しくは${want}）`);
+            if (left !== should) mnFails.push(`${g.name}で${m}レッスン終えたとき、目安までの残りが${left}（正しくは${should}）`);
+          }
+        }
+        // 途中の章から始めた人には、その章を開く。終わったら、そのつぎの章
+        const mid = g.chapters[Math.floor(g.chapters.length / 2)], i = g.chapters.indexOf(mid);
+        for (const [some, want] of [[mid.lessons.slice(0, -1), i], [mid.lessons, i + 1]]) {
+          if (some.length < 3) continue;
+          mns++;
+          finish(some);
+          if (open() !== String(want)) mnFails.push(`${g.name}の${i + 1}章から始めた人に、${open()}番の章が開いた（正しくは${want}）`);
+        }
+        if (goalsOf(g).length !== 2) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
+      }
       // 1問だけ出すときの問題文に、番号や「もう1問」のような、レッスンの中だけの言い方が残らない
       for (const g of Object.values(GAMES)) for (const { lesson, step, i } of problemPool(g)) {
         mns++;
@@ -1932,7 +2403,7 @@ const NS_APP = (async () => {
       }
     } catch (e) { mnFails.push(`例外：${e.message || e}`); }
     store.state = real;
-    section('今日の1問と上達メニューが、習ったところに合っている', !mnFails.length, mns, mnFails);
+    section('今日の1問・上達メニュー・レッスン一覧が、習ったところに合っている', !mnFails.length, mns, mnFails);
 
     prog.innerHTML = allFail
       ? `<strong>${allFail}件の要確認がありました。</strong>下の一覧を見てください。`

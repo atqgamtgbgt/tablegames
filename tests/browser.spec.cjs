@@ -211,6 +211,82 @@ test('Yaku problems show the hand in groups with its han, and the yaku guide fol
   await expect(counted).toHaveCount(14);
 });
 
+test('What to discard: lone tiles are tapped, a wrong discard says what is lost, seen tiles are subtracted, and the block guide follows the hand in a game', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), tile = (t) => page.locator(`.stage .tile[data-t="${t}"]:not([disabled])`).first(), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const names = page.locator('.stage .feedback .kr__g small');
+
+  // ひとりの牌を、全部タップする → かたまりに分けた形が出る
+  await open(page, 'mahjong/mahjong.kiru-wakeru/4');
+  await tile('m6').click();
+  await expect(said).toContainText('6萬は、つながっています');
+  await expect(said).toContainText('456萬の組の1枚です。');
+  await tile('m9').click();
+  await expect(said).toContainText('ほかにもあります');
+  await tile('z2').click();
+  await expect(said).toContainText('そろいました');
+  await expect(names).toHaveText(['組', 'ひとり', '組', '頭', 'タネ', 'タネ', 'ひとり']);
+
+  // 1枚切る：1回目のまちがいでは、答えの牌を言わない。2回まちがえると「答えを見る」が出る
+  await open(page, 'mahjong/mahjong.kiru-muttsu/2');
+  await tile('m6').click();
+  await expect(said).toContainText('6萬を切ると、手が進む牌は12枚です');
+  await expect(said).toContainText('67萬は、5萬か8萬が来れば組になる、両面のタネです。');
+  await expect(said).not.toContainText(/[89]索/);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await tile('p3').click();
+  await expect(said).toContainText('テンパイが1歩遠くなります');
+  await expect(said).toContainText('3筒は、もうできている組（345筒）の1枚です。');
+  await button('答えを見る').click();
+  await expect(said).toContainText('答えは「8索・9索」です');
+  await tile('s9').click();
+  await expect(said).toContainText('その通り');
+  await expect(said).toContainText('手が進む牌は、残り16枚');
+  await expect(page.locator('.kr__a i')).toHaveText(['×4', '×4', '×4', '×4']);
+  await expect(page.locator('.kr__t tbody tr.on')).toContainText('8索・9索');
+  await expect(page.locator('.kr__t tbody tr', { hasText: '3筒' })).toContainText('1歩遠い');
+  await expect(page.locator('.mjhand .tile')).toHaveCount(13);
+
+  // 場に見えている牌は、引いて数える → かたまりの数 → 枚数が同じなら、高くなるほう
+  await open(page, 'mahjong/mahjong.kiru-nokori/2');
+  await choice('8枚').click();
+  await expect(said).toContainText('8枚では、ありません');
+  await choice('5枚').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.kr__a i')).toHaveText(['×2', '×3']);
+  await open(page, 'mahjong/mahjong.kiru-itsutsu/3');
+  await choice('5つ').click();
+  await expect(said).toContainText('もう一度、数えてみましょう');
+  await choice('6つ').click();
+  await expect(said).toContainText('組が2つ、タネが3つ、頭が1つで、6つ。');
+  await open(page, 'mahjong/mahjong.kiru-takai/2');
+  await tile('m3').click();
+  await expect(said).toContainText('枚数は同じですが、もっと高くなる切り方があります');
+  await tile('p1').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.kr__t tbody tr.on')).toContainText('2.3翻');
+
+  // 対局：かたまりナビは、手の牌を全部、かたまりに分けて出す。1枚切るたびに数え直す。まちがえると、コーチが理由と、レッスンへのリンクを出す
+  const stage = page.locator('.stage'), hand = page.locator('.mjhand .tile[data-i]:not([disabled])'), navi = page.locator('.yknavi');
+  await open(page, 'mahjong/mahjong.kiru-game/2');
+  await expect(hand).toHaveCount(14, { timeout: 20000 });
+  const check = async () => {
+    const [shown, tiles, n] = await page.evaluate(() => [document.querySelectorAll('.yknavi .tile').length, [...document.querySelectorAll('.mjhand .tile[data-i]')].map((x) => x.dataset.t), Number(document.querySelector('.krnavi__n').textContent.replace('つ', ''))]);
+    const want = await page.evaluate((t) => NS_COACH.kiruSplit(t).filter((b) => b.kind !== 'one').length, tiles);
+    expect([shown, n]).toEqual([tiles.length, want]);
+  };
+  await check();
+  await expect(navi).toContainText('かたまりナビ');
+  // いちばん悪い切り方をすると、コーチが、この章のレッスンをすすめる
+  const worst = await page.evaluate(() => { const t = [...document.querySelectorAll('.mjhand .tile[data-i]')].map((x) => x.dataset.t), rows = NS_COACH.ukeire(t, 4); return rows[rows.length - 1].tile; });
+  await tile(worst).click();
+  await expect(stage.locator('a[href*="mahjong.kiru-"]').first()).toBeVisible({ timeout: 20000 });
+  await expect(hand).toHaveCount(14, { timeout: 30000 });
+  await check();
+  await open(page, 'mahjong/mahjong.kiru-game/3');
+  await expect(hand).toHaveCount(14, { timeout: 20000 });
+  await expect(navi).toHaveCount(0);
+});
+
 test('A wrong move in a Go life-and-death problem is played out on the board, then the position comes back', async ({ page }) => {
   const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), eyes = page.locator('.goban text', { hasText: '眼' }), stones = page.locator('.goban circle[r="46.5"]');
   // 'ca' は、左から3・上から1の点（9路盤）
@@ -243,6 +319,186 @@ test('A wrong move in a Go life-and-death problem is played out on the board, th
   await at('ga').click();
   await expect(said).toContainText('黒が生きました');
   await expect(eyes).toHaveCount(2);
+});
+
+test('Go capture races: liberties are marked, wrong moves play out on the board, several races share a board, and the coach reads the race in a game', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), stones = page.locator('.goban circle[r="46.5"]'), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const at = (m) => page.locator(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * 9 + m.charCodeAt(0) - 97}"]`), dots = (fill) => page.locator(`.goban g > circle[r="19"][fill="${fill}"]`), rings = page.locator('.goban g > circle[r="38"]');
+
+  // 自分の呼吸点に打つと、先に取られるところまで盤で見せる → ヒントで、呼吸点に丸 → 白の呼吸点をつめて正解
+  await open(page, 'go/go.seme-soto');
+  await expect(dots('#15181b')).toHaveCount(3);
+  await expect(dots('#ffffff')).toHaveCount(3);
+  await button('わかった').click();
+  const before = await stones.count();
+  await at('be').click();
+  await expect(said).toContainText('黒が、先に取られました', { timeout: 15000 });
+  await expect(said).toContainText('そこは、黒の呼吸点です。自分で、1つへらしてしまいました。');
+  await expect(info).toHaveText('黒は、ぜんぶ取られました。');
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(before);
+  await button('ヒント').click();
+  await expect(dots('#ffffff')).toHaveCount(2);
+  await expect(info).toHaveText('呼吸点：黒 2・白 2');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(2);   // ヒントのあとも、△の印は残る
+  await at('da').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('呼吸点：黒 2・白 1');
+
+  // 数をくらべる → 結果を選ぶ。まちがえると、実際に打って見せる。セキは「白の勝ち」でもない
+  await open(page, 'go/go.seme-kazoe/4');
+  await choice('同じ').click();
+  await expect(said).toContainText('おしい');
+  await choice('黒が多い').click();
+  await expect(said).toContainText('黒の呼吸点は4つ、白は3つです。');
+  await expect(dots('#15181b')).toHaveCount(4);
+  await open(page, 'go/go.seme-seki/2');
+  await choice('白の勝ち').click();
+  await expect(said).toContainText('白が先に打っても、黒が先に取りました', { timeout: 15000 });
+  await button('もとの形に戻す').click();
+  await choice('どちらも取れない').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('呼吸点：黒 2・白 2');
+  await expect(page.locator('.goban g > circle[r="19"] + path[fill="#15181b"]')).toHaveCount(2);   // 共通の呼吸点は、半分ずつの丸
+
+  // 攻め合いが2つある盤：印の点だけに打てる。決まっているほうに打つと、もう片方の黒が取られる
+  const tap = async (m) => { await at(m).click(); if (await page.evaluate(() => NS_GOBOARD.confirmOn())) await at(m).click(); };
+  await open(page, 'go/go.seme-dore/2');
+  await tap('fg');
+  await expect(said).toContainText('印のついた点から選んでください');
+  await button('ヒント').click();
+  await expect(rings).toHaveCount(3);              // A・B・C の点は、文字のまわりの輪
+  await tap('ea');
+  await expect(said).toContainText('△の黒が、先に取られました', { timeout: 15000 });
+  await expect(said).toContainText('□の攻め合いは、黒3つ・白2つで、もう黒の勝ちでした。');
+  await button('もう一度').click();
+  await tap('fi');
+  await expect(said).toContainText('その通り');
+
+  // 白を取るまで、自分で打つ。1手ごとに、呼吸点の数が出る
+  await open(page, 'go/go.seme-saigo/3');
+  await expect(info).toHaveText('黒の番です。呼吸点：黒 1・白 2');
+  await button('ヒント').click();
+  await expect(said).toContainText('まず、のびて、黒の数をふやします。');
+  for (let k = 0; k < 6 && !(await said.filter({ hasText: '白を、ぜんぶ取りました' }).count()); k++) {
+    await expect(info).toContainText('黒の番です。', { timeout: 10000 });
+    if (k === 1) { await button('ヒント').click(); await expect(said).toContainText('白の呼吸点をつめます。'); }
+    const m = await page.evaluate(() => { const s = NS_DGO_SEME.lessons.find((l) => l.id === 'go.seme-saigo').steps[2]; let q = s.tree; const has = (m) => !document.querySelector(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * 9 + m.charCodeAt(0) - 97}"] .gp__ghost`); for (;;) { const hit = Object.entries(q.good).find(([m, v]) => has(m) && v); if (!hit) return Object.keys(q.good)[0]; q = hit[1][1]; } });
+    await at(m).click();
+    await page.waitForTimeout(900);
+  }
+  await expect(said).toContainText('白を、ぜんぶ取りました');
+
+  // 攻め合いから始まる碁：コーチが、攻め合いを読んで教える
+  const stage = page.locator('.stage'), mine = () => expect(stage).toContainText(/あなたの番です。|注意：/, { timeout: 40000 });
+  await open(page, 'go/go.seme-jissen/2');
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 3');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(2);   // △の印
+  await tap('ef');
+  await expect(stage).toContainText('その前に、急ぐ攻め合いがありました。', { timeout: 40000 });
+  await mine();
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 2・白 3');           // 相手は、先につめてくる
+  await button('1手もどす').click();
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 3');
+  await tap('fa');
+  await expect(stage).toContainText('攻め合いに勝つ手です。', { timeout: 40000 });
+  await expect(stage).toContainText('△の攻め合い　呼吸点：黒 3・白 2');
+  await mine();
+  await tap('fb');
+  await expect(stage).toContainText('もう勝っている攻め合いに、手を入れました。', { timeout: 40000 });
+  await mine();
+  await tap('fc');
+  await expect(stage).toContainText('攻め合いは、黒の勝ちです。', { timeout: 40000 });
+  await expect(stage).toContainText('アゲハマ：黒 6個');
+  await expect(page.locator('.goban path[stroke-width="7"]')).toHaveCount(0);
+});
+
+test('Go endgame problems count the loss on the board, captured stones are filled in, and a nearly finished game can be played out', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), info = page.locator('.gl__info'), stones = page.locator('.goban circle[r="46.5"]'), lands = page.locator('.goban rect[width="34"]');
+  const button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), choice = (text) => page.locator('.stage .choice', { hasText: text });
+  const at = (m, n = 7) => page.locator(`.goban .gp[data-sq="${(m.charCodeAt(1) - 97) * n + m.charCodeAt(0) - 97}"]`);
+
+  // 地を、かたまりごとに選ぶ
+  await open(page, 'go/go.owari-ji');
+  await button('わかった').click();
+  await at('dd').click();
+  await expect(said).toContainText('白の地です');
+  await at('gc').click();
+  await expect(said).toContainText('ほかにもあります');
+  await at('ae').click();
+  await expect(said).toContainText('全部見つかりました');
+  await expect(lands).toHaveCount(11);
+
+  // すき間をあけたままにすると、白が入ってくる手順と、何目の損かが出る。もとの盤に戻って、やり直せる
+  await open(page, 'go/go.owari-kyoukai');
+  await button('わかった').click();
+  await expect(stones).toHaveCount(31);
+  await at('aa').click();
+  await expect(said).toContainText('9目の損です', { timeout: 20000 });
+  await expect(info).toContainText('取った石 2個');
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(31);
+  await at('cf').click();
+  await expect(said).toContainText('その通り');
+  await expect(info).toHaveText('黒：地 10目 ／ 白：地 7目');
+
+  // もう終わり？：終わっている盤と、まだ打つ所のある盤
+  await open(page, 'go/go.owari-mada');
+  await button('わかった').click();
+  await choice('まだ打つ所がある').click();
+  await expect(said).toContainText('もう、打つ所はありません');
+  await choice('もう終わり').click();
+  await expect(said).toContainText('その通り');
+  await button('次へ').click();
+  await choice('もう終わり').click();
+  await button('早送り').click();
+  await expect(said).toContainText('8目の損です');
+  await button('もう一度').click();
+  await choice('まだ打つ所がある').click();
+  await expect(page.locator('.stage')).toContainText('では、黒は、どこに打ちますか');
+  await at('bc').click();
+  await expect(said).toContainText('その通り');
+
+  // 取った石を、相手の地にうめる
+  await open(page, 'go/go.owari-agehama');
+  await button('わかった').click();
+  const before = await stones.count();
+  await choice(/^9目$/).click();
+  await expect(said).toContainText('12−3＝9目');
+  await expect(stones).toHaveCount(before + 3, { timeout: 10000 });
+
+  // もうすぐ終わりの碁：「もう終わり？」で残りを聞き、大きい所から打って、数えるところまで
+  await open(page, 'go/go.owari-shiage');
+  await button('わかった').click();
+  await button('もう終わり？').click();
+  await expect(said).toContainText('まだ、打つ所があります', { timeout: 30000 });
+  await expect(said).toContainText('3か所');
+  const put = async (i) => { const g = page.locator(`.goban .gp[data-sq="${i}"]`); await g.click(); if (await page.evaluate(() => NS_GOBOARD.confirmOn())) await g.click(); };
+  await put(53);
+  await expect(page.locator('.stage')).toContainText('いちばん大きい所です', { timeout: 30000 });   // コーチが、目数で見てほめる
+  /** 保存された手順から、いまの局面と、いちばん良い手を求める */
+  const next = () => page.evaluate(() => {
+    const G = NS_GO, cfg = NS_PLAY.GO_SETUPS.owari9, sv = JSON.parse(localStorage.getItem('bangi.go.save.owari9') || 'null');
+    let st = { n: 9, s: G.parse(cfg.setup.split('/')).s, turn: 'X', ko: -1, caps: { ...cfg.caps }, passes: 0, moves: 0, last: -1 };
+    for (const m of sv?.moves || []) st = G.apply(st, m.i);
+    return { turn: st.turn, moves: st.moves, move: st.turn === 'X' ? G.endgameMove(st, G.endgame(st, G.ownership({ n: 9, s: st.s, turn: 'X', playouts: 300, timeMs: 2000 }))) : null };
+  });
+  const over = page.locator('.stage .feedback', { hasText: 'どちらの勝ちでしょう' });
+  for (let k = 0, seen = 0; k < 30 && !(await over.count()); k++) {
+    await expect.poll(async () => (await over.count()) > 0 || (await next()).turn === 'X' && (await next()).moves > seen, { timeout: 30000 }).toBe(true);
+    if (await over.count()) break;
+    const { move, moves } = await next();
+    seen = moves;
+    if (move < 0) await button('パス').click(); else await put(move);
+    await page.waitForTimeout(400);
+  }
+  await expect(over).toHaveCount(1, { timeout: 30000 });
+  await expect(lands).toHaveCount(0);              // 予想の前は、地の印を出さない
+  await button('黒の勝ち').click();
+  await expect(said).toContainText('予想どおりです');
+  await expect(said).toContainText('黒の2目半勝ち');
+  await button('この結果で終える').click();
+  await expect(said).toContainText('勝ちました');
 });
 
 test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
@@ -316,6 +572,369 @@ test('Chess forks: the knight is tried square by square, and a wrong move is ans
   await at('a5');
   await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
   await expect(said).toContainText('とばしました');
+});
+
+test('Chess endgames: the king\'s space is shown, a draw or a lost piece is seen on the board, and the last king can be mated', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' }), notes = page.locator('.stage .note');
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); }, press = (t) => page.getByRole('button', { name: t, exact: true }).click();
+  /** レッスン id の n 番目の問題だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DCHESS_KACHI.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.chess', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n - 1]}`] });
+    }, [id, n]);
+    await open(page, 'chess/_daily');
+  };
+
+  // 引き分けになるのは、A・B・C のどれか：ちがうマスを選ぶと、黒のキングが動けるマスが出る。正解だと、動けないマスに×がつく
+  await open(page, 'chess/chess.kachi-stale');
+  await press('わかった');
+  await expect(page.locator('.stage .board text', { hasText: /^[ABC]$/ })).toHaveText(['A', 'B', 'C']);   // 選ぶマスの名前
+  await at('a1');
+  await expect(said).toContainText('A・B・C のどれか');
+  await at('g4');
+  await expect(said).toContainText('ステイルメイトではありません');
+  await expect(said).toContainText('黒のキングは、h7 に動けます');
+  await again.click();
+  await expect(piece('g3')).toHaveCount(1);       // もとの局面に戻る
+  await at('g6');
+  await expect(said).toContainText('その通り');
+  await press('次へ');
+  // 詰ませる問題で、チェックを忘れると引き分け。そのあと、盤のタップでも戻る
+  await move('c7h7');
+  await expect(said).toContainText('引き分けになってしまいました');
+  await expect(said).toContainText('ヒント：黒のキングが動けるのは、b1 だけです');
+  await page.waitForTimeout(450);
+  await at('e4');
+  await expect(piece('c7')).toHaveCount(1);
+  await move('c7c1');
+  await expect(said).toContainText('チェックメイト！');
+
+  // 囲いをせばめる問題：マスの数が出る。広がる手・取られる手は、盤の上で見せる。2回まちがえると、答えも見られる
+  await only('chess.kachi-qbox', 2);
+  await expect(notes.filter({ hasText: '囲い（黒のキングが歩ける所）：30マス' })).toHaveCount(1);
+  await expect(page.locator('.stage .board rect[fill="#2f64b0"]')).toHaveCount(30);   // 青いマスの数も同じ
+  await expect(page.getByRole('button', { name: '答えを見る' })).toHaveCount(0);
+  await move('b2h8');
+  await expect(said).toContainText('30マスから、36マスになりました');
+  await expect(notes.filter({ hasText: '囲い（黒のキングが歩ける所）：36マス' })).toHaveCount(1);   // 盤の下の数も、いまの盤に合わせる
+  await expect(page.locator('.stage .board rect[fill="#2f64b0"]')).toHaveCount(36);
+  await again.click();
+  await expect(notes.filter({ hasText: '囲い（黒のキングが歩ける所）：30マス' })).toHaveCount(1);
+  await move('b2f6');
+  await expect(said).toContainText('クイーンを、取られてしまいました', { timeout: 10000 });
+  await expect(piece('g6')).toHaveCount(0);       // 黒のキングが、f6 のクイーンを取った
+  await again.click();
+  await press('答えを見る');
+  await expect(said).toContainText('緑の矢印が、答えです');
+  await move('b2e5');
+  await expect(said).toContainText('30マスから6マスになりました');
+  // とばしたあとに盤をさわっても、終わりのボタンが残る
+  await only('chess.kachi-qbox', 2);
+  await move('b2h8');
+  await expect(again).toBeVisible();
+  await press('わからないので次へ');
+  await at('a1');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+
+  // 続きのある問題：黒が動いてから、次の1手。正解がいくつかあるときは、指した手のまま進む
+  await only('chess.kachi-rface', 5);
+  await move('a2a6');
+  await expect(said).toContainText('黒は、c8 へ動きました', { timeout: 10000 });
+  await expect(piece('a6')).toHaveCount(1);
+  await move('a6b6');
+  await expect(said).toContainText('まだ、詰んでいません');
+  await again.click();
+  await move('a6a8');
+  await expect(said).toContainText('チェックメイト！');
+  // ポーンの問題：黒のキングが追いつくところを見せる
+  await only('chess.kachi-pawn', 5);
+  await move('c5b5');
+  await expect(said).toContainText('ポーンをねらいに来ました', { timeout: 10000 });
+  await expect(piece('b7')).toHaveCount(1);
+  await again.click();
+  await move('c7c8');
+  await expect(said).toContainText('ステイルメイト');
+
+  // 通しの練習：取られたら引き分け → 1手もどす。ヒントのとおりに指すと、いちばん早い手順で詰む
+  await open(page, 'chess/chess.kachi-qplay');
+  await press('わかった');
+  await move('d4g7');
+  await expect(said).toContainText('引き分けになってしまいました', { timeout: 15000 });
+  await expect(said).toContainText('クイーンを取られました');
+  await press('1手もどす');
+  await expect(notes.first()).toHaveText(/囲い：21マス　／　0手/);
+  for (let k = 0; k < 8; k++) {
+    await press('ヒント');
+    await expect(notes.last()).toHaveText(/^ヒント：[a-h][1-8] の.+を [a-h][1-8] へ/, { timeout: 30000 });
+    const [, a, b] = /：([a-h][1-8]) の.+?を ([a-h][1-8]) へ/.exec(await notes.last().textContent());
+    await move(a + b);
+    await expect(async () => { expect((await notes.last().textContent()).includes('白の番です') || await said.filter({ hasText: 'チェックメイト！' }).count() > 0).toBeTruthy(); }).toPass({ timeout: 15000 });
+    if (await said.filter({ hasText: 'チェックメイト！' }).count()) break;
+  }
+  await expect(said).toContainText('4手で詰ませました。いちばん早い手順です');
+  await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+});
+
+test('Chess first ten moves: squares are tapped, castling follows Black\'s reply, mate is stopped as Black, and ten moves are checked', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度', exact: true });
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); }, press = (t) => page.getByRole('button', { name: t, exact: true }).click();
+  /** レッスン id の n 番目の問題だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DCHESS_HAJIME.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.chess', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n - 1]}`] });
+    }, [id, n]);
+    await open(page, 'chess/_daily');
+  };
+
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // 駒をさがす問題：ちがう駒には理由が出る。空いたマスを押しても、まちがいにはならない
+  await open(page, 'chess/chess.hajime-nani');
+  await press('わかった');
+  await at('a4');
+  await expect(said).toHaveCount(0);
+  await at('f3');
+  await expect(said).toContainText('そのナイトは、もう出ています');
+  await at('b1');
+  await expect(said).toContainText('あと 1 枚あります');
+  await at('c1');
+  await expect(said).toContainText('b1 のナイトと c1 のビショップです');
+  await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+  // マスをさがす問題：答えを見ると、残りのマスも出る
+  await only('chess.hajime-mannaka', 2);
+  await at('c4');
+  await expect(said).toContainText('そこではありません');
+  await at('d4');
+  await expect(said).toContainText('あと 3 か所');
+  await press('答えを見る');
+  await expect(said).toContainText('d4・e4・d5・e5');
+
+  // 損はしないけれど答えではない手：理由だけを出して、盤はそのまま。取られる手は、盤で見せる
+  await only('chess.hajime-knight', 4);
+  await move('b1c3');
+  await expect(said).toContainText('c3 からは、e5 に届きません');
+  await expect(piece('b1')).toHaveCount(1);
+  await only('chess.hajime-castle', 4);
+  await move('c4f7');
+  await expect(said).toContainText('黒に取られました', { timeout: 15000 });
+  await expect(said).toContainText('差し引き2点の損です');
+  await again.click();
+  // 続きのある問題：黒が指してから、キャスリング
+  await move('g1f3');
+  await expect(said).toContainText('黒も、ナイトを出しました', { timeout: 15000 });
+  await move('e1g1');
+  await expect(said).toContainText('キングは g1、ルークは f1 へ');
+  await expect(piece('f1')).toHaveCount(1);
+  await expect(piece('h1')).toHaveCount(0);
+
+  // 黒の番の問題：黒が手前。防がないと、4手詰め
+  await only('chess.hajime-4te', 3);
+  const y = async (q) => (await piece(q).boundingBox()).y;
+  expect(await y('e8')).toBeGreaterThan(await y('e1'));
+  await move('g8f6');
+  await expect(said).toContainText('チェックメイトされました', { timeout: 15000 });
+  await again.click();
+  await move('g7g6');
+  await expect(said).toContainText('これで詰みはありません');
+
+  // 10手の練習：10手たつと、5つの点検。4つできれば合格。やり直すと、もう一度点検する。続きを指して、あとで開いても、点検はくり返さない
+  await page.evaluate(() => { NS_SETTINGS.settings.set('predict', false); NS_SETTINGS.settings.set('askThreat', false); });
+  await open(page, 'chess/chess.hajime-play');
+  await press('わかった');
+  const note = page.locator('.stage .note'), ten = page.locator('.tenlist li'), moves = () => page.evaluate(() => JSON.parse(localStorage.getItem('bangi.save.chess.hajime-play.open10') || '{"moves":[]}').moves.length);
+  const run = async (line) => {
+    const m = line.split(' ');
+    await page.evaluate((black) => { NS_THINK.pickMove = async () => { const x = black.shift(); return { from: x.slice(0, 2), to: x.slice(2) }; }; }, m.filter((_, i) => i % 2));
+    for (let i = 0; i < m.length; i += 2) {
+      const n = await moves();
+      await move(m[i]);
+      await expect(async () => { expect(await ten.count() > 0 || await moves() === n + 2).toBeTruthy(); }).toPass({ timeout: 20000 });
+    }
+  };
+  await run('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 g8f6 b1c3 d7d6 h2h3 h7h6 c1e3 c5e3 f2e3 a7a6 a2a3 c8e6 b2b3 a6a5');
+  await expect(said).toContainText('はじめの10手の点検：5つのうち4つ');
+  await expect(ten).toHaveText(['真ん中へ、ポーンを進めた', 'ナイトとビショップを、4枚出した', 'まだ、キャスリングしていません', 'クイーンは、あとまわしにした', '駒を損していない']);
+  await expect(page.locator('.tenlist')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();   // 4つできれば合格
+  await press('このまま続きを指す');
+  await expect(note.filter({ hasText: 'あなたの番です' })).toHaveCount(1);
+  expect(await moves()).toBe(20);                 // ここでやめても、続きから指せる
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+  await press('1手もどす');
+  await run('e1g1 a6a5');
+  await expect(said).toContainText('5つのうち5つ');
+  await expect(ten.nth(2)).toHaveText('キャスリングした（10手目）');
+  await press('このまま続きを指す');
+  await run('g1h1 a5a4');
+  await expect(ten).toHaveCount(0);
+  await open(page, 'chess/chess.hajime-play');
+  await press('わかった');
+  await expect(said).toContainText('22手目まで指してあります');
+  await press('続きから指す');
+  await run('h1g1 a4a3');
+  await expect(ten).toHaveCount(0);
+  await press('最初から');
+  await run('a2a3 e7e5 h2h3 d7d5 d2d3 g8f6 d1d2 b8c6 d2d1 f8c5 a3a4 e8g8 h3h4 c8e6 a1a2 d8e7 a2a1 a8d8 h1h2 h7h6');
+  await expect(said).toContainText('5つのうち1つ');
+  await expect(ten.filter({ hasText: 'まだ' })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toHaveCount(0);
+  await press('次へ進む');
+  await expect(page.locator('.stage')).toContainText('修了');
+  expect(errors).toEqual([]);
+});
+
+test('Shogi castles and attacks: pieces are tapped, a careless move is captured on the board, the castle is built, and fifteen moves are checked', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度', exact: true }), note = page.locator('.stage .note');
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); }, press = (t) => page.getByRole('button', { name: t, exact: true }).click();
+  const only = (id, n) => open(page, `shogi/shogi.kumi-${id}/${n}`);   // その1問だけを開くリンク
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // 駒をさがす問題：ちがう駒には理由が出る。空いたマスを押しても、まちがいにはならない
+  await open(page, 'shogi/shogi.kumi-nani');
+  await press('わかった');
+  await at('55');
+  await expect(said).toHaveCount(0);
+  await at('28');
+  await expect(said).toContainText('さがすのは、金と銀です');
+  await at('58');
+  await expect(said).toContainText('その金は、玉から3マスはなれています');
+  await at('38');
+  await expect(said).toContainText('あと 1 枚あります');
+  await at('49');
+  await expect(said).toContainText('3八の銀と4九の金です');
+  await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+  // 相手の攻めを数える問題：歩のうしろの飛車も数える
+  await only('kado', 2);
+  await at('81');
+  await expect(said).toContainText('その桂は、8六に届いていません');
+  await at('82'); await at('85');
+  await expect(said).toContainText('全部見つかりました');
+  // 銀が行けるマス：取られるマスには、だれに取られるかが出る
+  await only('gin', 4);
+  await at('35');
+  await expect(said).toContainText('3四の歩に取られてしまいます');
+  await at('24');
+  await expect(said).toContainText('そこへは動けません');
+  await at('15');
+  await expect(said).toContainText('見つかりました');
+
+  // 損はしないけれど答えではない手：理由だけを出して、盤はそのまま
+  await only('hisha', 2);
+  await move('3736');
+  await expect(said).toContainText('いまは、玉を動かしましょう');
+  await expect(piece('37')).toHaveCount(1);
+  const pause = () => page.waitForTimeout(1400);   // まちがいの手は1.2秒だけ見せてから、もとの盤に戻る
+  await pause();
+  await move('5958');
+  await expect(said).toContainText('まだ真ん中です');
+  await pause();
+  await move('5948');
+  await expect(said).toContainText('囲いに入ります');
+
+  // 損をする手：相手に取られるところを、盤の上で見せて、もとの局面に戻す。続きの問題では、相手の応手と持ち駒も出る
+  await only('kado', 3);
+  await move('8786');
+  await expect(said).toContainText('相手に取られました', { timeout: 15000 });
+  await expect(said).toContainText('8六の歩を、8五の歩に取られました');
+  await expect(piece('85')).toHaveCount(0);
+  await again.click();
+  await expect(piece('85')).toHaveCount(1);
+  await expect(piece('87')).toHaveCount(1);
+  await move('6978');
+  await expect(said).toContainText('相手は、歩をぶつけてきました', { timeout: 15000 });
+  await move('1716');
+  await expect(said).toContainText('しかも、歩が成って、とになりました', { timeout: 15000 });
+  await again.click();
+  await move('8786');
+  await expect(said).toContainText('相手は、飛車で取り返しました', { timeout: 15000 });
+  await expect(page.locator('.stage .hand').first()).toContainText('相手の持ち駒歩');
+  await page.locator('.stage .hand__p[data-k="P"]').last().click();
+  await at('84');
+  await expect(said).toContainText('そこに打っても、飛車は追い返せません');
+  await expect(piece('84')).toHaveCount(0);
+  await pause();
+  await page.locator('.stage .hand__p[data-k="P"]').last().click();
+  await at('87');
+  await expect(said).toContainText('角の頭は安全です');
+  // 書いてある手を見せる問題：取られないけれど、銀がねらわれる
+  await only('bogin', 2);
+  await move('2524');
+  await expect(said).toContainText('相手は、歩で取りました', { timeout: 15000 });
+  await move('2824');
+  await expect(said).toContainText('相手は、こう応じます', { timeout: 15000 });
+  await expect(said).toContainText('1五の銀がねらわれました');
+  await expect(piece('14')).toHaveCount(1);
+  await again.click();
+  await move('1524');
+  await expect(said).toContainText('2三に歩を打って守りました', { timeout: 15000 });
+
+  // 囲いを組む問題：相手は静かな手だけを指すので、組んでいる駒は取られない。できた項目だけに、色がつく
+  await only('mino', 6);
+  const check = page.locator('.stage .checks li'), color = (n) => check.nth(n).evaluate((x) => getComputedStyle(x).color);
+  const plain = await color(0);
+  const layout = () => page.locator('.stage .board [data-p]').evaluateAll((xs) => xs.map((x) => x.dataset.p).sort().join());
+  for (const [i, m] of ['5948', '4838', '3828', '3938', '6958'].entries()) {
+    const before = await layout(), mine = before.split(',').map((q) => (q === m.slice(0, 2) ? m.slice(2) : q)).sort().join();
+    await move(m);
+    await expect(note.filter({ hasText: `（${i + 1}/8手）` })).toHaveCount(1);
+    if (i < 4) await expect(async () => { expect([before, mine]).not.toContain(await layout()); }).toPass({ timeout: 10000 });   // 相手が指すのを待つ
+    if (i === 2) { expect(await color(0)).not.toBe(plain); expect(await color(1)).toBe(plain); }
+  }
+  await expect(said).toContainText('5手で形になりました');
+
+  // 15手の練習：15手たつと、5つの点検。4つできれば合格。やり直すと、もう一度点検する。続きを指して、あとで開いても、点検はくり返さない
+  await page.evaluate(() => { NS_SETTINGS.settings.set('predict', false); NS_SETTINGS.settings.set('askThreat', false); });
+  const KEY = 'bangi.save.shogi.kumi-play.kumi', ten = page.locator('.tenlist li'), moves = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{"moves":[]}').moves.length, KEY);
+  /** 途中まで指した対局として保存して、つづきから開く */
+  const resume = async (line) => {
+    if (line) await page.evaluate(([k, m]) => { const { board, hands } = NS_SHOGI.startBig(); localStorage.setItem(k, JSON.stringify({ v: 1, start: { board, hands, turn: 'b' }, moves: m.map((x) => ({ from: x.slice(0, 2), to: x.slice(2), drop: null, promote: false })) })); }, [KEY, line.split(' ')]);
+    const n = await moves();
+    await open(page, 'shogi/shogi.kumi-play');
+    await press('わかった');
+    await expect(said).toContainText(`${n}手目まで指してあります`);
+    await press('続きから指す');
+  };
+  /** 1手指して、相手が foe と指すのを待つ */
+  const turn = async (mine, foe) => {
+    await page.evaluate((x) => { NS_THINK.pickMove = async () => ({ from: x.slice(0, 2), to: x.slice(2) }); }, foe);
+    const n = await moves();
+    await move(mine);
+    await expect(async () => { expect(await ten.count() > 0 || await moves() === n + 2).toBeTruthy(); }).toPass({ timeout: 20000 });
+  };
+  await resume('7776 8384 6766 8485 8877 3334 2868 7162 5948 5142 4838 4232 3828 6152 3938 5354 6958 1314 1716 7374 7978 6253 7867 3142 9796 9394 3736 6364');
+  await turn('4746', '8173');
+  await expect(said).toContainText('はじめの15手の点検：5つのうち4つ');
+  await expect(ten).toHaveText(['玉を、2八へ動かした', '玉のそばに、金と銀が2枚いる', '玉と飛車を、4筋はなした', '攻めの銀や桂が、まだ前へ出ていません', '駒を損していない']);
+  await expect(page.locator('.tenlist')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();   // 4つできれば合格
+  await press('このまま続きを指す');
+  await expect(note.filter({ hasText: 'あなたの番です' })).toHaveCount(1);
+  expect(await moves()).toBe(30);                 // ここでやめても、続きから指せる
+  await press('1手もどす');
+  await turn('6756', '8173');
+  await expect(said).toContainText('5つのうち5つ');
+  await expect(ten.nth(3)).toHaveText('攻めの銀が、5六へ出た');
+  await press('このまま続きを指す');
+  await turn('4746', '4344');
+  await expect(ten).toHaveCount(0);
+  await resume();
+  await turn('2726', '5243');
+  await expect(ten).toHaveCount(0);
+  // 玉を動かさず、駒も損した形：合格にはならないけれど、つぎへは進める
+  await resume('1716 3334 9796 8384 1615 8485 9695 7162 1514 1314 9594 9394 5756 5354 5655 5455 4746 5142 4645 4232 4544 4344 1918 6152 1817 5243 1716 3142');
+  await turn('1615', '1415');
+  await expect(said).toContainText('5つのうち1つ');
+  await expect(ten.first()).toHaveText('玉が、まだ真ん中（5筋）にいます');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toHaveCount(0);
+  await press('次へ進む');
+  await expect(page.locator('.stage')).toContainText('修了');
+  expect(errors).toEqual([]);
 });
 
 test('Shogi mate in one: a check that is not mate is answered on the board, and the last game starts near the end', async ({ page }) => {
@@ -413,6 +1032,353 @@ test('Shogi mate in one: a check that is not mate is answered on the board, and 
   await expect(said).toContainText('前回の続きから指せます');
   await page.getByRole('button', { name: '新しく始める' }).click();
   await expect(piece('31')).toHaveCount(1);
+});
+
+test('Dotted words open a short meaning, the back button only closes it, and the glossary finds words in hiragana', async ({ page }) => {
+  const card = page.locator('.wordcard'), word = (t) => page.locator('.stage .word', { hasText: t }).first(), shut = () => card.getByRole('button', { name: '閉じる', exact: true }).click(), head = card.locator('h2');
+  // レッスンの中：押すと意味と図が出る。端末の「戻る」では、レッスンから出ずに、説明だけが閉じる
+  await open(page, 'chess/chess.waza-pin2');
+  await word('ピン').click();
+  await expect(head).toHaveText('ピン');
+  await expect(card).toContainText('動けなくなった形');
+  await expect(card).toContainText('レッスン「ピン：動けない駒を作る」で習います');
+  await expect(card.locator('svg.board')).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(1);   // レッスンの途中では、ほかのレッスンへ飛ばない
+  await page.goBack();
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-pin2$/);
+  // キーボードでも開けて、Escで閉じると、もとの言葉に戻る
+  await word('ピン').focus();
+  await page.keyboard.press('Enter');
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(word('ピン')).toBeFocused();
+  // まわりの暗い所を押しても閉じる。レッスンは、そのまま続けられる
+  await page.waitForTimeout(450);
+  await word('ピン').dblclick();   // 2回つづけて押しても、すぐに閉じたりしない
+  await page.waitForTimeout(400);
+  await page.mouse.click(10, 10);
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .prompt')).toBeVisible();
+  // 問題文と、答えたあとの文でも押せる。ボタンやリンクの中には、つけない
+  await open(page, 'chess/chess.kachi-stale');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .prompt .word')).toHaveText('ステイルメイト');
+  await page.locator('.stage .board rect[data-sq="g4"]').last().click();
+  await expect(page.locator('.stage .feedback .word')).toHaveText('ステイルメイト');
+  expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button>ピン</button><a href="#">ピン</a><p>ピンと<b>ピン</b></p>'; NS_WORDS.dress(d, 'chess'); return [...d.querySelectorAll('.word')].map((x) => x.parentElement.tagName).join(); })).toBe('P');
+
+  // 説明の中の言葉も押せて、「もどる」で前の言葉へ
+  await open(page, 'mahjong/mahjong.mamori-kimeru');
+  await word('リーチ').click();
+  await card.locator('.word', { hasText: 'テンパイ' }).click();
+  await expect(head).toHaveText('テンパイ');
+  await expect(card.locator('.tile')).toHaveCount(13);
+  await card.getByRole('button', { name: '← もどる' }).click();
+  await expect(head).toHaveText('リーチ');
+  await shut();
+  await expect(card).toHaveCount(0);
+
+  // 対局のコーチのひとことでも押せる
+  await open(page, 'go/go.nine');
+  while (await page.getByRole('button', { name: 'わかった' }).count()) await page.getByRole('button', { name: 'わかった' }).click();
+  await page.locator('.cbub__text .word', { hasText: '呼吸点' }).click();
+  await expect(head).toHaveText('呼吸点こきゅうてん');
+  await shut();
+  // コーチのくわしい講評でも、言葉は文の途中に、まわりと同じ大きさで出る（1つの言葉だけが、別の行に分かれない）
+  expect(await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML = '<div class="coach__line"><b>これはアタリです。</b><span>コウになります。</span><span class="coach__better">こうすれば：シチョウ</span><span class="coach__lesson">ダメを数えます。</span></div>';
+    document.querySelector('.stage .coach').append(d);
+    NS_WORDS.dress(d, 'go');
+    const css = (x) => getComputedStyle(x), out = [...d.querySelectorAll('.word')].map((w) => `${w.textContent} ${css(w).display} ${css(w).fontSize === css(w.parentElement).fontSize && css(w).color === css(w.parentElement).color}`);
+    d.remove();
+    return out;
+  })).toEqual(['アタリ inline true', 'コウ inline true', 'シチョウ inline true', 'ダメ inline true']);
+
+  // 設定でオフにすると、点線が消えて、押せなくなる
+  await page.locator('#settingsBtn').click();
+  await page.locator('.sheet label', { hasText: '言葉に点線をつける' }).locator('input').uncheck();
+  await page.locator('.sheet').getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(page.locator('.stage .word').first()).toHaveCSS('pointer-events', 'none');
+  await open(page, 'chess/chess.waza-pin2');
+  await expect(page.locator('.stage .word')).toHaveCount(0);
+  await page.evaluate(() => NS_SETTINGS.settings.set('words', true));
+
+  // 用語集：ひらがなで引いて、習うレッスンへ進み、「戻る」で用語集に帰る
+  await open(page, 'chess');
+  await page.locator('.wordslink').click();
+  await expect(page.locator('h1')).toHaveText('チェスの用語集');
+  await expect(page.locator('.wrow:visible')).toHaveCount(await page.evaluate(() => NS_WORDS.LIST.chess[0].words.length));   // はじめは、1つ目のまとまりだけ開いている
+  await page.getByLabel('言葉をさがす').fill('ぴん');
+  await expect(page.locator('.wrow:visible')).toHaveCount(1);
+  await page.locator('.wrow:visible').click();
+  await expect(head).toHaveText('ピン');
+  await card.getByRole('button', { name: /習うレッスン/ }).click();
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-pin$/);
+  await expect(page.locator('.stage')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/chess\/_words$/);
+  await page.getByLabel('言葉をさがす').fill('ぬるぽ');
+  await expect(page.locator('.wnote')).toContainText('見つかりませんでした');
+  // ほかの3つのゲームも、全部の言葉がならび、図が画面からはみ出さない
+  for (const [id, name] of [['shogi', '将棋'], ['go', '囲碁'], ['mahjong', '麻雀']]) {
+    await page.locator('.wothers a', { hasText: name }).click();
+    await expect(page.locator('h1')).toHaveText(`${name}の用語集`);
+    await expect(page.locator('.wrow')).toHaveCount(await page.evaluate((g) => NS_WORDS.all(g).length, id));
+    await page.locator('.wrow').first().click();
+    await expect(card).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await shut();
+    await expect(card).toHaveCount(0);
+  }
+});
+
+test('The lesson list opens only the current chapter, keeps what the reader opened, and shows how far the first full game is', async ({ page }) => {
+  const box = (t) => page.locator('.chap', { hasText: t }), sum = (t) => box(t).locator('summary'), openOnes = page.locator('.chap[open]');
+  /** はじめの n レッスンを終えた人として、チェスのページを開く */
+  const at = async (n, from = 0) => {
+    await page.evaluate(([n, from]) => { NS_STORE.store.update((s) => { s.lessons = {}; }); for (const l of NS_DCHESS.chess.chapters.flatMap((c) => c.lessons).slice(from, from + n)) NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 }); }, [n, from]);
+    await open(page, 'chess');
+  };
+  const before = (title) => page.evaluate((t) => { const c = NS_DCHESS.chess.chapters, k = c.findIndex((x) => x.title.includes(t)); return c.slice(0, k + 1).reduce((a, x) => a + x.lessons.length, 0); }, title);
+  await open(page, 'chess');
+  const all = await page.evaluate(() => NS_DCHESS.chess.chapters.length), first = await before('指してみる');
+  // はじめての人：1つ目の章だけが開いている。1局指せるまで、あといくつか
+  await expect(page.locator('.chap')).toHaveCount(all);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes).toContainText('まず盤を見る');
+  await expect(page.locator('.nextgoal')).toHaveText(`あと${first}レッスンで、最後まで1局指せます`);
+  await expect(page.locator('.chapgoal').first()).toContainText('ここまでで、最後まで1局指せます');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight)).toBeLessThan(9);   // 前は、スマホで約21画面あった
+  // 自分で開いた章は、レッスンから戻っても開いている。指でもキーボードでも、開いたり、たたんだりできる
+  await sum('四　どう指すか').click();
+  await box('四　どう指すか').locator('.lrow').first().click();
+  await expect(page.locator('.stage')).toBeVisible();
+  await page.goBack();
+  await expect(box('四　どう指すか')).toHaveAttribute('open', '');
+  await sum('四　どう指すか').focus();
+  await page.keyboard.press('Enter');
+  await expect(box('四　どう指すか')).not.toHaveAttribute('open', '');
+  await expect(openOnes).toHaveCount(1);
+  // 章を終えると、つぎの章だけが開く。終わった章には ✓ がつく
+  await at(first);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes.locator('h2')).toHaveText('四　どう指すか');
+  await expect(sum('三　指してみる')).toContainText('✓');
+  await expect(page.locator('.chapgoal').first()).toContainText('指せるようになりました');
+  await expect(page.locator('.nextgoal')).toContainText('初心者コースが終わります');
+  // しぼりこむと、当てはまる章が全部開く。「すべて」で、もとに戻る
+  await page.locator('.lfilter__b', { hasText: '対局' }).click();
+  const plays = await page.locator('.chap:visible').count();
+  await expect(page.locator('.chap[open]:visible')).toHaveCount(plays);
+  expect(plays).toBeGreaterThan(2);
+  expect(plays).toBeLessThan(all);
+  await expect(page.locator('.chapgoal:visible')).toHaveCount(0);
+  await page.locator('.lfilter__b', { hasText: 'すべて' }).click();
+  await expect(page.locator('.chap:visible')).toHaveCount(all);
+  await expect(page.locator('.chap[open]:visible')).toHaveCount(1);
+  // 全部ひらく・たたむ
+  await page.getByRole('button', { name: '章を全部ひらく' }).click();
+  await expect(openOnes).toHaveCount(all);
+  await page.getByRole('button', { name: '章を全部たたむ' }).click();
+  await expect(openOnes).toHaveCount(0);
+  // 途中の章から始めた人には、その章を開く。「あと何レッスン」は、数が合わないので出さない
+  await page.reload();
+  const five = await before('タダで取られない'), six = await before('はじめの10手');
+  await at(5, five);
+  await expect(openOnes).toHaveCount(1);
+  await expect(openOnes.locator('h2')).toContainText('はじめの10手');
+  await expect(page.locator('.nextgoal')).toHaveCount(0);
+  await at(six - five, five);
+  await expect(openOnes.locator('h2')).toContainText('両取り・ピン・串刺し');
+});
+
+test('Similar lessons point to each other: a short entry says where the topic is taught in full, and a later one says which chapter it reviews', async ({ page }) => {
+  const note = page.locator('.stage .simi'), link = note.locator('a'), row = (title) => page.locator('.chap .lrow').filter({ has: page.locator('.lrow__t', { hasText: new RegExp(`^${title}$`) }) });
+  // 一覧：入口には「くわしくは◯章」、あとのレッスンには「◯章の復習」。ほかのレッスンには、何もつかない
+  await open(page, 'chess');
+  await page.getByRole('button', { name: '章を全部ひらく' }).click();
+  await expect(row('フォーク').locator('.lrow__r')).toHaveText('くわしくは七章');
+  await expect(row('両取り（フォーク）').locator('.lrow__r')).toHaveText('七章の復習');
+  await expect(row('ナイトの両取り').locator('.lrow__r')).toHaveCount(0);
+  await expect(page.locator('.lrow__r')).toHaveCount(await page.evaluate(() => [...Object.keys(NS_SIMILAR.MORE), ...Object.keys(NS_SIMILAR.BACK)].filter((id) => id.startsWith('chess.')).length));
+
+  // 復習のレッスン：はじめに、もどるリンクが出る。2枚目からは出ない
+  await open(page, 'chess/chess.tac-fork');
+  await expect(note).toHaveText(/七章「両取り・ピン・串刺し」で習う、両取りの復習です。/);
+  await expect(link).toHaveText(/見直す『1手で、2つねらう』/);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .board, .stage svg').first()).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await open(page, 'chess/chess.tac-fork');
+  await link.click();
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-nani$/);
+  await expect(page.locator('.crumb')).toContainText('1手で、2つねらう');
+  // 1枚目の説明に、もう案内が書いてあるレッスンと、1つの画面だけを開くリンクでは、出さない
+  await open(page, 'chess/chess.fork');
+  await expect(page.locator('.stage')).toContainText('あとの章「両取り・ピン・串刺し」で');
+  await expect(note).toHaveCount(0);
+  await open(page, 'chess/chess.tac-fork/1');
+  await expect(page.locator('.stage .look')).toBeVisible();
+  await expect(note).toHaveCount(0);
+
+  // 入口のレッスン：はじめは文だけ。終わると、くわしいレッスンへ進むリンクが出る。「つぎへ」は、いつもの次のレッスン
+  await open(page, 'go/go.seki');
+  await expect(note).toHaveText('セキは、八章「攻め合い」で、くわしく習います。');
+  await expect(link).toHaveCount(0);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  for (const i of [1, 2]) {
+    const right = await page.evaluate((i) => { const s = NS_DGO.go.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'go.seki').steps[i], c = s.choices[s.answer]; return typeof c === 'string' ? c : c.t; }, i);
+    await page.locator('.stage .choice', { hasText: right }).click();
+    await page.getByRole('button', { name: /次へ|レッスンを終える/ }).click();
+  }
+  await expect(page.locator('.stage h2')).toHaveText('セキ 修了');
+  await expect(page.getByRole('button', { name: 'つぎへ：攻め合い' })).toBeVisible();
+  await expect(link).toHaveText(/見てみる『セキ：どちらも、取れない』/);
+  await link.click();
+  await expect(page).toHaveURL(/#\/go\/go\.seme-seki$/);
+});
+
+test('A shogi mate that survives interpositions: a far lance is blocked, the right one mates, and only your own pieces stay in hand', async ({ page }) => {
+  const sq = (q) => page.locator(`.stage [data-sq="${q}"]`).last(), hand = page.locator('.stage .hand__p'), said = page.locator('.stage .feedback'), info = page.locator('.stage p.note').filter({ hasText: /手/ });
+  /** マス q にある駒の字 */
+  const on = (q) => page.evaluate((q) => { const r = [...document.querySelectorAll(`.stage [data-sq="${q}"]`)].pop().getBoundingClientRect(); return [...document.querySelectorAll('.stage svg text')].filter((t) => { const b = t.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return x > r.left && x < r.right && y > r.top && y < r.bottom; }).map((t) => t.textContent).join(''); }, q);
+  await open(page, 'shogi/shogi.dojo-aigoma/9');
+  await expect(hand).toHaveText(['金', '香']);
+  // はなれた所から打つと、1三に合駒をされる。次の手で詰まないので、はじめからになる
+  await hand.filter({ hasText: '香' }).click();
+  await sq('15').click();
+  await expect.poll(() => on('13'), { timeout: 15000 }).toMatch(/[歩香桂銀金角飛]/);
+  await expect(hand).toHaveText(['金']);
+  await hand.filter({ hasText: '金' }).click();
+  await sq('21').click();
+  await expect(said).toContainText('3手では詰みませんでした');
+  await expect(hand).toHaveText(['金', '香'], { timeout: 5000 });
+  // 1三香打：玉が逃げても、合駒をされても詰む。詰ませたあとに、相手の持ち駒は出ない
+  await hand.filter({ hasText: '香' }).click();
+  await sq('13').click();
+  await expect(info.filter({ hasText: 'あと1手で詰ませます。' })).toBeVisible({ timeout: 15000 });
+  const ran = /[玉王]/.test(await on('22'));
+  await hand.filter({ hasText: '金' }).click();
+  await sq(ran ? '23' : '21').click();
+  await expect(said).toContainText('詰みました');
+  await expect(said).toContainText('その駒は動けないので');
+  await expect(hand).toHaveCount(0);
+  await expect(page.locator('.stage')).not.toContainText('あと1手で詰ませます。');
+  // 入れかえる前の問題を、まちがえた記録（もうない問題）は、復習の数に入れない
+  await page.evaluate(() => {
+    const l = NS_DSHOGI.shogi.chapters.flatMap((c) => c.lessons).find((x) => x.id === 'shogi.dojo-aigoma'), due = { box: 0, miss: 1, due: 1, at: 1 };
+    NS_STORE.store.update((st) => { st.reviews = { 'shogi.dojo-aigoma#semoj28': { ...due }, [`shogi.dojo-aigoma#${NS_LESSON.stepKeys(l)[2]}`]: { ...due } }; });
+  });
+  await open(page, 'shogi');
+  const review = page.locator('.lrow', { hasText: '合駒のある3手詰め' }).filter({ hasText: '今日の分' });
+  await expect(review).toContainText('今日の分 1問');
+  await expect(review.locator('.lrow__s')).toHaveText('1問');
+});
+
+test('“This looks wrong” copies which problem it is, and its link opens only that problem without any record', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8765' });
+  const flag = page.locator('.report'), sheet = page.locator('.reportcard'), sq = (s) => page.locator(`.stage .board [data-sq="${s}"]`).last(), text = () => sheet.locator('.report__text').inputValue();
+  const state = () => page.evaluate(() => JSON.stringify(NS_STORE.store.state));
+  // 番号のついたリンクは、その1問だけを開く
+  await open(page, 'chess/chess.waza-knight/3');
+  const before = await state();
+  await expect(page.locator('.stage .look')).toContainText('この1問だけを開いています');
+  await expect(page.locator('.steps i')).toHaveCount(1);
+  await expect(page.locator('.stage .prompt')).toContainText('黒のポーンが e5 へ来ました');
+  // まちがえたあとに押すと、レッスンの番号・アプリのことば・押した順・いまの盤が入った文になる
+  await sq('f3').click();
+  await sq('d4').click();
+  await expect(page.locator('.stage .feedback')).toContainText('取られました');
+  await expect(flag).toHaveText('この問題、おかしいかも');
+  await flag.dblclick();
+  await expect(sheet).toHaveCount(1);
+  await expect(sheet).toContainText('自動では、どこにも送られません');
+  await sheet.getByRole('button', { name: '答えがちがう' }).click();
+  await sheet.getByLabel('くわしく書く').fill('ルークでも\n取れそう');
+  await sheet.getByRole('button', { name: 'コピー', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'コピーしました ✓' })).toBeVisible();
+  const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n'), at = (k) => lines.find((x) => x.startsWith(`・${k}：`))?.slice(k.length + 2);
+  expect(lines[0]).toBe('【盤戯】この問題、おかしいかも');
+  expect(at('気になること')).toBe('答えがちがう');
+  expect(at('ひとこと')).toBe('ルークでも 取れそう');
+  expect(at('場所')).toBe('チェス「ナイトの両取り」の3番目（全6画面）');
+  expect(at('番号')).toBe(`chess.waza-knight の 3（bestmove・${await page.evaluate(() => NS_LESSON.stepKeys(NS_DCHESS.chess.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'chess.waza-knight'))[2])}）`);
+  expect(at('アプリのことば')).toContain('ポーンに取られました');
+  expect(at('押した順')).toBe('f3 → d4');
+  expect(at('盤')).toBe('5rk1/3q1pp1/1p2p3/p2p3P/PP1p4/3bP1P1/2r2P2/RR2Q1K1');   // もとの盤ではなく、取られたあとの盤
+  expect(at('アプリ')).toMatch(/^版\d+・画面\d+×\d+/);
+  expect(lines).toContain('開く：http://127.0.0.1:8765/#/chess/chess.waza-knight/3');
+  // もう一度押すと、えらんだものが消える。端末の「戻る」では、紙だけが閉じて、問題はそのまま
+  await sheet.getByRole('button', { name: '答えがちがう' }).click();
+  expect(await text()).not.toContain('気になること');
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/chess\.waza-knight\/3$/);
+  await expect(page.locator('.stage .feedback')).toContainText('取られました');
+  // 最後まで解いても、レッスンの記録はつかない
+  for (const again of ['まちがえたあと', '一度で解いたとき']) {
+    await page.locator('.stage').getByRole('button', { name: 'もう一度' }).click();
+    await sq('f3').click();
+    await sq('e5').click();
+    await expect(page.locator('.stage .prompt')).toContainText('残った駒', { timeout: 15000 });
+    await sq('e5').click();
+    await sq('d3').click();
+    await page.getByRole('button', { name: '終える', exact: true }).click();
+    await expect(page.locator('.stage')).toContainText('6画面のうち、3番目だけを開いていました');
+    expect(await state(), again).toBe(before);
+  }
+  await page.getByRole('button', { name: 'レッスンをはじめから' }).click();
+  await expect(page.locator('.steps i')).toHaveCount(6);
+  // 説明カードでも、ない番号のリンクでも、こわれない
+  await expect(flag).toHaveText('この説明、おかしいかも');
+  await flag.click();
+  expect(await text()).toContain('「ナイトの両取り」の1番目（全6画面）');
+  await sheet.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await open(page, 'chess/chess.waza-knight/99');
+  await expect(page.locator('.steps i')).toHaveCount(6);
+  await expect(page.locator('.stage .look')).toHaveCount(0);
+
+  // 今日の1問では、もとのレッスンの番号とリンクになる
+  await finish(page, 'shogi', 30);
+  await open(page, 'shogi/_daily');
+  const prompt = await page.locator('.stage .prompt').innerText();
+  await flag.click();
+  expect(await text()).toContain('・「今日の1問（');
+  const link = /開く：\S+#\/(\S+)/.exec(await text())[1];
+  expect(link).toMatch(/^shogi\/shogi\.[a-z0-9-]+\/\d+$/);
+  await open(page, link);
+  await expect(page.locator('.stage .look')).toBeVisible();
+  const same = (t) => t.replace(/（\d+\/\d+）|\s/g, '');
+  expect(same(prompt)).toContain(same(await page.locator('.stage .prompt').innerText()).slice(-12));
+
+  // 対局：ここまでの手順が入る
+  await open(page, 'go/go.nine/2');
+  await expect(page.locator('.stage .look')).toContainText('この1局だけ');
+  await page.locator('.stage .board [data-sq="40"]').click();
+  await expect(page.locator('.kifu, .stage .cbub__text').first()).toBeVisible();
+  await expect(page.locator('.stage .gocaps')).toContainText('2手目', { timeout: 30000 });   // 白が打つまで待つ
+  await flag.click();
+  await sheet.getByRole('button', { name: 'コーチがおかしい' }).click();
+  expect(await text()).toMatch(/^【盤戯】この対局、おかしいかも\n・気になること：コーチがおかしい\n[\s\S]*・盤：[\s\S]*・相手など：相手の強さ じどう[\s\S]*・手順：黒5の五 白\dの./);
+  await sheet.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.waitForTimeout(450);
+
+  // コピーできない画面では、文を出して選んでおく。ほかのアプリへ送るボタンは、使える端末だけに出る
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); navigator.share = async (d) => { window.shared = d.text; }; });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await flag.click();
+  await sheet.getByRole('button', { name: 'コピー', exact: true }).click();
+  await expect(sheet.locator('.report__note')).toContainText('長押しして');
+  expect(await sheet.locator('.report__text').evaluate((t) => t.selectionEnd - t.selectionStart === t.value.length && t.value.length > 100)).toBeTruthy();
+  await sheet.getByRole('button', { name: '共有（ほかのアプリへ送る）' }).click();
+  expect(await page.evaluate(() => window.shared)).toBe(await text());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.reportcard').scrollWidth <= document.querySelector('.reportcard').clientWidth)).toBeTruthy();
 });
 
 test('A skipped problem keeps its finish button, and a board piece can replace the one picked in hand', async ({ page }) => {

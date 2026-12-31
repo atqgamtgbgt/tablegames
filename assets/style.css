@@ -142,6 +142,11 @@ button { font: inherit; color: inherit; }
 .lrow__d { font-size: .8rem; color: var(--chalk-dim); }
 .lrow__s { font-size: .78rem; color: var(--chalk-dim); white-space: nowrap; }
 .lrow[data-s="done"] .lrow__s { color: var(--tone); }
+/* 似たレッスンの案内：一覧の「くわしくは◯章」「◯章の復習」と、レッスンのはじめ・終わりの文 */
+.lrow__r { display: inline-block; margin-top: .35rem; padding: .06rem .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .72rem; line-height: 1.5; color: var(--chalk-dim); }
+.simi { margin: 0 0 1.1rem; padding: .6rem .8rem; border-radius: var(--r-sm); background: color-mix(in srgb, var(--tone) 9%, transparent); font-size: .86rem; line-height: 1.7; color: var(--sumi-soft); }
+.simi p { margin: 0; word-break: auto-phrase; }
+.simi__go { display: flex; align-items: center; min-height: 2.75rem; margin-bottom: -.3rem; padding: .35rem 0; line-height: 1.5; color: color-mix(in srgb, var(--tone) 60%, var(--sumi)); word-break: auto-phrase; }
 
 /* ── レッスン本体 ─────────────────────────────────────── */
 .stage {
@@ -231,6 +236,7 @@ button { font: inherit; color: inherit; }
 .hand__p {
   font-family: var(--mincho); background: #efe2c0; border: 1px solid #b99a5e;
   border-radius: 2px; padding: .1rem .45rem; cursor: pointer; color: var(--sumi);
+  min-width: 2.15rem; min-height: 2.15rem; font-size: .95rem;   /* 指で押しやすい大きさ（行の高さは変わらない） */
 }
 .hand__p[data-on] { background: var(--shu); border-color: var(--shu); color: #fff; }
 .hand__p sup { font-size: .7em; }
@@ -302,7 +308,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
   font-size: .88rem; color: var(--sumi-soft); padding: .2rem 0;
   border-bottom: 1px dashed var(--paper-2);
 }
-.checks li[data-ok] { color: var(--ok); font-weight: 500; }
+.checks li[data-ok="1"] { color: var(--ok); font-weight: 500; }
 
 /* ── 4人打ちの卓 ──────────────────────────────────────── */
 /* 上＝対面、左＝上家、右＝下家、下＝自分。河が中央を囲む本来の並び。
@@ -470,7 +476,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .detail:disabled { opacity: .4; }
 .coach__line + .coach__line { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--paper-2); }
 .coach__line b { display: block; margin-bottom: .2rem; }
-.coach__line span { display: block; color: var(--sumi-soft); font-size: .86rem; margin-top: .25rem; }
+.coach__line > span { display: block; color: var(--sumi-soft); font-size: .86rem; margin-top: .25rem; }
 .coach__better { color: var(--sumi) !important; }
 .coach__lesson {
   border-left: 2px solid var(--paper-2); padding-left: .6rem; margin-top: .5rem !important;
@@ -789,6 +795,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
 
 /* ── 石の生き死に ─────────────────────────────────────── */
 .gl__info { min-height: 1.6em; max-width: none; margin: .5rem 0 0; text-align: center; }
+.ge__sum { white-space: nowrap; }
 .gl__opts { margin-top: .4rem; }
 .gl__opts .choice { flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem; padding: .5rem .9rem; line-height: 1.5; }
 .gl__opts .nk__l { font-weight: 700; }
@@ -804,6 +811,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .gl__tab tbody th { font-weight: 700; white-space: nowrap; }
 .gl__list tr { display: block; padding: .4rem 0; border-bottom: 1px solid var(--paper-2); }
 .gl__list tbody th, .gl__list tbody td { display: block; padding: 0 .2rem; border: 0; }
+.gl__dot { vertical-align: -.2em; margin: 0 .05em; }
 .gl__num th[scope="col"], .gl__num td { text-align: center; white-space: nowrap; padding: .45rem .1rem; }
 .gl__num th[scope="col"] { font-size: .8rem; line-height: 1.4; }
 
@@ -861,6 +869,40 @@ button, a, .tile, .choice { touch-action: manipulation; }
 /* 説明の画面で、組に分けて見せる牌 */
 .yk__big .yk__shape { justify-content: center; gap: .45rem .5rem; margin: 1rem 0 .4rem; }
 .yk__big .tile { width: 1.62rem; height: 2.18rem; border-bottom-width: 3px; }
+/* 麻雀の「何を切る？」：かたまりに分けた形・手が進む牌 */
+.kr__shape { display: flex; flex-wrap: wrap; gap: .4rem .45rem; margin: .45rem 0 .1rem; }
+.kr__g { display: inline-grid; justify-items: center; gap: .12rem; }
+.kr__ts { display: inline-flex; gap: 1px; padding: .2rem; border-radius: 3px; background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.kr__g small { font-size: .68rem; line-height: 1.25; white-space: nowrap; color: var(--sumi-soft); }
+.kr__g[data-k="one"] .kr__ts { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--shu) 55%, transparent); }
+.kr__g[data-k="one"] small { color: var(--shu); }
+.kr__shape .tile, .kr__a .tile { width: 1.3rem; height: 1.74rem; border-bottom-width: 2px; border-radius: 3px; cursor: default; }
+.kr__shape .tile:hover, .kr__a .tile:hover, .kr__big .tile:hover, .kr__shapes .tile:hover { transform: none; }
+.kr__fig .kr__shape { justify-content: center; gap: .6rem .55rem; margin: 1rem 0 .4rem; }
+.kr__fig .tile { width: 1.62rem; height: 2.18rem; border-bottom-width: 3px; }
+.kr__fig small { font-size: .78rem; }
+.kr__acc { display: flex; flex-wrap: wrap; gap: .3rem .35rem; margin: .4rem 0 .1rem; }
+.kr__a { display: inline-grid; justify-items: center; }
+.kr__a i { font-style: normal; font-size: .7rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--sumi-soft); }
+.kr__hint { display: block; margin-top: .4rem; }
+.kr__t thead th, .kr__t thead td { font-size: .74rem; color: var(--sumi-soft); }
+.kr__t { width: 100%; }
+.kr__t th, .kr__t td { padding: .28rem .35rem; }
+.kr__three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kr__three .choice, .kr__shapes .choice { text-align: center; }
+.kr__three .choice { padding: .7rem .3rem; }
+.kr__big { display: grid; justify-items: center; gap: .45rem; margin: 1rem 0 .6rem; }
+.kr__big > .kr__ts .tile, .kr__shapes .tile { width: 2.05rem; height: 2.75rem; cursor: inherit; }
+.kr__big .nk__t .tile, .kr__seen .tile { width: 1.35rem; height: 1.8rem; border-bottom-width: 2px; border-radius: 3px; cursor: default; }
+.kr__shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kr__shapes .choice { display: grid; justify-items: center; align-content: start; gap: .3rem; padding: .7rem .2rem; }
+.kr__shapes small { font-size: .74rem; line-height: 1.4; color: var(--sumi-soft); }
+.kr__seen { display: grid; justify-items: center; gap: .3rem; margin: .3rem 0 .9rem; }
+.kr__seen .nk__t { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 359px) { .kr__shapes .tile { width: 1.55rem; height: 2.08rem; } .kr__t { font-size: .82rem; } .kr__t th, .kr__t td { padding: .28rem .2rem; } .kr__t thead th, .kr__t thead td { font-size: .7rem; } }
+/* 4人打ちの「かたまりナビ」（見出しは役ナビと同じ） */
+.yknavi__h .krnavi__n { margin: 0 .1rem; }
+.yknavi .kr__shape { margin-bottom: .6rem; }
 /* 4人打ちの「役ナビ」 */
 .yknavi { margin: .6rem 0 .3rem; }
 .yknavi:empty { display: none; }
@@ -884,3 +926,102 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .mr__opts .choice small { color: var(--sumi-soft); font-size: .76rem; text-align: right; }
 .mr__tab td:first-child, .mr__tab th:first-child { text-align: left; white-space: normal; }
 .mr__tab .mr__good { font-weight: 700; background: color-mix(in srgb, var(--tone) 14%, transparent); }
+/* ── 言葉の説明（用語集） ───────────────────────────────── */
+/* 文の中の、押せる言葉。行の途中で折り返せるように、ボタンではなく文字のまま点線をつける。上下に広げて、指で押しやすくする */
+.word {
+  text-decoration-line: underline; text-decoration-style: dotted; text-decoration-thickness: 2px; text-underline-offset: .26em;
+  text-decoration-color: color-mix(in srgb, var(--tone) 75%, var(--sumi)); cursor: pointer; border-radius: 2px;
+  padding: .3em 0; margin: -.3em 0; -webkit-tap-highlight-color: color-mix(in srgb, var(--tone) 28%, transparent);
+}
+@media (hover: hover) { .word:hover { background: color-mix(in srgb, var(--tone) 16%, transparent); } }
+html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-events: none; }
+/* 説明は、スマホでは画面の下から出す（親指で閉じやすく、上の盤も少し見える） */
+.sheet--word { padding: 0; place-items: end center; }
+.wordcard {
+  background: var(--paper); color: var(--sumi); border: 0; border-top: 4px solid var(--tone); border-radius: var(--r-md) var(--r-md) 0 0;
+  padding: 1.1rem 1.2rem calc(1.1rem + env(safe-area-inset-bottom)); animation: fadeUp .16s ease-out;
+}
+.wordcard:focus { outline: none; }
+.wordcard h2 { font-size: 1.35rem; }
+.wordcard h2 small { margin-left: .7rem; font: 400 .8rem var(--gothic); color: var(--sumi-soft); }
+.wordcard .wordcard__m { margin: .4rem 0 .8rem; color: var(--sumi); font-size: 1rem; line-height: 1.8; }
+.wordcard__fig { padding: .2rem 0; }
+.wordcard__fig .board { width: min(100%, 14.5rem, 33dvh) !important; display: block; margin: 0 auto; }
+.wordcard__fig .note { margin: .4rem 0 0; text-align: center; color: var(--sumi-soft); }
+.wordcard__fig .yk__shape { margin: .2rem 0; }
+.wordcard__row { display: grid; justify-items: center; gap: .15rem; margin: .35rem 0; }
+.wordcard__row > span { font-size: .8rem; color: var(--sumi-soft); }
+.wordcard__sets { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem .55rem; }
+.wordcard__fig .tile { width: 1.62rem; height: 2.18rem; }
+.wordcard .wordcard__c { margin: .5rem 0 0; font-size: .9rem; line-height: 1.7; color: var(--sumi); }
+.wordcard .wordcard__l { margin: .7rem 0 0; font-size: .82rem; color: var(--sumi-soft); }
+.sheet .wordcard .btn { background: var(--sumi); color: var(--paper); border-color: var(--sumi); }
+.sheet .wordcard .btn--ghost { background: transparent; color: var(--sumi); border-color: color-mix(in srgb, var(--sumi) 35%, transparent); }
+.wordcard__go { flex: 1 1 100%; text-align: left; line-height: 1.5; word-break: auto-phrase; }
+.wordcard__go small { display: block; font-size: .75rem; color: var(--sumi-soft); }
+@media (min-width: 40rem) { .sheet--word { padding: 1rem; place-items: center; } .wordcard { border-radius: var(--r-md); } }
+/* 用語集のページ */
+.wordslink { margin: .2rem 0 1rem; }
+.wsearch {
+  width: 100%; padding: .75rem .9rem; font: inherit; font-size: max(16px, 1rem);
+  color: var(--chalk); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+.wsearch::placeholder { color: var(--chalk-dim); }
+.wnote { margin: .6rem 0 0; color: var(--chalk-dim); font-size: .88rem; }
+.wnote:empty { display: none; }
+.wgroup { margin-top: .7rem; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+.wgroup summary { padding: .7rem 0; cursor: pointer; font-family: var(--mincho); font-weight: 700; font-size: 1.05rem; }
+.wgroup summary::marker { color: var(--tone); }
+.wgroup summary small { margin-left: .7rem; font: 400 .8rem var(--gothic); color: var(--chalk-dim); }
+.wrow {
+  width: 100%; padding: .7rem 1rem; text-align: left; cursor: pointer;
+  background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+@media (hover: hover) { .wrow:hover { background: var(--ink-3); } }
+.wrow b { font-family: var(--mincho); font-size: 1.05rem; }
+.wrow small { margin-left: .6rem; color: var(--chalk-dim); font-size: .78rem; }
+.wrow span { display: block; margin-top: .1rem; color: var(--chalk-dim); font-size: .88rem; line-height: 1.6; }
+.wothers { margin-top: 1.4rem; color: var(--chalk-dim); font-size: .9rem; }
+.wothers a { display: inline-block; padding: .5rem .9rem .5rem 0; color: var(--tone); }
+/* ── レッスンの一覧（章ごとにたたむ） ───────────────────────── */
+.nextgoal { margin: .1rem 0 .9rem; color: var(--chalk-dim); font-size: .9rem; }
+.chapall { display: block; margin: .2rem 0 .5rem auto; padding: .45rem .2rem; background: none; border: 0; color: var(--chalk-dim); font-size: .86rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.chap { margin-top: .5rem; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: clip; }
+.chap summary {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .7rem; padding: .85rem 1rem; cursor: pointer; list-style: none;
+  /* 下の線の長さで、どこまで終わったかを見せる */
+  background: linear-gradient(var(--tone), var(--tone)) 0 100% / var(--p, 0%) 3px no-repeat;
+}
+.chap summary::-webkit-details-marker { display: none; }
+.chap summary::after { content: ''; width: .5rem; height: .5rem; border: solid var(--chalk-dim); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.chap[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.chap summary:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .chap summary:hover { background-color: var(--ink-3); } }
+.chap__t { margin: 0; font-size: 1.02rem; color: var(--chalk); word-break: auto-phrase; }
+.chap[data-s="now"] { border-left: 3px solid var(--shu); }
+.chap[data-s="done"] .chap__t { color: var(--chalk-dim); }
+.chap__n { color: var(--chalk-dim); font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chap .llist { padding: .6rem .6rem .7rem; }
+.chap .lrow { background: var(--ink); }
+/* 目安（ここまでで、1局指せます） */
+.chapgoal { display: grid; grid-template-columns: 1.5rem 1fr; align-items: start; gap: .7rem; margin: .9rem 0 1.1rem; padding: .1rem .5rem; color: var(--chalk); font-size: .95rem; word-break: auto-phrase; }
+.chapgoal svg { width: 1.5rem; height: 1.7em; color: var(--tone); }
+.chapgoal small { display: block; color: var(--chalk-dim); font-size: .84rem; }
+.chapgoal[data-s="done"] { color: var(--chalk-dim); }
+/* ── この問題、おかしいかも ───────────────────────── */
+.report { display: block; margin: 1.4rem 0 -.6rem auto; padding: .5rem .2rem; background: none; border: 0; color: var(--sumi-soft); font: inherit; font-size: .84rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.reportcard .wordcard__m { word-break: auto-phrase; }
+.report__why { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .8rem; }
+.report__b { padding: .45rem .8rem; background: none; border: 1px solid color-mix(in srgb, var(--sumi) 35%, transparent); border-radius: 999px; color: var(--sumi); font: inherit; font-size: .9rem; cursor: pointer; }
+.report__b[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+.report__memo, .report__text { display: block; box-sizing: border-box; width: 100%; padding: .55rem .7rem; background: #fffdf8; color: var(--sumi); border: 1px solid color-mix(in srgb, var(--sumi) 30%, transparent); border-radius: var(--r-sm); font: inherit; font-size: max(16px, 1rem); line-height: 1.6; resize: vertical; }
+.report__text { margin-top: .4rem; font-size: .84rem; word-break: break-all; }
+.report__more { margin-top: .3rem; }
+.report__more summary { padding: .45rem 0; color: var(--sumi-soft); font-size: .88rem; cursor: pointer; }
+.wordcard .report__note { min-height: 1.6em; margin: .6rem 0 0; color: var(--sumi); font-size: .92rem; }
+.wordcard .report__safe { margin: .4rem 0 0; color: var(--sumi-soft); font-size: .84rem; }
+/* ── はじめの10手の点検 ───────────────────────── */
+.tenlist { list-style: none; margin: .6rem 0 .2rem; padding: 0; display: grid; gap: .3rem; }
+.tenlist li { padding-left: 1.6rem; position: relative; line-height: 1.6; }
+.tenlist li::before { content: '✓'; position: absolute; left: .1rem; color: #1f6b4c; font-weight: 700; }
+.tenlist li[data-ok="false"]::before { content: '△'; color: #a8322a; }
