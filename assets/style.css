@@ -231,6 +231,7 @@ button { font: inherit; color: inherit; }
 .hand__p {
   font-family: var(--mincho); background: #efe2c0; border: 1px solid #b99a5e;
   border-radius: 2px; padding: .1rem .45rem; cursor: pointer; color: var(--sumi);
+  min-width: 2.15rem; min-height: 2.15rem; font-size: .95rem;   /* 指で押しやすい大きさ（行の高さは変わらない） */
 }
 .hand__p[data-on] { background: var(--shu); border-color: var(--shu); color: #fff; }
 .hand__p sup { font-size: .7em; }
@@ -302,7 +303,7 @@ button, a, .tile, .choice { touch-action: manipulation; }
   font-size: .88rem; color: var(--sumi-soft); padding: .2rem 0;
   border-bottom: 1px dashed var(--paper-2);
 }
-.checks li[data-ok] { color: var(--ok); font-weight: 500; }
+.checks li[data-ok="1"] { color: var(--ok); font-weight: 500; }
 
 /* ── 4人打ちの卓 ──────────────────────────────────────── */
 /* 上＝対面、左＝上家、右＝下家、下＝自分。河が中央を囲む本来の並び。

@@ -1768,6 +1768,33 @@ const NS_APP = (async () => {
     }
     section('将棋の1手詰めの、詰む手が1つだけ', !tmFails.length, tms, tmFails);
 
+    // 将棋「囲いと攻めの組み立て」：さがす問題の答えがあるか。正解・相手の応手・つづきの正解・まちがいのあとに見せる手が、本当に指せるか
+    const kmFails = [];
+    let kms = 0;
+    for (const l of flat(GAMES.shogi)) for (const [i, st] of l.steps.entries()) {
+      const at = `${l.id} #${i}`, sh = st.shape, { spotAnswer, moveKey } = NS_LESSON;
+      const find = (state, a) => S.allLegalMoves(state, sh).filter((m) => m.to === a.to && (m.from || null) === (a.from || null) && (m.drop || null) === (a.drop || null));
+      if (st.type === 'spots') { kms++; const n = spotAnswer(st, sh).length; if (!n || n > 6) kmFails.push(`${at}：答えが${n}個`); }
+      if (st.type !== 'bestmove' || st.aim !== 'kumi') continue;
+      kms++;
+      for (let s = st, state = st.state; s; s = s.follow) {
+        if (s.reply) {
+          const r = find(state, s.reply).find((m) => !!m.promote === !!s.reply.promote);
+          if (!r) { kmFails.push(`${at}：相手の応手が指せない`); break; }
+          state = S.applyMove(state, r, sh);
+        }
+        const ok = s.answers.map((a) => find(state, a)[0]);
+        if (ok.some((m) => !m) || !s.other?.any) { kmFails.push(`${at}：正解が指せないか、ほかの手へのひとことがない`); break; }
+        for (const [k, r] of Object.entries(s.replies || {})) {
+          const m = S.allLegalMoves(state, sh).find((x) => moveKey(x) === k);
+          if (r && !(m && S.allLegalMoves(S.applyMove(state, m, sh), sh).some((x) => moveKey(x) === r))) kmFails.push(`${at}：見せる手 ${r} が指せない`);
+        }
+        state = S.applyMove(state, ok[0], sh);
+      }
+      if (kms % 10 === 0) await breathe();
+    }
+    section('将棋の囲いと攻めの問題が、盤と合っている', !kmFails.length, kms, kmFails);
+
     // 3. 麻雀：待ち・受け入れ・牌の枚数
     prog.textContent = '麻雀の問題を検算中…';
     await breathe();
