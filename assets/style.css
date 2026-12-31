@@ -855,6 +855,30 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .fr__li--s { grid-template-columns: 5.4rem 1fr; padding: .4rem .65rem; }
 .fr__li--s .fr__melds { display: none; }
 .fr__li--s p { grid-column: 2; }
+/* ── 迷いやすい判断：リーチ・フリテン・カン・流局 ─────────── */
+.my__wait { margin: .55rem 0 0; text-align: center; }
+.my__w { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); border-radius: 999px; background: #fff; font-size: .88rem; }
+.my__w .mr__t, .my__ev .mr__t, .my__tile .mr__t { --rt: 1.4rem; --rth: 1.9rem; }
+.my__w b { margin-left: .15rem; font-size: .84rem; }
+.my__melds { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .45rem; --rt: 1.4rem; --rth: 1.9rem; }
+.tile[data-s="cut"] { border-color: var(--shu); box-shadow: 0 0 0 2px color-mix(in srgb, var(--shu) 55%, transparent); transform: translateY(-.35rem); opacity: 1; }
+.tile[data-s="mark"] { border-color: var(--tone); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent); opacity: 1; }
+.my__ev { display: grid; gap: .35rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.my__ev li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .35rem; padding: .35rem .6rem; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .6); font-size: .9rem; }
+.my__ev li[data-now] { border-color: var(--shu); background: color-mix(in srgb, var(--shu) 7%, #fff); }
+.my__ev small { font-size: .8rem; color: var(--sumi-soft); }
+.my__ev em { margin-left: auto; padding: 0 .4rem; border-radius: 3px; background: var(--shu); color: #fff; font-style: normal; font-size: .74rem; font-weight: 700; }
+.my__ten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin-top: .8rem; }
+.my__seat { display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding: .55rem .55rem; font-size: .88rem; white-space: nowrap; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .6); color: var(--sumi-soft); }
+@media (max-width: 359px) { .my__seat { flex-direction: column; gap: .1rem; padding: .4rem; } }
+.my__seat[data-t] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, #fff); color: var(--sumi); }
+.my__seat[data-t] span { font-weight: 700; color: var(--tone); }
+.my__which { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .9rem 0 .5rem; }
+.my__which .my__tile { width: auto; min-width: 5.6rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .8rem; }
+.my__opts .choice { flex-wrap: wrap; gap: .1rem .6rem; }   /* 横に入らない説明は、下の行に出す */
+.my__sim { font-size: .82rem; }
+@media (max-width: 380px) { .my__sim { font-size: .78rem; } .my__sim th, .my__sim td { padding: .32rem .2rem; } }
+@media (max-width: 340px) { .my__sim { font-size: .74rem; } .my__sim thead th { font-size: .66rem; } .my__sim th, .my__sim td { padding: .3rem .1rem; } .feedback .my__sim { width: calc(100% + .7rem); margin-inline: -.35rem; } }
 .mr__cap { margin: .75rem 0 0; font-size: .82rem; color: var(--sumi-soft); text-align: center; }
 .mr__hand { margin-top: .25rem; }
 .mr__hand.has-pct .tiles { padding-bottom: 1.05rem; }

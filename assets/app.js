@@ -1872,6 +1872,7 @@ const NS_APP = (async () => {
         }
         // 鳴いた人への守り方：牌の枚数・読みと答え・当たりやすさの数字（または、打ってみた結果）が合っているか
         if (st.type === 'fuuro') { mj++; for (const e of NS_LESSON.fuuroErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
+        if (st.type === 'mayoi') { mj++; for (const e of NS_LESSON.mayoiErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
         if (st.type === 'yk') {
           // 役の問題：牌の枚数と、正解が1つに決まるか（役・翻・あと何枚かは、手の牌から計算する）
           mj++;

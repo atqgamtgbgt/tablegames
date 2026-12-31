@@ -146,6 +146,98 @@ test('A risky tile against riichi is explained, and folding works in the drill a
   await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
 });
 
+test('Hard decisions in mahjong: riichi or silent, furiten, kan and staying tenpai to the end are judged from the position, and the coach gives the same advice in play', async ({ page }) => {
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), said = page.locator('.stage .feedback'), choice = (t) => page.locator('.stage .choice', { hasText: t }), ok = page.getByRole('button', { name: 'わかった' }), next = page.getByRole('button', { name: '次へ', exact: true }), coach = page.locator('.stage .coach');
+  // リーチするか：まちがえると理由だけ。解くと、打ってみた結果の表が出る
+  await open(page, 'mahjong/mahjong.mayoi-riichi');
+  await ok.click();
+  await ok.click();
+  await expect(page.locator('.stage .my__wait')).toContainText('残り7枚');
+  await choice('だまって待つ').click();
+  await expect(said).toContainText('この手には、役がありません');
+  await expect(page.locator('.stage .my__sim')).toHaveCount(0);
+  await choice('リーチする').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.stage .my__sim .on')).toContainText('リーチする');
+  await next.click();
+  // いま切られた牌で、ロンできるか
+  await expect(page.locator('.stage .my__ev [data-now]')).toContainText('上家');
+  await choice('ロンできる').click();
+  await expect(said).toContainText('役がありません');
+  await choice('ロンできない').click();
+  await expect(said).toContainText('その通り');
+
+  // フリテン：ロンできる牌を、ぜんぶ選ぶ。解くと、捨て牌に印がつく
+  await open(page, 'mahjong/mahjong.mayoi-furiten');
+  await ok.click();
+  await ok.click();
+  await page.locator('.stage .choice').first().click();
+  await expect(page.locator('.mr .is-proof')).toHaveCount(1);
+  await next.click();
+  await choice('フリテンではない').click();
+  await next.click();
+  await choice('5萬').click();
+  await expect(said).toContainText('5萬では、ロンできません');
+  await choice('どれも、ロンできない').click();
+  await expect(said).toContainText('その通り');
+
+  // 流局したときの点と、テンパイのままになる切り方
+  await open(page, 'mahjong/mahjong.mayoi-ryukyoku');
+  await ok.click();
+  await expect(page.locator('.stage .my__seat[data-t]')).toHaveCount(2);
+  await choice('+1,500点').click();
+  await expect(said).toContainText('その通り');
+  await open(page, 'mahjong/mahjong.mayoi-keiten');
+  await ok.click();
+  await ok.click();
+  await tile('m9').click();
+  await expect(said).toContainText('9萬を切ると、テンパイではなくなります');
+  await tile('s5').click();
+  await expect(said).toContainText('その通り');
+
+  // テンパイする場面から打つ：ヒントと、リーチしたあとの講評
+  await open(page, 'mahjong/mahjong.mayoi-game');
+  await ok.click();
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(coach).toContainText('おすすめです');
+  await page.getByRole('button', { name: 'リーチ', exact: true }).click();
+  await page.locator('.stage .mjhand .tile[data-s="on"]').first().click();
+  await expect(coach).toContainText('リーチ');
+
+  // もうすぐ流局する場面から、ヒントのとおりに打つと、最後まで進んで、点の動きが出る
+  await page.evaluate(() => { const l = NS_DMAHJONG_MAYOI.lessons.at(-1), main = document.querySelector('#main'); main.innerHTML = '<div class="shell"><div id="h"></div></div>'; const r = new NS_LESSON.LessonRunner(l, document.querySelector('#h'), {}); r.pos = 2; r.render(); });
+  await expect(page.locator('.stage .prompt')).toContainText('もうすぐ流局');
+  const over = page.getByRole('button', { name: '別の場面', exact: true });
+  await expect(async () => {
+    if (await over.count()) return;
+    const press = async (re) => { const b = page.locator('.stage .actions button', { hasText: re }).first(); if (!(await b.count())) return false; await b.click({ timeout: 1000 }); return true; };
+    if (await press(/^(ロン！|ツモ！)$/)) throw new Error('つづく');
+    if (await page.locator('.stage .actions button', { hasText: /^パス$/ }).count()) { await press(/^(ポン|チー)/); throw new Error('つづく'); }
+    if (await press(/^ヒント$/)) await page.locator('.stage .mjhand .tile[data-s="ok"]').last().click({ timeout: 1000 });
+    throw new Error('つづく');
+  }).toPass({ timeout: 60000, intervals: [150] });
+  await expect(said).toContainText(/流局しました|あがりました|振り込みました|ほかの人のあがり/);
+
+  // ふつうの対局でも、4枚そろったときはカンの助言、流局が近いときはテンパイを守る助言が出る（配られる手を、決めておく）
+  await open(page, 'mahjong');
+  const start = (hand, few) => page.evaluate(([hand, few]) => {
+    const G = NS_MJ4.Game.prototype, deal = (window.__deal ||= G.deal);
+    G.deal = function () {   // 山の、はじめの13枚が自分の手になる
+      const rest = NS_MAHJONG.makeWall(); for (const t of hand) rest.splice(rest.indexOf(t), 1);
+      deal.call(this, [...hand, ...rest]); if (few) this.wall = this.wall.slice(0, 4 + ((4 - this.oya) % 4)); return this;
+    };
+    const lesson = NS_DMAHJONG.mahjong.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'mahjong.rules4'), main = document.querySelector('#main');
+    main.innerHTML = '<div class="shell"><div id="h"></div></div>';
+    const r = new NS_LESSON.LessonRunner(lesson, document.querySelector('#h'), {}); r.pos = lesson.steps.length - 1; r.render();
+  }, [hand, few]);
+  await start('z5 z5 z5 z5 m2 m3 m4 p2 p3 p4 s6 s7 s9'.split(' '), false);
+  await expect(coach).toContainText('白のカンが、おすすめです', { timeout: 30000 });
+  await page.getByRole('button', { name: '暗槓（白）' }).click();
+  await expect(page.locator('.stage .mjhand .tile').first()).toBeVisible();
+  await start('m1 m2 m3 m5 m6 m7 p3 p4 p5 s7 s8 z5 z5'.split(' '), true);
+  await expect(coach).toContainText('テンパイを守れます', { timeout: 30000 });
+});
+
 test('Players who have called: the yaku is read, safe tiles are tapped, the real hand is shown, and every discard is reviewed in the practice game', async ({ page }) => {
   const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), said = page.locator('.stage .feedback'), choice = (t) => page.locator('.stage .choice', { hasText: t }), ok = page.getByRole('button', { name: 'わかった' }), truth = page.locator('.stage .fr__truth');
   // 鳴いた組と捨て牌から、役を読む。解くと、その人の本当の手が出る
