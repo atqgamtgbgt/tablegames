@@ -3256,6 +3256,11 @@ const GO_FACTORY = () => {
       if (m != null) return { move: m, winrate: 0.5, visits: 0 };
       st = raceClear(st);
     }
+    const early = mode === 'capture' ? [] : fuseki(st);
+    if (early.length) {
+      const wob = { easy: 14, normal: 9 }[level] || 5, list = early.map((x) => ({ x, v: x.v + Math.random() * wob })).sort((a, b) => b.v - a.v);
+      return { move: list[0].x.i, winrate: 0.5, visits: 0, kind: list[0].x.kind };
+    }
     const n = st.n;
     const cfg = { easy: [mode === 'capture' ? 160 : 110, 600], normal: [1300, 1800], hard: [6000, 3200], expert: [18000, 4000], max: [60000, 6000] }[level] || [1300, 1800];
     const res = think({ n, s: st.s, turn: st.turn, ko: st.ko, caps: st.caps, last: st.last ?? -1, mode, target, komi, avoid: st.off,
@@ -3297,6 +3302,8 @@ const GO_FACTORY = () => {
     const { n, s } = st, c = st.turn, o = other(c);
     const r = play(s, n, i, c, st.ko);
     if (r.illegal) return '';
+    const early = fusekiAt(fuseki(st), i);
+    if (early) return FUSEKI_WHY[early.kind](early);
     const name = (g) => `${ptName(n, g.stones[0])}${g.stones.length > 1 ? `など${g.stones.length}子` : 'の石'}`;
     if (r.captured.length) return `相手の石を${r.captured.length}子取れます。`;
     // 打つ点にとなり合う、自分と相手の石のかたまり（打つ前）
@@ -3320,6 +3327,141 @@ const GO_FACTORY = () => {
     for (let j = 0; j < n * n; j++) if (s[j] !== '.' && Math.abs((j % n) - x) + Math.abs(((j / n) | 0) - y) <= 2) { near = true; break; }
     if (!near) return dx < k && dy < k ? '空いている隅です。隅は、少ない石で地を囲めます。' : dx < k || dy < k ? '空いている辺の、大きな場所です。' : '中央の広い場所です。四方の石と連絡しやすくなります。';
     return foes.length ? '相手の石に近づいて、広がるのを止める手です。' : '読んだ中で、地の見込みがいちばん増える手です。';
+  }
+
+  // ── 布石（13路・19路の、はじめのほう） ─────────────────────
+  // 隅に打つ → 固める・近づく → 辺へ広げる、の順番と、基本の形の点を、盤から計算する。
+  // 布石の良し悪しは読み切れないので、「基本の形に合うか」だけを見る（石がぶつかっている所は、ふつうの読みにまかせる）。
+  // 隅の点は、隅から数えた [横, 縦] で書く（1から）。星＝[4, 4]、小目＝[3, 4]・[4, 3]、三々＝[3, 3]
+
+  /** 点 i を、いちばん近い隅から数える。q＝隅の番号（0 左上・1 右上・2 左下・3 右下） */
+  const cornerOf = (n, i) => {
+    const x = i % n, y = (i / n) | 0, r = 2 * x > n - 1 ? 1 : 0, b = 2 * y > n - 1 ? 1 : 0;
+    return { q: b * 2 + r, u: r ? n - x : x + 1, v: b ? n - y : y + 1 };
+  };
+  /** 隅 q から数えて [u, v] の点 */
+  const cornerAt = (n, q, u, v) => (q & 2 ? n - v : v - 1) * n + (q & 1 ? n - u : u - 1);
+  /** 隅 q のあたり（7本目まで。13路は6本目まで）にある石 */
+  const cornerStones = (s, n, q) => {
+    const out = [], R = n >= 19 ? 7 : 6;
+    for (let v = 1; v <= R; v++) for (let u = 1; u <= R; u++) { const i = cornerAt(n, q, u, v); if (s[i] !== '.') out.push({ u, v, i, c: s[i] }); }
+    return out;
+  };
+  /** 辺 e（0 上・1 右・2 下・3 左）の、左（上）から t 本目・端から d 線の点 */
+  const sideAt = (n, e, t, d) => (e === 0 ? (d - 1) * n + t - 1 : e === 2 ? (n - d) * n + t - 1 : e === 3 ? (t - 1) * n + d - 1 : (t - 1) * n + n - d);
+  /** 辺 e にそって（6線まで）ある石を、左（上）から順に */
+  const sideStones = (s, n, e) => {
+    const out = [];
+    for (let t = 1; t <= n; t++) for (let d = 1; d <= 6; d++) { const i = sideAt(n, e, t, d); if (s[i] !== '.') { out.push({ t, d, i, c: s[i] }); break; } }
+    return out;
+  };
+  const swapUV = (list) => list.map(([u, v]) => [v, u]);
+  const NEAR_KOMOKU = [[5, 3], [5, 4], [6, 3], [6, 4]], NEAR_HOSHI = [[6, 3], [6, 4], [7, 3]];
+  /** 隅に1つだけある石 [u, v] を固める点（シマリ）。相手が先に打てば、近づく点（カカリ）になる。小目と星だけ */
+  const cornerNext = (u, v) => (u === 3 && v === 4 ? NEAR_KOMOKU : u === 4 && v === 3 ? swapUV(NEAR_KOMOKU) : u === 4 && v === 4 ? [...NEAR_HOSHI, ...swapUV(NEAR_HOSHI)] : []);
+  /** 隅 q から、横（'u'）か縦（'v'）へ、辺にそって見て、from 本目より先に、はじめてある石 { t, c }。なければ、盤の反対の端まで */
+  function nextAlong(s, n, q, dir, from) {
+    for (let t = from + 1; t <= n; t++) for (let d = 1; d <= 6; d++) { const i = dir === 'u' ? cornerAt(n, q, t, d) : cornerAt(n, q, d, t); if (s[i] !== '.') return { t, c: s[i], i }; }
+    return { t: n + 1, c: '', i: -1 };
+  }
+  /** 隅 q の、横がわ・縦がわの値打ち（c から見て）。広いほど大きい。その先に自分の石があれば、もっと大きい */
+  const sideWorth = (s, n, q, dir, c) => { const x = nextAlong(s, n, q, dir, 7); return x.t - 7 + (x.c === c ? 6 : 0); };
+  /** 辺の、石と石のあいだ：[{ e, a, b, size ＝ あいている本数 }, …]。広い順 */
+  function sideGaps(s, n) {
+    const out = [];
+    for (let e = 0; e < 4; e++) { const list = sideStones(s, n, e); for (let k = 0; k + 1 < list.length; k++) { const a = list[k], b = list[k + 1], size = b.t - a.t - 1; if (size > 0) out.push({ e, a, b, size }); } }
+    return out.sort((x, y) => y.size - x.size);
+  }
+  /** すき間の中の、3線・4線の点（両はしの石から、3本以上はなれた所）。off ＝ まん中からのずれ */
+  const gapZone = (n, g) => { const out = [], m = (g.a.t + g.b.t) / 2; for (let t = g.a.t + 3; t <= g.b.t - 3; t++) for (const d of [3, 4]) out.push({ i: sideAt(n, g.e, t, d), t, d, off: Math.abs(t - m) }); return out; };
+
+  /**
+   * 布石の、いまの番の大きい手：[{ i, v ＝ 大きさの目安, kind, … }, …]。大きい順。布石が終わっているか、石がぶつかっている所があれば []
+   * kind … sumi 空いている隅／osae 三々に入った石を押さえる／uke 近づかれた隅を受ける／hasami 近づいた石をはさむ／shimari 固める／kakari 近づく／
+   *        hiraki 2間のヒラキ／tobi はさまれた石を中央へ出す／ooba 広い辺
+   */
+  function fuseki(st) {
+    const { n, s, turn: c } = st, o = other(c), out = [], stones = [...s].filter((x) => x !== '.').length;
+    if (n < 13 || stones > (n >= 19 ? 44 : 16)) return out;
+    if (groups(s, n).some((g) => g.libs.length <= 2) || (st.last >= 0 && nbr(n)[st.last].some((j) => s[j] !== '.' && s[j] !== s[st.last]))) return out;
+    const add = (i, v, kind, more = {}) => { if (s[i] === '.' && isLegal(s, n, i, c, st.ko)) out.push({ i, v, kind, ...more }); };
+    for (let q = 0; q < 4; q++) {
+      const list = cornerStones(s, n, q), own = list.filter((x) => x.c === c), foe = list.filter((x) => x.c === o), at = (u, v) => cornerAt(n, q, u, v);
+      if (!list.length) { for (const [u, v, w] of [[4, 4, 2], [3, 4, 1], [4, 3, 1], [3, 3, -4], [3, 5, -6], [5, 3, -6], [4, 5, -6], [5, 4, -6]]) add(at(u, v), 100 + w, 'sumi', { q }); continue; }
+      if (list.length === 1) {
+        const [{ u, v, c: who, i: from }] = list, hoshi = u === 4 && v === 4;
+        // 星は、広いほうから（固めるときも、近づくときも）。小目は、向きが決まっている
+        const wide = sideWorth(s, n, q, 'u', c) - sideWorth(s, n, q, 'v', c);
+        cornerNext(u, v).forEach(([a, b], k) => add(at(a, b), (who === c ? (hoshi ? 46 : 76) : hoshi ? 62 : 78) - (k % 4) - (hoshi && (a > b ? -wide : wide) > 0 ? Math.min(9, Math.abs(a > b ? wide : -wide)) : 0), who === c ? 'shimari' : 'kakari', { q, from }));
+        continue;
+      }
+      if (own.length !== 1 || foe.length !== 1) continue;
+      const [me] = own, [{ u, v, i: by }] = foe, hoshi = me.u === 4 && me.v === 4;
+      if (hoshi && u === 3 && v === 3) {
+        const wide = sideWorth(s, n, q, 'u', c) - sideWorth(s, n, q, 'v', c);
+        add(at(4, 3), 95 - (wide < 0 ? Math.min(12, -wide) : 0), 'osae', { q, by, keep: 'u' });
+        add(at(3, 4), 95 - (wide > 0 ? Math.min(12, wide) : 0), 'osae', { q, by, keep: 'v' });
+      } else if (cornerNext(me.u, me.v).some(([a, b]) => a === u && b === v)) {
+        // 近づかれた隅：反対がわで受ける（星は 90、小目は急がないので 72）。近づいてきた石を、はさむのもよい
+        const flat = hoshi ? u > v : me.u === 3, put = (list, w, kind) => list.forEach(([a, b], k) => add(flat ? at(a, b) : at(b, a), w - k, kind, { q, by, from: me.i }));
+        put(hoshi ? [[3, 6], [4, 6], [3, 7]] : [[4, 5], [3, 6], [4, 6], [3, 7]], hoshi ? 90 : 72, 'uke');
+        const t = flat ? u : v, y = nextAlong(s, n, q, flat ? 'u' : 'v', t);
+        if (y.t - t > 5) put([[t + 3, 3], [t + 3, 4], [t + 2, 3], [t + 2, 4], [t + 4, 3], [t + 4, 4]], hoshi ? 78 : 66, 'hasami');
+      }
+    }
+    // 辺：石と石のあいだが広い所の、まん中
+    for (const g of sideGaps(s, n)) {
+      if (g.size < (n >= 19 ? 6 : 4)) break;
+      const mine = (g.a.c === c ? 1 : 0) + (g.b.c === c ? 1 : 0);
+      for (const z of gapZone(n, g)) add(z.i, 30 + g.size * 2 + mine * 3 - z.off * 2 - (z.d === 4 ? 0.3 : 0), 'ooba', { gap: g });
+    }
+    // 辺の3線・4線の石：広いほうへ2間（3線と4線に2つ立っていれば3間）にひらいて、すわる場所を作る。両がわからはさまれていれば、中央へ1間とぶ
+    for (let e = 0; e < 4; e++) {
+      const list = sideStones(s, n, e);
+      list.forEach((x, k) => {
+        if (x.c !== c || x.d < 3 || x.d > 4 || x.t < 5 || x.t > n - 4) return;
+        const size = group(s, n, x.i).stones.length, tall = size === 2 && x.d === 3 && s[sideAt(n, e, x.t, 4)] === c, step = tall ? 4 : 3;
+        if (size > 1 && !tall) return;
+        const [l, r] = [list[k - 1], list[k + 1]], far = (y) => (y ? Math.abs(y.t - x.t) : 9), close = [l, r].filter((y) => y && y.c === o && far(y) <= 4);
+        if (!close.length || [l, r].some((y) => y && y.c === c && far(y) <= 4)) return;
+        for (const [side, y] of [[-1, l], [1, r]]) if (far(y) >= step + 2) for (const d of tall ? [3] : [3, 4]) add(sideAt(n, e, x.t + side * step, d), 70 - (d === x.d ? 0 : 3) + Math.min(4, far(y) - 5), 'hiraki', { from: x.i, by: close[0].i, step, e, side });
+        const up = [1, 2].map((j) => sideAt(n, e, x.t, x.d + j));
+        if (!tall && [l, r].every((y) => y && y.c === o && far(y) <= 5) && up.every((j) => s[j] === '.')) add(up[1], 74, 'tobi', { from: x.i, by: close[0].i, e });
+      });
+    }
+    return out.sort((a, b) => b.v - a.v);
+  }
+  /** 点 i が、布石の大きい手のどれか（いちばん大きいもの）。なければ null */
+  const fusekiAt = (list, i) => list.find((x) => x.i === i) || null;
+  const FUSEKI_WHY = {
+    sumi: () => '空いている隅です。隅は、少ない石で地を囲めます。',
+    osae: () => '三々（さんさん）に入ってきた石を、広いほうから押さえる手です。',
+    uke: () => '近づかれた隅の石を、反対がわで受ける手です。',
+    hasami: () => '近づいてきた石が、ひらく場所を先に取る手（ハサミ）です。',
+    tobi: () => '両がわからはさまれた石を、中央へ出す手です。弱い石は、広い所より先です（急場・きゅうば）。',
+    shimari: () => '自分の隅を、2つ目の石で固める手（シマリ）です。',
+    kakari: () => '相手が隅を固める前に、近づく手（カカリ）です。',
+    hiraki: (x) => `${x.step - 1}間にひらいて、石のすわる場所を作る手です。`,
+    ooba: (x) => `いちばん広くあいている辺（大場・おおば）です。石と石のあいだが、${x.gap.size}本あいています。`,
+  };
+  /** 形ごとの、習うレッスン */
+  const FUSEKI_LESSON = { sumi: 'go.fu-nani', osae: 'go.fu-sansan', uke: 'go.fu-uke', hasami: 'go.fu-hasami', shimari: 'go.fu-shimari', kakari: 'go.fu-kakari', hiraki: 'go.fu-hiraki', tobi: 'go.fu-kyuba', ooba: 'go.fu-ooba' };
+  /**
+   * 布石のあいだの講評。rv ＝ 形の講評（review）。基本の形に合う手はほめて、もっと大きい所があれば、そこを言う。
+   * 布石でないとき・石がぶつかっている所があるとき・形の指摘が先にあるときは null（ふつうの読みで見る）
+   */
+  function fusekiReview(st, i, rv) {
+    if (i < 0 || rv.lines.some((l) => l.kind !== 'good' && l.kind !== 'gedge')) return null;
+    const list = fuseki(st); if (!list.length) return null;
+    const { n } = st, best = list[0], mine = fusekiAt(list, i), P = (k) => ptName(n, k), read = { loss: 0, pts: 0, from: 0.5, to: 0.5, best: best.i };
+    const praise = mine && { kind: 'good', what: { sumi: '空いている隅に打ちました。', osae: '三々に入った石を、押さえました。', uke: '近づかれた隅を、受けました。', hasami: 'ハサミです。', shimari: 'シマリです。', kakari: 'カカリです。', hiraki: `${(mine.step || 3) - 1}間のヒラキです。`, tobi: '弱い石を、中央へ出しました。', ooba: '辺の、広い所に打ちました。' }[mine.kind], why: FUSEKI_WHY[mine.kind](mine), marks: {}, d: { gfu: mine.kind } };
+    if (mine && best.v - mine.v < 16) return { ...rv, level: 'ok', lines: [praise], read };
+    const reason = FUSEKI_WHY[best.kind](best), head = { sumi: 'まだ、空いている隅があります。', osae: '三々に入ってきた石が、そのままです。', uke: '近づかれた隅が、そのままです。', hiraki: 'すわる場所のない石が、そのままです。', tobi: 'はさまれた弱い石が、そのままです。' }[best.kind] || 'もっと大きい所がありました。';
+    // 基本の形には合っているが、もっと大きい所があるとき：責めずに、もう1つの候補を見せる
+    const c = cornerOf(n, i), line = Math.min(c.u, c.v);
+    if (mine || (best.v < 60 && line > 2)) return { ...rv, level: 'ok', soft: true, read, lines: [{ kind: 'tip', what: `ほかに、${P(best.i)}も大きい所でした。`, why: reason, marks: {}, talk: `${P(best.i)}も見てみたいところでした。${reason}`, mood: 'think', d: {} }, ...(praise ? [praise] : [])] };
+    return { ...rv, level: 'miss', lines: [{ kind: 'gfuseki', sq: i, what: head, why: `${line <= 2 ? `打った所は${line}線で、低すぎます。` : line >= 5 ? '打った所は中央です。中央は、あとからでも間に合います。' : ''}${reason}`,
+      better: { to: best.i, label: P(best.i), reason }, link: `#/go/${FUSEKI_LESSON[best.kind]}`, lesson: '布石は「隅 → 固める・近づく → 広い辺」の順に考えます。', marks: { [i]: 'ng' }, d: { want: best.kind, line } }], read };
   }
 
   // ── コーチ（打った手の講評） ───────────────────────────
@@ -3586,6 +3728,7 @@ const GO_FACTORY = () => {
     if (kept.length) return { ...rv, level: over('miss') ? rv.level : 'miss', lines: [...kept, ...goods], read };
     // 指摘するほどではない小さな損：責めずに、もう1つの候補だけ見せる（soft の手は、ほめ言葉や「ノーミス」の数に入れない）
     if (!over('miss')) {
+      if (st.n >= 15 && (st.moves || 0) < 80) return { ...rv, level: 'ok', lines: goods, read };   // 19路のはじめのほうは、読みが粗いので、小さな差は言わない
       return { ...rv, level: 'ok', soft: true, read, lines: [{ kind: 'tip', what: `ほかに、${P(q.best)}も有力でした。`, why: best.reason, marks: {},
         talk: `${P(q.best)}も見てみたいところでした。${best.reason}`, mood: 'think', d: {} }, ...goods] };
     }
@@ -3630,7 +3773,7 @@ const GO_FACTORY = () => {
   return {
     KANJI, COLOR_JA, other, ptName, nbr, diag, parse, rowsOf, group, groups, play, isLegal, legalMoves, apply, newGame,
     eyeLike, regions, score, points, resultText, yose, endgame, endgameMove, endgameReview, lateMove, bensonAlive, canCapture, canSave, captureMoves, saveMoves, defendReply,
-    solveLD, ldWinningMoves, ldReply, races, hotRace, raceMoves, raceRead, raceClear, think, ownership, deadStones, estimate, pick, whyGood, review, judge, lossOf, weigh, toSGF, transform, transformRows,
+    solveLD, ldWinningMoves, ldReply, cornerOf, cornerAt, cornerNext, cornerStones, nextAlong, sideAt, sideStones, sideGaps, sideWorth, gapZone, fuseki, fusekiAt, fusekiReview, races, hotRace, raceMoves, raceRead, raceClear, think, ownership, deadStones, estimate, pick, whyGood, review, judge, lossOf, weigh, toSGF, transform, transformRows,
   };
 };
 const NS_GO = GO_FACTORY();
@@ -5916,7 +6059,7 @@ const COACH_FACTORY = () => {
   const LESSON_LINK = {
     chess: { hang: 'chess.tada-mitsuke', missed: 'chess.tada-toru', threat: 'chess.tada-nerai', allowmate: 'chess.defense', missedmate: 'chess.mate1', deep: 'chess.tada-kazu',
       deepmiss: 'chess.waza-nani', posi: 'chess.calc', stalemate: 'chess.kachi-stale', opening: 'chess.openings' },
-    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfill: 'go.owari-son', gyose: 'go.owari-kyoukai', gsemeai: 'go.seme-saki', gloss: 'go.chu-yakuwari' },
+    go: { gselfatari: 'go.atari', gmisscap: 'go.capture', gignore: 'go.escape', gladder: 'go.shicho', geye: 'go.iki-naze', gedge: 'go.opening', gfuseki: 'go.fu-nani', gfill: 'go.owari-son', gyose: 'go.owari-kyoukai', gsemeai: 'go.seme-saki', gloss: 'go.chu-yakuwari' },
     shogi: { hang: 'shogi.routine', missed: 'shogi.koma-uki', threat: 'shogi.routine', allowmate: 'shogi.mamori-kizuku', missedmate: 'shogi.tsumi-nigemichi', deep: 'shogi.calc',
       deepmiss: 'shogi.koma-ryotori', posi: 'shogi.calc', nopromo: 'shogi.promote', slow: 'shogi.hisshi1' },
   };
@@ -7045,7 +7188,7 @@ const COACH_FACTORY = () => {
     dealin: '放銃', value: 'ドラ・役の見落とし', riichi: 'リーチ判断のミス',
     gselfatari: '自分からアタリになる', gmisscap: '取れる石の見逃し', gignore: 'アタリの放置', gladder: 'シチョウで逃げる', geye: '自分の眼をつぶす',
     deepmiss: 'もっと良い手の見逃し', stalemate: 'ステイルメイトで引き分け', nopromo: '成れる駒を成らない', slow: '必至の見逃し（寄せの遅れ）',
-    gedge: '序盤に端へ打つ', gfill: '自分の地に打つ', gyose: '終わりの大きい所の見落とし', gsemeai: '攻め合いの打ちまちがい', gloss: '形勢を大きく損ねる手', posi: '形勢を損ねる手',
+    gedge: '序盤に端へ打つ', gfuseki: '布石で、大きい所の見落とし', gfill: '自分の地に打つ', gyose: '終わりの大きい所の見落とし', gsemeai: '攻め合いの打ちまちがい', gloss: '形勢を大きく損ねる手', posi: '形勢を損ねる手',
     nakiyaku: '役のない鳴き', agarimiss: 'アガリの見逃し', agarirasu: 'アガリラス',
   };
   /** 対局のはじめに示す「今回のテーマ」の言い方（弱点の種類ごと） */
@@ -7056,7 +7199,7 @@ const COACH_FACTORY = () => {
     shanten: '組を崩さない', narrow: '受け入れの広い牌を残す', push: '危ない牌を押しすぎない', dealin: '振り込まない',
     value: 'ドラと役を見逃さない', riichi: 'リーチの判断',
     gselfatari: '自分からアタリにならない', gmisscap: '取れる石を見逃さない', gignore: 'アタリの石を助ける',
-    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfill: '自分の地に打たない', gyose: '終わりは、大きいすき間から閉じる', gsemeai: '攻め合いは、呼吸点を数えてから打つ', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
+    gladder: 'シチョウの石は逃げない', geye: '自分の眼をつぶさない', gedge: '序盤は3線・4線に打つ', gfuseki: '布石は、隅 → 固める・近づく → 辺', gfill: '自分の地に打たない', gyose: '終わりは、大きいすき間から閉じる', gsemeai: '攻め合いは、呼吸点を数えてから打つ', gloss: '打つ前に、急ぐ所（危ない石）と大きい所を比べる', posi: '相手のいちばん嫌な手を想像する',
     nakiyaku: '鳴く前に役を確かめる', agarimiss: 'アガリを見逃さない', agarirasu: 'オーラスは着順を計算してからあがる',
   };
   const MJ_LINK = { shanten: 'mahjong.kiru-hitori', narrow: 'mahjong.kiru-kazu', push: 'mahjong.mamori-kimeru',
@@ -7123,6 +7266,7 @@ const COACH_FACTORY = () => {
     gladder: () => ['その石、逃げてもシチョウで取られる形です。逃げるほど損が大きくなります。'],
     geye: () => ['あっ、自分の眼をつぶしてしまいました。眼は2つ残すのが生きるコツです。'],
     gedge: (g, d) => [`序盤から端に近すぎます（${d.line}線）。まずは隅の3線・4線に打ちましょう。`, `${d.line}線は低すぎて、囲える地が小さくなります。序盤は3線・4線が目安です。`],
+    gfuseki: (g, d) => [`${{ sumi: 'まだ、空いている隅がありますよ。', osae: '三々に入ってきた石を、見のがしていませんか？', uke: '近づいてきた石に、気をつけましょう。', hiraki: 'すわる場所のない石が、困っています。', tobi: 'はさまれた石が、困っています。' }[d.want] || 'もっと大きい所がありました。'}緑の点を見てみましょう。`],
     gfill: () => ['そこはもうあなたの地です。自分の地に打つと1目減ってしまいます。打つ所がなければパスでOK！'],
     gyose: (g, d) => ['すき間は、大きい所から閉じるのがコツです。もっと得をする所がありました。', `おしい！ ${d.pts > 1 ? `${d.pts}目ほど、` : ''}もっと得な手がありましたよ。`],
     gsemeai: (g, d) => ({
@@ -7159,6 +7303,7 @@ const COACH_FACTORY = () => {
     grace: (g, d) => ['攻め合いに勝つ手です！ 相手の石は、もう助かりません。', `呼吸点は、自分が${d.a}つ、相手が${d.b}つ。いい手です、攻め合いに勝ちました！`],
     gdouble: () => ['両アタリ！ どちらかは取れます。'],
     gatari: () => ['アタリをかけました。相手は逃げられるかな？'],
+    gfu: (g, d) => [{ sumi: 'いいですね。はじめは、隅からです。', osae: '落ち着いた手です。広いほうから、押さえました。', uke: 'いい受けです。隅の石が、安心しました。', hasami: 'ハサミです！ 相手は、ひらく場所がなくなりました。', shimari: 'シマリです！ 隅が、固まりました。', kakari: 'カカリです！ 相手に、隅を固めさせません。', hiraki: 'いいヒラキです。石が、すわりました。', tobi: 'いい判断です。弱い石を、先に助けました。', ooba: '大場（おおば）です！ 広い所に、先に打ちました。' }[d.gfu]],
     gbest: () => ['いちばん良い点です！ 私の読みと同じでした。', 'おみごと、ここが1番の点です。'],
     gdame: () => ['いいですね。さかい目が、だんだんきれいになってきました。', '落ち着いていますね。点の変わらない所は、最後で大丈夫です。'],
     gquiet: () => ['いい場所です。', 'いい感じです。', '落ち着いた一手です。'],
@@ -7216,6 +7361,7 @@ const COACH_FACTORY = () => {
     else if (d.gsave) key = 'gsave';
     else if (d.gdouble) key = 'gdouble';
     else if (d.gatari) key = 'gatari';
+    else if (d.gfu) key = 'gfu';
     else if (d.gbest) key = 'gbest';
     else if (d.gdame) key = 'gdame';
     else if (game === 'go') key = 'gquiet';
@@ -7313,7 +7459,10 @@ const THINK_TASKS_FACTORY = () => {
     goPick: (args) => NS_GO.pick(args),
     goJudge: (st, komi, ms) => NS_GO.judge(st, komi, ms),
     /** 囲碁：打った手の講評（形の講評に、読みを重ねる）。a は、打つ前の局面を先に読んでおいた結果 */
-    goReview: (before, after, i, komi, ms, a) => NS_GO.weigh(NS_GO.review(before, i), before, i, NS_GO.lossOf(before, after, i, komi, ms, a)),
+    goReview: (before, after, i, komi, ms, a) => {
+      const rv = NS_GO.review(before, i);
+      return NS_GO.fusekiReview(before, i, rv) || NS_GO.weigh(rv, before, i, NS_GO.lossOf(before, after, i, komi, ms, a));   // 布石のあいだは、読みではなく、基本の形で見る
+    },
     goOwner: (args) => NS_GO.ownership(args),
     /** 囲碁：終わりに近い局面で、まだ得をする所が残っているか。move＝その番のいちばん良い手（なければ -1） */
     goEndgame: (st, playouts) => { const e = goSpots(st, playouts); return { ...e, move: e.rough ? -1 : NS_GO.endgameMove(st, e) }; },
@@ -8501,13 +8650,14 @@ const NS_GOBOARD = (() => {
       // 印（石の上）
       // （A・B などの文字がついた点に打ったときは、文字だけを出す。重なると読めない）
       for (const [k, kind] of Object.entries(this.marks)) if (!(kind === 'last' && this.labels[k])) p.push(this._mark(+k, kind));
-      // 文字の印（A, B…）
+      // 文字の印（A, B…）。広い盤では、読めるように大きくする
+      const cols = this.view ? this.view[2] - this.view[0] + 1 : n, big = cols > 15 ? 2 : cols > 11 ? 1.4 : 1;
       for (const [k, label] of Object.entries(this.labels)) {
         const [x, y] = this.xy(+k);
         const v = this.s[k];
         const col = v === 'X' ? '#fff' : '#1d2329';
-        if (v === '.') p.push(`<circle cx="${x}" cy="${y}" r="27" fill="#e4c48a" pointer-events="none"/>`);
-        p.push(`<text x="${x}" y="${y + 15}" font-size="44" font-weight="700" fill="${col}" text-anchor="middle" pointer-events="none" font-family="'Zen Kaku Gothic New',sans-serif">${label}</text>`);
+        if (v === '.') p.push(`<circle cx="${x}" cy="${y}" r="${27 * big}" fill="#e4c48a" pointer-events="none"/>`);
+        p.push(`<text x="${x}" y="${y + 15 * big}" font-size="${44 * big}" font-weight="700" fill="${col}" text-anchor="middle" pointer-events="none" font-family="'Zen Kaku Gothic New',sans-serif">${label}</text>`);
       }
       // コーチの波紋
       for (const q of this.pings || []) {
@@ -8987,7 +9137,7 @@ const NS_STORE = (() => {
   const LEVEL_UP = { easy: 'normal', normal: 'hard', hard: 'expert', expert: 'max', max: 'max' };
   const LEVEL_DOWN = { max: 'expert', expert: 'hard', hard: 'normal', normal: 'easy', easy: 'easy' };
   /** 「じどう」の、はじめの強さ。ここにない盤は「ふつう」から（将棋の「終盤から始まる対局」は、1手詰めを習ったばかりの人が指す） */
-  const FIRST_LEVEL = { shuban: 'easy', shuban3: 'easy' }, firstLevel = (variant) => own(FIRST_LEVEL, variant) || 'normal';
+  const FIRST_LEVEL = { shuban: 'easy', shuban3: 'easy', fuseki19: 'easy' }, firstLevel = (variant) => own(FIRST_LEVEL, variant) || 'normal';
   /** 持ち点の計算で、相手の強さをどのくらいの持ち点とみなすか（目安） */
   const AI_RATING = { easy: 700, normal: 1000, hard: 1300, expert: 1600, max: 1900 };
   const RATING_K = 32;
@@ -12067,13 +12217,13 @@ const NS_PLAY = (() => {
     ].map(([ok, text]) => ({ ok, text }));
   }
   /**
-   * 決まった手数を指したところで、5つの仕事の点検を出す（チェスの10手・将棋の15手）。4つできていれば合格。
+   * 決まった手数を指したところで、5つの仕事の点検を出す（チェスの10手・将棋の15手・囲碁の20手）。4つできていれば合格。
    * list ＝ [{ ok, text }]、again ＝ もう一度はじめから、go ＝ そのまま続きを指す
    */
-  function showCheckup(ctx, coach, moves, list, { again, go }) {
+  function showCheckup(ctx, coach, moves, list, { again, go, verb = '指す' }) {
     const n = list.filter((x) => x.ok).length;
     const html = `<b>はじめの${moves}手の点検：5つのうち${n}つ</b><ul class="tenlist">${list.map((x) => `<li data-ok="${x.ok}">${x.text}</li>`).join('')}</ul>`;
-    const on = { label: 'このまま続きを指す', variant: 'ghost', onClick: go };
+    const on = { label: `このまま続きを${verb}`, variant: 'ghost', onClick: go };
     coach.say({ text: n === 5 ? 'かんぺきです！ この形なら、どこからでも戦えます。' : n === 4 ? 'いい形です！ あと1つも、つぎにやってみましょう。' : '△のところを、つぎは意識してみましょう。', mood: n >= 4 ? 'happy' : 'think' });
     // 点検の表は、スマホでは画面の下にかくれるので、見えるところまで動かす
     setTimeout(() => ctx.alive() && ctx.mount.closest('.stage')?.querySelector('.tenlist')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60);
@@ -12366,7 +12516,7 @@ const NS_PLAY = (() => {
   const VARIANT_JA = {
     chess: { pawns: 'ポーンゲーム', mini: '4×4の盤', full: '本物の盤', drill_rr: 'ルーク2枚のドリル', drill_q: 'クイーンのドリル', drill_r: 'ルーク1枚のドリル', lucena: 'ルーセナ', open10: 'はじめの10手から' },
     shogi: { mini: '3×4の盤', gogo: '5五将棋', big: '本将棋', big_ch: '駒落ちチャレンジ', shuban: '終盤から', shuban3: '3手詰めのある終盤から', kumi: 'はじめの15手から', drill_kin: '金3枚のドリル', drill_hisha: '飛車2枚のドリル', drill_ryu: '竜と金のドリル' },
-    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', chuban9: '9路盤（中盤から）', owari9: '9路盤（終わりの練習）', seme9: '9路盤（攻め合いの練習）',
+    go: { cap1: '1子取り碁', cap3: '3子取り碁', cap5: '5子取り碁', nine: '9路盤', thirteen: '13路盤', nineteen: '19路盤', fuseki19: '19路盤（はじめの20手）', chuban9: '9路盤（中盤から）', owari9: '9路盤（終わりの練習）', seme9: '9路盤（攻め合いの練習）',
       nine_ch: '9路の置き碁チャレンジ', thirteen_ch: '13路の置き碁チャレンジ' },
   };
   /**
@@ -13880,6 +14030,8 @@ const NS_PLAY = (() => {
     nine: { n: 9, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
     thirteen: { n: 13, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
     nineteen: { n: 19, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）' },
+    // はじめの20手だけを打って、布石の5つの仕事を点検する練習。そのまま続けて打てる。持ち点には数えない
+    fuseki19: { n: 19, mode: 'territory', komi: 6.5, first: 20, win: 'はじめの20手（あなたが10手）を打ちます。そのあとで、5つの仕事ができたかを点検します' },
     // 中盤の局面から始める練習（黒番・ほぼ互角）。置き石はなし、持ち点には数えない
     chuban9: { n: 9, mode: 'territory', komi: 6.5, win: '終局したとき、地とアゲハマの合計が多い方が勝ち（白にコミ6目半）',
       setup: '........./........./...X...../.....OX../.XX.XX.O./.O......./..O.O.O../........./.........' },
@@ -13895,6 +14047,31 @@ const NS_PLAY = (() => {
     suicide: 'そこは打てない点です。打つと自分の石の呼吸点がなくなります（相手の石を取れるときだけ打てます）。',
     ko: 'コウです。取られた直後は、すぐには取り返せません。ほかの場所に1手打ってからなら取り返せます。',
   };
+
+  /**
+   * 囲碁：布石の点検。moves ＝ はじめからの手順 [{ color, i }, …]。あなた（黒）の手を1つずつ、布石のきまり（GO.fuseki）と照らし合わせる
+   */
+  function fusekiScore(moves, n) {
+    const G = NS_GO, did = {}, name = (i) => G.ptName(n, i);
+    let st = { n, s: '.'.repeat(n * n), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 }, asked = 0, left = 0, low = [], mid = [];
+    for (const m of moves) {
+      if (m.color === 'X' && m.i >= 0) {
+        const list = G.fuseki(st), top = list[0], mine = G.fusekiAt(list, m.i), c = G.cornerOf(n, m.i), line = Math.min(c.u, c.v);
+        if (mine) did[mine.kind] = (did[mine.kind] || 0) + 1;
+        if (top && (top.kind === 'osae' || top.kind === 'uke' && top.v >= 85)) { asked++; if (!(mine && mine.by === top.by)) left++; }
+        if (list.length && !mine) { if (line <= 2) low.push(m.i); else if (line >= 5) mid.push(m.i); }
+      }
+      const nx = G.apply(st, m.i); if (!nx) break; st = nx;
+    }
+    const corners = did.sumi || 0, step2 = (did.shimari || 0) + (did.kakari || 0), side = (did.hiraki || 0) + (did.ooba || 0) + (did.hasami || 0);
+    return [
+      corners >= 2 ? [true, `空いている隅に、${corners}回 打った`] : [false, `空いている隅に打ったのは、${corners}回です。はじめは、隅からです`],
+      step2 ? [true, `${did.shimari ? 'シマリ（固める手）' : 'カカリ（近づく手）'}を打った`] : [false, '隅を固める手（シマリ）も、近づく手（カカリ）も、まだ打っていません'],
+      !left ? [true, asked ? '近づかれた隅を、そのままにしなかった' : '隅の星に、近づかれていない'] : [false, `近づかれた隅を、${left}回 そのままにしました`],
+      side ? [true, '辺の広い所へ打った'] : [false, '辺の広い所（3線・4線）に、まだ打っていません'],
+      low.length ? [false, `低すぎる手（1線・2線）が${low.length}回ありました（${name(low[0])}）`] : mid.length ? [false, `中央の手が、少し早いです（${name(mid[0])}）。辺が先です`] : [true, '低すぎる手も、早すぎる中央の手もない'],
+    ].map(([ok, text]) => ({ ok, text }));
+  }
 
   /**
    * 置き碁チャレンジの進み方。勝てば置き石を1つ減らし（2子の次は互先）、2回続けて負けたら1つ増やす。
@@ -13932,7 +14109,7 @@ const NS_PLAY = (() => {
     const late = !!cfg.late;               // 終わりに近い局面から始める練習
     const duel = cfg.race ? cfg.race.map(([x, y]) => (y - 1) * n + x - 1) : null;   // 攻め合いの練習：攻め合いをしている黒の石と白の石
     const ending = late || !!s.ending;     // 終わり方の練習：数える前に、どちらの勝ちかを予想してもらう
-    let handicap = capture || midgame ? 0 : (hcSaved ?? s.handicap ?? 0);
+    let handicap = capture || midgame || cfg.first ? 0 : (hcSaved ?? s.handicap ?? 0);
     let komi = handicap ? 0 : (cfg.komi ?? 6.5);
     const HC_POINTS = {
       9: [[6, 2], [2, 6], [6, 6], [2, 2], [4, 4]],
@@ -13957,7 +14134,7 @@ const NS_PLAY = (() => {
       if (lv) { const nx = lv.nextElementSibling; lv.remove(); if (nx && /いまは/.test(nx.textContent || '')) nx.remove(); }
     }
     if (challenge) { ctx.mount.appendChild(chNote); showCh(); }
-    if (!capture && !challenge && !midgame) {
+    if (!capture && !challenge && !midgame && !cfg.first) {
       const hc = el('label', 'ailevel');
       const opts = n >= 13 ? [0, 2, 3, 4, 5, 6, 9] : [0, 2, 3, 4, 5];
       hc.innerHTML = `置き石 <select data-hc>${opts.map((k) => `<option value="${k}" ${k === handicap ? 'selected' : ''}>${k ? `${k}子（コミなし）` : 'なし（互先・コミ6目半）'}</option>`).join('')}</select>`;
@@ -13984,6 +14161,7 @@ const NS_PLAY = (() => {
     const recapBox = el('div', 'recap');
     let st, history, kifu, moves, recap, tally, busy, finished, scoring, dead, owner;
     let token = 0, resultSaved = false, lastResult = null, lastMarks = {}, passOk = false;
+    let checked = false;       // はじめの20手の点検（cfg.first）を、もう出したか
     let pauseNext = 0;  // コーチが指摘した直後に、相手が待つ時間（ミリ秒）
     let moveSeq = 0;    // 打つ・もどす・最初から で増やす（形勢の見込みが前の局面のものなら使わない）
     // 形勢の見込み（目数）の読みの量。盤が広いほど1回の読みが重いので減らす
@@ -14006,7 +14184,7 @@ const NS_PLAY = (() => {
     };
     const stKey = (x) => `${x.s}${x.turn}${x.ko}`;
     const prefetchJudge = () => {
-      if (capture || !coach.on || finished || st.turn !== me) return;
+      if (capture || !coach.on || finished || st.turn !== me || G.fuseki(st).length) return;   // 布石のあいだは、読まない
       judgeCache = { key: stKey(st), p: late ? endRead(st) : NS_THINK.run('goJudge', [st, komi, 2500], 8000, () => null) };
     };
 
@@ -14090,14 +14268,14 @@ const NS_PLAY = (() => {
       history = []; recap = []; moves = [];
       kifu = [{ pos: st.s, st: { ...st }, label: handicap ? `開始（置き石${handicap}子）` : '開始', mark: {}, turn: st.turn }];
       ctx.trace?.(() => traceText(/[XO]/.test(kifu[0].pos) ? board.text(kifu[0].pos) : '', moves.map((m) => `${m.color === 'X' ? '黒' : '白'}${P(m.i)}`)));
-      busy = false; finished = false; scoring = false; dead = new Set(); owner = null; resultSaved = false; lastMarks = {}; passOk = false;
+      busy = false; finished = false; scoring = false; dead = new Set(); owner = null; resultSaved = false; lastMarks = {}; passOk = false; checked = false;
       level.newGame();
       recapBox.innerHTML = ''; kifuBox.innerHTML = '';
       tally?.flush();
       tally = makeTally('go');
       ctx.clear(); coach.clear(); setPrompt(); paint(); showCaps();
       coach.say(talker.hello());
-      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : late ? 'あなた（黒）の番です。いちばん大きいすき間は、どこでしょう。' : duel ? 'あなた（黒）の番です。△の攻め合いは、いまどうなっていますか。' : midgame ? 'あなた（黒）の番です。弱い石がないかを見てから、大きい所に打ちます。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
+      tell(capture ? 'あなたの番です。線の交わる点をタップして黒石を置きます。' : late ? 'あなた（黒）の番です。いちばん大きいすき間は、どこでしょう。' : duel ? 'あなた（黒）の番です。△の攻め合いは、いまどうなっていますか。' : midgame ? 'あなた（黒）の番です。弱い石がないかを見てから、大きい所に打ちます。' : n >= 13 ? 'あなたの番です。まず、空いている隅の3線・4線に打ちましょう。' : 'あなたの番です。最初は隅の近く（3の三・4の四のあたり）か、中央がおすすめです。');
       paintActions();
       if (!quiet && st.turn === foe) aiTurn();   // 置き碁は白（相手）から
       else prefetchJudge();
@@ -14112,6 +14290,7 @@ const NS_PLAY = (() => {
         record(m.color, m.i, m.i >= 0 ? (st.captured || []).length : 0);
       }
       lastMarks = st.last >= 0 ? { [st.last]: 'last' } : {};
+      checked = !!cfg.first && st.moves >= cfg.first;   // 点検のあとの続きなら、もう点検しない（点検の前には、途中保存を消している）
       paint(lastMarks); showCaps();
     }
     function offerResume(sv) {
@@ -14288,9 +14467,20 @@ const NS_PLAY = (() => {
       if (!capture && st.moves >= n * n * 2.5) { paint(lastMarks); return endGame(); }
       warnAtari(prev);
       goTheirs(took);
+      if (cfg.first && !checked && st.moves >= cfg.first) return firstDone();
       paintActions();
       prefetchJudge();
     };
+    /** はじめの20手の点検：5つの仕事ができたかを出す。4つできていれば合格。このまま続けて打ってもよい */
+    function firstDone() {
+      checked = true; busy = true;
+      clearSave();
+      tell(`${cfg.first}手まで打ちました。`);
+      showCheckup(ctx, coach, cfg.first, fusekiScore(moves, n), { verb: '打つ', again: reset, go: () => {
+        busy = false; ctx.clear(); saveGame();
+        tell('あなたの番です。'); paintActions(); prefetchJudge();
+      } });
+    }
 
     /** 相手の手で、自分の石がアタリになったら知らせる */
     function warnAtari(prev) {
@@ -14404,7 +14594,7 @@ const NS_PLAY = (() => {
           const lib = Object.entries(bad.marks || {}).find(([, v]) => v === 'hint');
           if (lib) pts.push({ i: +lib[0], c: 'ng' });
         }
-        if (['gedge', 'gfill', 'geye'].includes(bad?.kind)) pts.push({ i, c: 'ng' });
+        if (['gedge', 'gfuseki', 'gfill', 'geye'].includes(bad?.kind)) pts.push({ i, c: 'ng' });
         if (pts.length) board.flash(pts);
       }
       pauseNext = coach.on ? coachPause(rv, said) : 0;
@@ -14467,6 +14657,7 @@ const NS_PLAY = (() => {
       kifu.length = prev.kifuLen; moves.length = prev.movesLen; recap.length = prev.recapLen;
       kifuBox.innerHTML = ''; recapBox.innerHTML = '';
       busy = false; finished = false; scoring = false; dead = new Set();
+      if (st.moves < cfg.first) checked = false;   // 点検の前まで戻ったら、もう一度点検する
       coach.clear(); ctx.clear(); paint(); showCaps();
       coach.say({ text: pickOne(['1手もどしました。今度はどこに打ちますか？', 'やり直しです。打つ前に、呼吸点を数えてみましょう。']), mood: 'think' });
       tell('1手もどしました。もう一度どうぞ。');
@@ -16478,7 +16669,7 @@ const NS_PLAY = (() => {
     }
   }
 
-  return { dress, CHESS_SETUPS, openScore, kumiScore, GO_SETUPS, SHOGI_SHUBAN, SHUBAN, shubanStart, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
+  return { dress, CHESS_SETUPS, openScore, kumiScore, GO_SETUPS, SHOGI_SHUBAN, SHUBAN, shubanStart, fusekiScore, playChess, playShogi, playGo, goChallengeNext, KOMAOCHI, komaochiNext, komaochiStart, soloMahjong, makeTally, showMjRecap, saveDiscardMistake, saveDealInMistake, saveWinMissMistake, toPGN, toKIF, openMahjongRoutes, reviewImport, reviewImportMahjong,
     mjLog: { readMahjongLog, reviewMahjongGame, tenhouUrlInfo }, coachFace: faceSVG, recordText };
 })();
 
@@ -21495,6 +21686,141 @@ const NS_LESSON = (() => {
     reset();
   };
 
+  // ── 囲碁：布石の問題（基本の形に合う点を、盤から計算する） ─────────────
+
+  const FU_SIDE = ['上', '右', '下', '左'], FU_CORNER = ['左上', '右上', '左下', '右下'];
+  /** 隅 q から、横（'u'）・縦（'v'）にのびる辺の番号（0 上・1 右・2 下・3 左） */
+  const fuEdge = (q, dir) => (dir === 'u' ? (q & 2 ? 2 : 0) : (q & 1 ? 1 : 3));
+  /**
+   * 布石の問題の答え。{ good ＝ 正解の点の全部, near ＝ まちがいに数えない点 { 点: 理由 }, say(i) ＝ まちがいの理由, foe(i) ＝ そのあと相手が打つ点と、ひとこと }
+   * s.ask：
+   *   sumi … 空いている隅に打つ／shimari・kakari … at の石がある隅を、固める・近づく／uke … 近づいてきた石 by に、反対がわで受ける
+   *   osae … 三々に入った石 by を、広いほうから押さえる／hiraki … at の石から、すわる場所へひらく／hasami … by の石をはさむ
+   *   ooba … いちばん広い辺／tobi … はさまれた石 at を、中央へ出す／best … 盤の全体で、いちばん大きい手
+   */
+  function fuAnswer(s) {
+    const p = goSetup(s), { n } = p, st = { n, s: p.s, turn: p.turn, ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 };
+    const me = GO.COLOR_JA[p.turn], foe = GO.COLOR_JA[GO.other(p.turn)], all = GO.fuseki(st), top = all[0], kind = s.ask === 'best' ? top.kind : s.ask;
+    const own = (x) => (s.ask === 'sumi' || s.ask === 'ooba' ? true : ['uke', 'osae', 'hasami'].includes(s.ask) ? x.by === p.at(s.by) : x.from === p.at(s.at));
+    let list = s.ask === 'best' ? all.filter((x) => x.kind === kind && x.v >= top.v - 5) : all.filter((x) => x.kind === s.ask && own(x));
+    const max = Math.max(...list.map((x) => x.v)), near = {};
+    // 向きが決まっているもの（星のカカリ・押さえ・ヒラキ）と大場は、いちばん大きい点と、ほとんど同じ大きさの点だけ
+    if (['shimari', 'kakari', 'ooba'].includes(s.ask) || top?.kind === 'ooba' && s.ask === 'best') list = list.filter((x) => x.v >= max - 5 && (!x.gap || x.gap.e === list[0].gap.e && x.gap.a.t === list[0].gap.a.t));
+    if (['osae', 'hiraki'].includes(s.ask)) { for (const x of list) if (s.ask === 'hiraki' && x.v < max - 1 && x.v >= max - 4) near[x.i] = '高さがちがいます。同じ線にならべたほうが、つながりがしっかりします。'; list = list.filter((x) => x.v >= max - 1); }
+    // 盤の全体で考える問題：2番目に大きい手（ハサミなど）は、まちがいに数えない
+    if (s.ask === 'best') for (const x of all) if (!list.includes(x) && !list.some((y) => y.i === x.i) && x.v >= top.v - 15) near[x.i] ||= 'その手も、わるくありません。でも、もっと大きい所があります。';
+    const good = [...new Set(list.map((x) => x.i))], first = list[0] || {}, at = s.at ? p.at(s.at) : first.from ?? -1, by = s.by ? p.at(s.by) : first.by ?? -1, G4 = (i) => GO.cornerOf(n, i), lineOf = (i) => { const c = G4(i); return Math.min(c.u, c.v); };
+    const low = (i) => (lineOf(i) <= 2 ? `${lineOf(i)}線は、低すぎます。石の下の地が、小さくなります。` : ''), high = (i) => (lineOf(i) >= 5 ? '高すぎます。下から、入られてしまいます。' : '');
+    const gapOf = (i) => GO.sideGaps(p.s, n).filter((g) => { const e = g.e, t = e % 2 ? ((i / n) | 0) + 1 : (i % n) + 1, d = e === 0 ? ((i / n) | 0) + 1 : e === 2 ? n - ((i / n) | 0) : e === 3 ? (i % n) + 1 : n - (i % n); return d <= 6 && t > g.a.t && t < g.b.t; })[0];
+    /** 点 i が、石 at のある隅から見て、どちらがわか。sameCorner でなければ null */
+    const rel = (i, base) => { const a = G4(base), b = G4(i); return a.q !== b.q ? null : { a, b, dir: b.u - a.u > b.v - a.v ? 'u' : 'v', du: b.u - a.u, dv: b.v - a.v, touch: Math.abs(b.u - a.u) + Math.abs(b.v - a.v) === 1 }; };
+    const corner = ['osae', 'hasami'].includes(kind) ? G4(by) : at >= 0 ? G4(at) : null, apart = (a, b) => Math.max(Math.abs((a % n) - (b % n)), Math.abs(((a / n) | 0) - ((b / n) | 0)));
+    // はさまれた石：ケイマに出る手も、わるくない
+    if (kind === 'tobi') for (const k of [1, -1]) { const e = first.e, t = e % 2 ? ((at / n) | 0) + 1 : (at % n) + 1, d = e === 0 ? ((at / n) | 0) + 1 : e === 2 ? n - ((at / n) | 0) : e === 3 ? (at % n) + 1 : n - (at % n); near[GO.sideAt(n, e, t + k, d + 2)] = 'それも、中央へ出る手です（ケイマ）。でも、まわりに相手がいるときは、まっすぐとぶほうが、切られにくい形です。'; }
+    const SAY = {
+      sumi: (i) => { const { q, u, v } = G4(i), used = GO.cornerStones(p.s, n, q).length; return used && u <= 7 && v <= 7 ? 'その隅には、もう石があります。空いている隅を、さがしましょう。' : low(i) || (Math.max(u, v) > 5 && Math.min(u, v) <= 4 ? 'そこは、辺です。隅のほうが、少ない石で地になります。' : '中央は、囲うのに石がたくさんいります。隅が先です。'); },
+      shimari: (i) => { const r = rel(i, at); if (!r) return `その手では、${FU_CORNER[corner.q]}の隅は固まりません。△の石の近くに打ちます。`; if (r.touch) return '石がくっつきすぎです。1つか2つ、あいだをあけると、広く囲えます。'; const ok = G4(first.i), dir = ok.u > ok.v ? 'u' : 'v'; return r.dir !== dir && Math.max(r.b.u, r.b.v) > 4 ? 'そちらは、△の石が3線で、もう低くまもっています。すきまがあるのは、△の石が4線にいるほうです。' : low(i) || (r.b.u <= 4 && r.b.v <= 4 ? '隅の中に打ちすぎです。もう少し外から囲うと、隅が広くなります。' : high(i) || '遠すぎます。あいだに、入られてしまいます。'); },
+      kakari: (i) => { const r = rel(i, at); if (!r) return `そこからでは、${FU_CORNER[corner.q]}の${foe}は困りません。△の石の近くに打ちます。`; if (r.touch) return `くっつけて打つと、${foe}が強くなります。1つか2つ、あいだをあけて近づきます。`; const ok = G4(first.i), dir = ok.u > ok.v ? 'u' : 'v'; return Math.abs(r.du) === 1 && Math.abs(r.dv) === 1 && Math.max(r.b.u, r.b.v) > 4 ? '近すぎます。1つか2つ、あいだをあけて近づきます。' : r.b.u <= 4 && r.b.v <= 4 ? `隅の中から行くと、${foe}に外から押さえられます。外から近づきましょう。` : low(i) || (r.dir !== dir ? (Math.min(corner.u, corner.v) === 3 ? `そちらから近づくと、${foe}は反対がわで、隅を固められます。` : 'そちらは、せまいほうです。広いほうから近づくと、あとで辺へひらけます。') : high(i) || `遠すぎます。${foe}に、隅を固められてしまいます。`); },
+      uke: (i) => { const a = at >= 0 ? at : first.from, r = rel(i, a), f = rel(by, a); return !r ? `${FU_CORNER[corner.q]}の隅に、近づかれています。先に、そちらを受けましょう。` : r.touch || (Math.abs(r.du) <= 1 && Math.abs(r.dv) <= 1) ? '石に近すぎます。1つか2つ、あいだをあけて、広く受けます。' : low(i) || (Math.max(r.b.u, r.b.v) > 4 && r.dir === f.dir ? `そちらには、もう${foe}がいます。反対がわの辺が、まだ大きくあいています。` : r.b.u <= 4 && r.b.v <= 4 ? '隅の中だけを守ると、辺へ広がれません。' : high(i) || '遠すぎます。隅の石と、はなれてしまいます。'); },
+      osae: (i) => { const r = rel(i, by), other = all.find((x) => x.kind === 'osae' && x.by === by && x.i !== first.i); return i === other?.i ? `そちらから押さえると、${foe}は${FU_SIDE[fuEdge(corner.q, first.keep)]}の辺へのびます。${me}に大事な、広いほうの辺です。` : !r || Math.max(r.b.u, r.b.v) > 6 ? '三々の石を、そのままにすると、隅も辺も取られてしまいます。' : `そこでは、${foe}がのびるのを、止められません。三々の石の、すぐとなりに打ちます。`; },
+      hiraki: (i) => { const e = first.e, t = (k) => (e % 2 ? ((k / n) | 0) + 1 : (k % n) + 1), d = (k) => (e === 0 ? ((k / n) | 0) + 1 : e === 2 ? n - ((k / n) | 0) : e === 3 ? (k % n) + 1 : n - (k % n)), dt = (t(i) - t(at)) * first.side; const end = GO.sideStones(p.s, n, e).map((z) => (z.t - t(at)) * first.side).filter((x) => x > 0).sort((x, y) => x - y)[0] ?? 99; return d(i) > 6 || Math.abs(dt) > first.step + 5 || dt >= end ? 'そこでは、△の石のすわる場所ができません。辺にそって、ひらきます。' : dt < 0 ? `そちらには、${foe}がいて、せまい向きです。広いほうへ、ひらきます。` : d(i) <= 2 ? `${d(i)}線は、低すぎます。△の石と同じ高さで、ひらきます。` : d(i) >= 5 ? '高すぎます。下から、入られてしまいます。' : dt < first.step ? 'せますぎます。もう少し、広くひらけます。' : `広すぎます。${foe}が、あいだに入ってきます。`; },
+      hasami: (i) => { const r = rel(i, by), c = GO.fuseki(st).find((x) => x.kind === 'hasami' && x.by === by), a = c ? G4(c.from) : null, dir = corner.u > corner.v ? 'u' : 'v', f = G4(i), far = dir === 'u' ? f.u - corner.u : f.v - corner.v, side = dir === 'u' ? f.v : f.u; return f.q === corner.q || r ? (r.touch ? `くっつけると、${foe}が強くなります。1つか2つ、あいだをあけてはさみます。` : a && far <= 0 ? `そちらから打つと、${foe}は反対がわの広い辺へ、ひらけます。` : side <= 2 ? `${side}線は、低すぎます。` : side >= 5 ? '高すぎます。下を通って、ひらかれてしまいます。' : `遠すぎます。${foe}は、2間にひらいて、すわれます。`) : side > 6 || side <= 0 ? `そこでは、${foe}がひらくのを、じゃまできません。` : `遠すぎます。${foe}は、2間にひらいて、すわれます。`; },
+      ooba: (i) => { const g = gapOf(i), best = first.gap; if (lineOf(i) >= 7) return '中央より、辺の広い所が先です。'; if (g && g.e === best.e && g.a.t === best.a.t) return low(i) || high(i) || 'もう石がある所に、近すぎます。広い所の、まん中あたりに打ちましょう。'; return g && g.size > 1 ? `そこは、石と石のあいだが${g.size}本です。${FU_SIDE[best.e]}の辺は、${best.size}本あいています。` : `そこより広い辺が、まだあります。`; },
+      tobi: (i) => { const dx = Math.abs((i % n) - (at % n)), dy = Math.abs(((i / n) | 0) - ((at / n) | 0)), r = dx + dy; return i === GO.sideAt(n, first.e, first.e % 2 ? ((at / n) | 0) + 1 : (at % n) + 1, Math.min(G4(at).u, G4(at).v) + 3) ? '2つあけると、あいだを切られやすくなります。1つだけあけて、とびましょう。' : r === 1 ? 'となりにのびるだけでは、追いつかれてしまいます。1つあけて、とびましょう。' : r <= 4 ? 'その向きでは、まだ中央へ出られません。盤のまん中のほうへ、1つあけてとびます。' : 'そこも大きい所です。でも、はさまれた△の石が、弱いままです。'; },
+      best: (i) => {
+        // 正しい場所の近くなら、その形についての理由。遠ければ、もっと大きい所があることだけを言う（場所は言わない）
+        const c = G4(i), close = kind === 'ooba' ? gapOf(i)?.e === first.gap.e && gapOf(i).a.t === first.gap.a.t : ['hiraki', 'tobi', 'hasami'].includes(kind) ? apart(i, at >= 0 ? at : by) <= 5 : c.q === first.q && Math.max(c.u, c.v) <= 8;
+        if (close) return SAY[kind](i);
+        const l = GO.fusekiReview(st, i, { level: 'ok', lines: [] })?.lines[0], where = l?.kind === 'gfuseki' && /^打った所は/.test(l.why) ? `${l.why.split('。')[0]}。` : '';
+        return `${l?.kind === 'gfuseki' ? l.what : 'もっと大きい所があります。'}${where}`;
+      },
+    };
+    const LOST = {
+      sumi: `空いていた隅に、${foe}が先に打ちました。`, shimari: `${foe}に、先に近づかれました（カカリ）。もう、かんたんには固められません。`, kakari: (() => { const c = first.from != null ? G4(first.from) : {}; return `${foe}に、先に固められました（シマリ）。${c.u === 4 && c.v === 4 ? `隅のまわりが、大きな${foe}の場所になりました。` : `この隅は、ほとんど${foe}の地です。`}`; })(),
+      uke: `反対がわからも、近づかれました（両ガカリ・りょうがかり）。隅の石が、はさまれています。`, osae: `${foe}に、広いほうへ出られました。`, hiraki: `ひらく場所に、${foe}が先に打ちました。△の石は、すわる場所がありません。`,
+      hasami: `${foe}は、2間にひらきました。もう、すわる場所があります。`, ooba: `いちばん広い辺に、${foe}が先に打ちました。`, tobi: `${foe}に、頭を押さえられました。△の石は、中央へ出られません。`,
+    };
+    // 1回目のまちがいでは、相手がどこに打つかは見せない（正解の点が分かってしまうため）。言葉だけで伝える
+    const SOON = {
+      sumi: `空いている隅に、${foe}が先に打ってしまいます。`, shimari: `${foe}に先に近づかれて、固められなくなります。`, kakari: `${foe}に、先に固められてしまいます。`, uke: `反対がわからも近づかれて、隅の石がはさまれます。`, osae: `${foe}が、広いほうへ出てきます。`,
+      hiraki: `${foe}に先に打たれて、すわる場所がなくなります。`, hasami: `${foe}は2間にひらいて、すわってしまいます。`, ooba: `いちばん広い辺に、${foe}が先に打ってしまいます。`, tobi: `${foe}に頭を押さえられて、中央へ出られなくなります。`,
+    };
+    /** まちがいの手 i のあとに、相手が打つ点。i と近すぎるときは、打たない（理由だけを言う）。soon ＝ 点を見せないときの言い方（なければ、いつでも見せてよい） */
+    const foeMove = (i) => {
+      if (kind === 'hiraki' && first.e != null) {
+        const e = first.e, t = (k) => (e % 2 ? ((k / n) | 0) + 1 : (k % n) + 1), d = e === 0 ? ((i / n) | 0) + 1 : e === 2 ? n - ((i / n) | 0) : e === 3 ? (i % n) + 1 : n - (i % n), dt = (t(i) - t(at)) * first.side;
+        if (d >= 3 && d <= 4 && dt > first.step && dt <= first.step + 4) { const mid = GO.sideAt(n, e, t(at) + first.side * ((dt + 1) >> 1), 3); if (p.s[mid] === '.') return { to: mid, say: `${foe}が、あいだに入ってきました（打ち込み・うちこみ）。△の石と、つながれません。` }; }
+        if (dt > 0 && d <= 6) return null;
+      }
+      if (kind === 'ooba') { const g = gapOf(i); if (g && g.e === first.gap.e && g.a.t === first.gap.a.t) return null; }
+      const to = good.find((k) => apart(k, i) >= 2); if (to == null) return null;
+      return { to, say: LOST[kind], soon: SOON[kind] };
+    };
+    return { p, st, good, near, list, first, kind, at, by, say: (i) => (s.says?.[`${(i % n) + 1},${((i / n) | 0) + 1}`]) || SAY[s.ask](i), foe: foeMove };
+  }
+
+  /** 布石の1手を打つ問題。まちがえると、理由と、そのあと相手がどこに打つかを、盤の上で見せる */
+  STEPS.gfu = (ctx) => {
+    const s = ctx.step, a = fuAnswer(s), { p, good } = a, { n } = p, base = { ...goMarksOf(p, s.marks) };
+    /** 文に「△」が出てくるとき、その石に印をつける（盤の全体で考える問題は、はじめは印がない） */
+    const tri = (text) => (/△/.test(text) && a.at >= 0 ? { [a.at]: 'tri' } : {});
+    for (const v of [s.at, s.ask === 'uke' || s.ask === 'osae' || s.ask === 'hasami' ? s.by : null]) if (v != null) base[p.at(v)] = 'tri';
+    ctx.prompt(s.prompt);
+    const board = goBoard(ctx, p, s);
+    let hold = null, tries = 0, token = 0, shown = false;
+    const paint = (pos = p.s, m = {}) => board.setPosition(pos, { ...Object.fromEntries(Object.entries(base).filter(([i]) => pos[i] !== '.')), ...m }, { turn: p.turn });
+    const answerMarks = () => Object.fromEntries(good.map((i) => [i, 'ok']));
+    const later = (ms, fn) => { const my = ++token; setTimeout(() => { if (my === token && ctx.alive() && !ctx.isSolved()) fn(); }, ms); };
+    const again = () => { hold = null; token++; ctx.clear(); paint(p.s, shown ? answerMarks() : {}); buttons(); };
+    const tap = (i) => {
+      if (ctx.isSolved()) return;
+      if (hold) return Date.now() - hold < 600 ? undefined : again();
+      if (p.s[i] !== '.') return;
+      const r = GO.play(p.s, n, i, p.turn, -1);
+      if (r.illegal) return ctx.say(`<b>そこには打てません</b>${GO_ILLEGAL_JA[r.illegal]}`, 'ng');
+      sfx.place('go');
+      if (good.includes(i)) {
+        board.onPick = null;
+        paint(r.s, { [i]: 'last' });
+        return ctx.solved(`<b>その通り</b>${s.why || ''}`);
+      }
+      paint(r.s, { [i]: 'last' });
+      if (a.near[i]) { ctx.say(`<b>おしい手です</b>${a.near[i]}`); hold = Date.now(); ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: again }]); return showBelow(ctx); }
+      ctx.miss(); tries++;
+      const why = a.say(i), foe = a.foe(i), next = foe && !(tries === 1 && foe.soon) ? foe : null, all = { ...tri(why + (next?.say || '')), [i]: 'last' };
+      paint(r.s, all);
+      const hint = s.hint ? `<br><span class="note">ヒント：${s.hint}</span>` : '';
+      ctx.say(`<b>ちがいます</b>${why}${next ? '' : `${foe ? `このままだと、${foe.soon}` : ''}${hint}`}`, 'ng');
+      hold = Date.now();
+      ctx.actions([{ label: 'もう一度', variant: 'tone', onClick: again }]);
+      showBelow(ctx);
+      if (next) later(1000, () => {
+        const z = GO.play(r.s, n, next.to, GO.other(p.turn), -1); if (z.illegal) return;
+        sfx.place('go');
+        paint(z.s, { ...all, [i]: 'ng', [next.to]: 'last' });
+        ctx.say(`<b>ちがいます</b>${why}<strong>${next.say}</strong>${hint}`, 'ng');
+        showBelow(ctx);
+      });
+    };
+    const buttons = () => ctx.actions([
+      { label: 'ヒント', variant: 'ghost', onClick: () => { if (hold) return; ctx.miss(); ctx.say(`<b>ヒント</b>${s.hint}`); showBelow(ctx); } },
+      ...(tries >= 2 ? [{ label: '答えを見る', variant: 'ghost', onClick: () => { if (hold) return; ctx.miss(); shown = true; paint(p.s, answerMarks()); ctx.say(`<b>答えは、緑の${good.length > 1 ? '点のどれか' : '点'}です</b>盤で打ってみてください。`); showBelow(ctx); } }] : [])]);
+    paint(); buttons();
+    board.pickTwice(tap, () => NS_GOBOARD.confirmOn() && !hold);
+  };
+  /** 自己診断・テスト用：布石の問題がおかしくないか。だめなところを文の配列で返す */
+  function fuErrors(s) {
+    const a = fuAnswer(s), { n, s: b } = a.p, [x0, y0, x1, y1] = s.view || [0, 0, n - 1, n - 1], out = [], see = (i) => i % n >= x0 && i % n <= x1 && ((i / n) | 0) >= y0 && ((i / n) | 0) <= y1;
+    if (!a.good.length) return ['答えの点がない'];
+    if (!a.good.every(see)) out.push('答えの点が、見える範囲の外にある');
+    for (let i = 0; i < n * n; i++) {
+      if (b[i] !== '.' || !see(i) || a.good.includes(i)) continue;
+      const t = a.near[i] || a.say(i), f = a.near[i] ? null : a.foe(i);
+      if (!t || /undefined|NaN/.test(t + (f ? f.say : '')) || (f && (b[f.to] !== '.' || f.to === i))) out.push(`${GO.ptName(n, i)}に打ったときの反応がおかしい`);
+    }
+    return out;
+  }
+
   /** 地・呼吸点・結果を数えて答える。答えは盤から計算する（手で数えた数字を書かない） */
   STEPS.gcount = (ctx) => {
     const s = ctx.step;
@@ -23066,5 +23392,5 @@ const NS_LESSON = (() => {
     return b;
   }
 
-  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, tsume3Errors, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, krLink, krTable, krValue, krLeft, kiruErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, showFigure };
+  return { LessonRunner, stepKeys, legacyStepKeys, stepIndexOf, goSolutions, lifeErrors, raceWhy, kachiErrors, kachiLook, kachiJudge, kachiNext, endErrors, endCount, endRun, endStart, chessReply, scanSpots, pickAnswer, spotAnswer, openNote, shogiReply, kumiNote, checkWays, mateAnswer, tsumeReply, tsumeSay, tsume3Errors, moveKey, ykEval, ykRows, ykDora, ykPinfu, ykWhyNot, ykName, krLink, krTable, krValue, krLeft, kiruErrors, TSUME_BOOK, tsumeKey, shogiMoveKey, reachScene, fuAnswer, fuErrors, showFigure };
 })();

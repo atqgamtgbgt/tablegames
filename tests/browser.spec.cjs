@@ -501,6 +501,105 @@ test('Go endgame problems count the loss on the board, captured stones are fille
   await expect(said).toContainText('勝ちました');
 });
 
+test('Go full-board openings: the first mistake gives only a reason, the second shows where White goes, and the first twenty moves are checked', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), stones = page.locator('.goban circle[r="46.5"]'), slow = { timeout: 15000 };
+  const at = (x, y) => page.locator(`.goban .gp[data-sq="${(y - 1) * 19 + x - 1}"]`), confirm = (v) => page.evaluate((v) => NS_SETTINGS.settings.set('goConfirm', v), v), triangles = page.locator('.goban path[stroke-width="7"]');
+
+  // 1回目のまちがいは、理由だけ（白がどこに打つかは見せない）。2回目は、白の手を盤で見せて、「答えを見る」も出る
+  await open(page, 'go/go.fu-shimari');
+  await confirm(false);
+  await button('わかった').click();
+  await expect(stones).toHaveCount(1);
+  await at(3, 14).click();
+  await expect(said).toContainText('そちらは、△の石が3線で、もう低くまもっています');
+  await expect(said).toContainText('このままだと、白に先に近づかれて、固められなくなります。');
+  await page.waitForTimeout(1300);
+  await expect(stones).toHaveCount(2);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(1);
+  await at(8, 11).click();
+  await expect(said).toContainText('白に、先に近づかれました（カカリ）', slow);
+  await expect(stones).toHaveCount(3);
+  await button('もう一度').click();
+  await button('答えを見る').click();
+  await expect(page.locator('.goban circle[r="24"]')).toHaveCount(4);   // 条件に合う点は、全部正解
+  await at(6, 17).click();
+  await expect(said).toContainText('その通り');
+  await expect(button('次へ')).toBeVisible();
+
+  // 答えの形に近い手は、まちがいに数えない。仮置き（2回タップ）でも打てる
+  await open(page, 'go/go.fu-hiraki/2');
+  await confirm(true);
+  await at(9, 16).click();
+  await expect(stones).toHaveCount(4);
+  await at(9, 16).click();
+  await expect(said).toContainText('おしい手です');
+  await button('もう一度').click();
+  await confirm(false);
+  await at(13, 17).click();
+  await expect(said).toContainText('白が、あいだに入ってきました（打ち込み・うちこみ）', slow);   // 答えの点ではないので、1回目から見せる
+  await button('もう一度').click();
+  await at(9, 17).click();
+  await expect(said).toContainText('2間ビラキです');
+
+  // 盤の全体で考える問題：はじめは印がなく、正しい場所の近くに打つと、その石に△がつく。とばしたあとに白の手が出ない
+  await open(page, 'go/go.fu-kyuba/4');
+  await expect(triangles).toHaveCount(0);
+  await at(12, 10).click();
+  await expect(said).toContainText('すわる場所のない石が、そのままです。打った所は中央です。');
+  await button('もう一度').click();
+  await at(4, 6).click();
+  await expect(said).toContainText('せますぎます。もう少し、広くひらけます。');
+  await button('もう一度').click();
+  await at(17, 9).click();
+  await expect(said).toContainText('△の石は、すわる場所がありません', slow);
+  await expect(triangles).toHaveCount(1);
+  await button('もう一度').click();
+  await at(3, 8).click();
+  await expect(said).toContainText('その通り');
+  // 文字の印は、広い盤では大きく出る
+  await open(page, 'go/go.fu-nani/4');
+  await expect(page.locator('.goban text[font-size="88"]')).toHaveCount(3);
+
+  // はじめの20手：相手は空いている隅から打つ。コーチは、布石のきまりで見る。20手たつと、5つの仕事を点検して、続きも打てる
+  await open(page, 'go/go.fu-play');
+  await button('わかった').click();
+  const stage = page.locator('.stage'), save = () => page.evaluate(() => JSON.parse(localStorage.getItem('bangi.go.save.fuseki19') || '{"moves":[]}').moves.map((m) => m.i));
+  await expect(stage).toContainText('まず、空いている隅の3線・4線に打ちましょう');
+  await expect(stage.locator('select[data-hc]')).toHaveCount(0);
+  await at(16, 4).click();
+  await expect(stage).toContainText('空いている隅に打ちました', slow);
+  await expect.poll(async () => (await save()).length, slow).toBe(2);
+  expect(await page.evaluate((i) => { const c = NS_GO.cornerOf(19, i); return c.q !== 1 && Math.min(c.u, c.v) >= 3 && Math.max(c.u, c.v) <= 5; }, (await save())[1])).toBe(true);
+  await at(10, 10).click();
+  await expect(stage).toContainText('まだ、空いている隅があります', slow);
+  await expect(stage.locator('a[href="#/go/go.fu-nani"]').first()).toBeAttached();
+  await expect.poll(async () => (await save()).length, slow).toBe(4);
+  await button('1手もどす').click();
+  await expect.poll(async () => (await save()).length, slow).toBe(2);
+  const good = async () => {   // いまの局面で、いちばん大きい手（なければ、空いている4線の点）
+    const i = await page.evaluate((list) => { const G = NS_GO; let st = { n: 19, s: '.'.repeat(361), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 }; for (const m of list) st = G.apply(st, m); return G.fuseki(st)[0]?.i ?? [...st.s].findIndex((c, q) => c === '.' && Math.min(G.cornerOf(19, q).u, G.cornerOf(19, q).v) === 4 && !G.play(st.s, 19, q, 'X', st.ko).illegal); }, await save());
+    await at((i % 19) + 1, ((i / 19) | 0) + 1).click();
+  };
+  for (let k = 2; k < 20; k += 2) {
+    await good();
+    if (k < 18) await expect.poll(async () => (await save()).length, { timeout: 40000 }).toBe(k + 2);
+  }
+  await expect(page.locator('.tenlist li')).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.tenlist li').first()).toHaveText('空いている隅に、2回 打った');
+  await button('このまま続きを打つ').click();
+  await expect(stage).toContainText('あなたの番です');
+  await expect.poll(async () => (await save()).length, slow).toBe(20);
+  await open(page, 'go/go.fu-play');
+  await button('わかった').click();
+  await button('続きから打つ').click();
+  await expect(stage).toContainText('前回の続きです。あなたの番です。');
+  await good();
+  await expect.poll(async () => (await save()).length, { timeout: 40000 }).toBe(22);
+  await expect(page.locator('.tenlist')).toHaveCount(0);   // 点検は、もう出ない
+});
+
 test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
   const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
   const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click();

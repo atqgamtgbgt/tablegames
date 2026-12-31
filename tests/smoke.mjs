@@ -9,10 +9,10 @@ const css = get('assets/style.css'), sw = get('sw.js'), manifest = JSON.parse(ge
 const totalJs = [core, data, words, ui].join('\n');
 assert.ok(statSync(path('index.html')).size < 10000, 'HTML should remain small');
 for (const asset of ['core', 'curriculum', 'words', 'app']) {
-  assert.ok(html.includes('./assets/' + asset + '.js?v=28'), 'missing versioned deferred JS: ' + asset);
+  assert.ok(html.includes('./assets/' + asset + '.js?v=29'), 'missing versioned deferred JS: ' + asset);
 }
 assert.ok(html.includes('defer') && !html.includes('type="module"'), 'ordered deferred scripts expected');
-assert.ok(html.includes('./assets/style.css?v=28') && html.includes('./manifest.webmanifest'));
+assert.ok(html.includes('./assets/style.css?v=29') && html.includes('./manifest.webmanifest'));
 assert.ok(!html.includes('data:font/'));
 for (const marker of ['const NS_CHESS', 'const NS_SHOGI', 'const NS_STORE', 'trainingMinutes: 15']) {
   assert.ok(core.includes(marker), 'core feature missing: ' + marker);
@@ -31,7 +31,7 @@ for (const f of ['assets/core.js', 'assets/curriculum.js', 'assets/words.js', 'a
 assert.ok(css.includes('.training__select') && css.includes('.pboard__fill'));
 assert.equal(manifest.start_url, './');
 assert.ok(manifest.icons.length >= 2);
-for (const path of ['core.js?v=28', 'curriculum.js?v=28', 'words.js?v=28', 'app.js?v=28', 'style.css?v=28'])
+for (const path of ['core.js?v=29', 'curriculum.js?v=29', 'words.js?v=29', 'app.js?v=29', 'style.css?v=29'])
   assert.ok(sw.includes(path), 'offline cache missing: ' + path);
 assert.ok(!sw.includes('fetch(event.request).then'), 'SW should not cache API traffic');
 console.log('PASS: scripts, order, caching, coaching, time selector, four games');

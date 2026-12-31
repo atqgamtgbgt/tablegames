@@ -1944,6 +1944,13 @@ const NS_APP = (async () => {
           for (const e of NS_LESSON.endErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
           continue;
         }
+        if (st.type === 'gfu') {
+          // 布石の1手：盤から計算した答えの点が、見える範囲にあるか。ほかの点に打ったときも、理由と相手の手が出せるか
+          gos++;
+          for (const e of NS_LESSON.fuErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          if (gos % 10 === 0) await breathe();
+          continue;
+        }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
         gos++;
         try {
