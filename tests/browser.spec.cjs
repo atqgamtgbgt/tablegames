@@ -600,6 +600,134 @@ test('Go full-board openings: the first mistake gives only a reason, the second 
   await expect(page.locator('.tenlist')).toHaveCount(0);   // 点検は、もう出ない
 });
 
+test('Go ko fights: the ko cannot be retaken at once, a small threat is ignored on the board, and the last game is won by winning the ko', async ({ page }) => {
+  const stage = page.locator('.stage'), said = stage.locator('.feedback'), button = (name) => stage.getByRole('button', { name, exact: true }), slow = { timeout: 20000 };
+  const at = (x, y) => page.locator(`.goban .gp[data-sq="${(y - 1) * 9 + x - 1}"]`), confirm = (v) => page.evaluate((v) => NS_SETTINGS.settings.set('goConfirm', v), v);
+  const stones = page.locator('.goban circle[r="46.5"]'), triangles = page.locator('.goban path[stroke-width="7"]');
+
+  // 取られたばかりのコウには、すぐに打てない。まちがいには数えず、理由だけを言う
+  await open(page, 'go/go.kou-zai/2');
+  await confirm(false);
+  await expect(stage).toContainText('白がコウを取ったばかりです。黒は、すぐには取り返せません。');
+  const first = await stones.count();
+  await at(7, 2).click();
+  await expect(said).toContainText('先に、ほかの所に1手打ちます');
+  await expect(stones).toHaveCount(first);
+  await at(5, 5).click();
+  await expect(said).toContainText('色のうすい所は、この問題では使いません');
+
+  // 1回目のまちがいは、理由と、白の1手だけ。2回目は、どうなるかを最後まで見せて、「答えを見る」も出る
+  await at(2, 1).click();
+  await expect(said).toContainText('つぎに取れるのは、白石1個だけです。白は受けずに、コウを終わらせます。');
+  await expect(said).toContainText('白が、コウを終わらせました。', slow);
+  await expect(stones).toHaveCount(first - 1);   // 黒の1手と白の1手で、黒石3個が取られた
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(first);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await at(1, 2).click();
+  await expect(said).toContainText(/黒石3個を取られました。|白石1個を取りました。/, slow);
+  await button('もう一度').click();
+  await button('答えを見る').click();
+  await expect(said).toContainText('答えは、緑の点です');
+
+  // コウ材を打つ → 白が受ける → コウを取る → 白はコウ材がない → コウを終わらせる
+  await at(9, 7).click();
+  await expect(said).toContainText('白が、受けました。', slow);
+  await at(7, 2).click();
+  await expect(said).toContainText('白は、もうコウ材がありません。', slow);
+  await at(7, 1).click();
+  await expect(said).toContainText('コウに勝ちました', slow);
+  await expect(button('終える')).toBeVisible();
+
+  // 勝てるけれど、分かりにくい手は、まちがいに数えない。仮置き（2回タップ）でも打てる
+  await open(page, 'go/go.kou-ukeru/3');
+  await confirm(true);
+  const two = await stones.count();
+  await at(7, 3).click();
+  await expect(stones).toHaveCount(two);
+  await at(7, 3).click();
+  await expect(said).toContainText('それでも、コウには勝てます');
+  await button('もう一度').click();
+  await confirm(false);
+  await at(9, 1).click();
+  await expect(said).toContainText('その通り', slow);
+
+  // コウのある9路盤：盤の下に、コウの大きさとコウ材の数。相手もコーチも、最後まで読んで打つ
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 1つ');
+  await expect(triangles).toHaveCount(3);
+  await expect(stage.locator('select[data-hc]')).toHaveCount(0);
+  /** いまの局面で、正しい手（good）・まちがいの手（bad）・コウ争いの途中か（live） */
+  const now = () => page.evaluate(() => {
+    const G = NS_GO, C = NS_PLAY.GO_SETUPS.kou9, sv = JSON.parse(localStorage.getItem('bangi.go.save.kou9') || 'null'), B = C.boards[sv ? sv.no : NS_SETTINGS.settings.get('go.kou9.next') || 0], s = B.setup.split('/').join(''), ko0 = B.ko ? (B.ko[1] - 1) * 9 + B.ko[0] - 1 : -1;
+    let st = { n: 9, s, turn: 'X', ko: ko0, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 };
+    for (const m of sv ? sv.moves : []) st = G.apply(st, m.i);
+    const R = NS_KOU.whole(9, s, C.kou), x = { s: st.s, ko: st.ko, turn: st.turn }, k = R.koIsle({ s, ko: ko0, turn: 'X' }), live = !R.settled(x, k), r = live && st.turn === 'X' ? R.right(x, k) : null;
+    return { moves: st.moves, turn: st.turn, live, why: r?.why, good: r?.right[0], bad: r?.list.filter((v) => v.i >= 0 && !r.right.includes(v.i) && !r.near.includes(v.i)).at(-1)?.i };
+  });
+  const mine = async (moves) => { await expect.poll(async () => { const p = await now(); return p.turn === 'X' ? p.moves : -1; }, slow).toBe(moves); await expect(stage).not.toContainText('相手が考えています'); return now(); }, tap = (i) => page.locator(`.goban .gp[data-sq="${i}"]`).click();
+  let p = await now();
+  expect(p.why).toBe('take');
+  await tap(p.bad);
+  await expect(stage).toContainText('先に、コウを取るところでした。', slow);
+  await expect(stage.locator('a[href="#/go/go.kou-saki"]').first()).toBeAttached();
+  await mine(2);
+  await button('1手もどす').click();
+  await expect.poll(async () => (await now()).moves).toBe(0);
+  await tap((await now()).good);
+  p = await mine(2);
+  expect(p.why).toBe('guard');
+  // パスは、一度たしかめる。ヒントは、1回目は言葉だけ、もう一度押すと場所が出る
+  await button('パス').click();
+  await expect(said).toContainText('まだ、コウ争いが続いています');
+  await button('打ち続ける').click();
+  await button('もう終わり？').click();
+  await expect(said).toContainText('コウ争いが、続いています');
+  await button('ヒント').click();
+  await expect(said).toContainText('いま、白が打った所を見ましょう。ほうっておくと、黒石');
+  await button('ヒント').click();
+  await expect(stage).toContainText('私なら', slow);
+  // 途中でやめて、つづきから（つぎの局面の番号が変わっていても、とちゅうの局面にもどる）
+  await page.evaluate(() => NS_SETTINGS.settings.set('go.kou9.next', 2));
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await button('続きから打つ').click();
+  for (let q = 0; q < 12 && p.live; q++) {
+    await tap(p.good);
+    await expect.poll(async () => { const z = await now(); return z.turn === 'X' && z.moves > p.moves; }, slow).toBe(true);
+    await expect(stage).not.toContainText('相手が考えています', slow);
+    p = await now();
+  }
+  await expect(stage).toContainText('コウ争いは、黒の勝ちです。');
+  await expect(triangles).toHaveCount(0);
+  for (let q = 0; q < 6 && !(await button('黒の勝ち').count()); q++) { await button('パス').click(); await expect(stage).not.toContainText('相手が考えています', slow); await page.waitForTimeout(400); }
+  await button('黒の勝ち').click();
+  await expect(said).toContainText('予想どおりです', slow);
+  await button('この結果で終える').click();
+  await expect(said).toContainText('勝ちました');
+  await expect(said).toContainText('ちがう局面が出ます');
+  expect(await page.evaluate(() => NS_SETTINGS.settings.get('go.kou9.next'))).toBe(1);
+  // つぎの局面は、白がコウを取ったところから。すぐには取り返せない
+  await button('もう一局').click();
+  await expect(stage).toContainText('白が、コウを取ったところです（○）。');
+  await expect(stage).toContainText('コウに勝つと：△の黒石3個が助かります');
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 0つ');
+  p = await now();
+  expect([p.moves, p.why]).toEqual([0, 'zai']);
+  await at(2, 3).click();
+  await expect(said).toContainText('取られた直後は、すぐには取り返せません');
+  await tap(p.good);
+  await expect(stage).toContainText('良いコウ材です', slow);
+  expect((await mine(2)).why).toBe('take');
+  // 3つ目の局面：白には、小さいコウ材もある。数えるのは、コウより大きいものだけ
+  await page.evaluate(() => { localStorage.removeItem('bangi.go.save.kou9'); NS_SETTINGS.settings.set('go.kou9.next', 2); });
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 1つ');
+  expect(await page.evaluate(() => { const C = NS_PLAY.GO_SETUPS.kou9, s = C.boards[2].setup.split('/').join(''), R = NS_KOU.whole(9, s, C.kou), x = { s, ko: -1, turn: 'X' }; return new Set(R.threats(x, 'O', R.koIsle(x)).map((t) => t.isle)).size; })).toBe(2);
+});
+
 test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
   const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
   const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click();

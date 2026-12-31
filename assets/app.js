@@ -1951,6 +1951,13 @@ const NS_APP = (async () => {
           if (gos % 10 === 0) await breathe();
           continue;
         }
+        if (st.type === 'gkou') {
+          // コウ争い：正しく打てば最後まで進むか。まちがいの手の理由と、白の手の説明が出せるか
+          gos++;
+          for (const e of NS_LESSON.kouErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          if (gos % 10 === 0) await breathe();
+          continue;
+        }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
         gos++;
         try {
