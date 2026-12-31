@@ -142,6 +142,11 @@ button { font: inherit; color: inherit; }
 .lrow__d { font-size: .8rem; color: var(--chalk-dim); }
 .lrow__s { font-size: .78rem; color: var(--chalk-dim); white-space: nowrap; }
 .lrow[data-s="done"] .lrow__s { color: var(--tone); }
+/* 似たレッスンの案内：一覧の「くわしくは◯章」「◯章の復習」と、レッスンのはじめ・終わりの文 */
+.lrow__r { display: inline-block; margin-top: .35rem; padding: .06rem .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .72rem; line-height: 1.5; color: var(--chalk-dim); }
+.simi { margin: 0 0 1.1rem; padding: .6rem .8rem; border-radius: var(--r-sm); background: color-mix(in srgb, var(--tone) 9%, transparent); font-size: .86rem; line-height: 1.7; color: var(--sumi-soft); }
+.simi p { margin: 0; word-break: auto-phrase; }
+.simi__go { display: flex; align-items: center; min-height: 2.75rem; margin-bottom: -.3rem; padding: .35rem 0; line-height: 1.5; color: color-mix(in srgb, var(--tone) 60%, var(--sumi)); word-break: auto-phrase; }
 
 /* ── レッスン本体 ─────────────────────────────────────── */
 .stage {

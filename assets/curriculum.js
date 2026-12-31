@@ -8467,7 +8467,7 @@ const NS_DDOJO4 = (() => {
     const pc = p.st.board[m.from];
     return `${to}${S.PIECE_JA[(pc.startsWith('+') ? '+' : '') + pc.replace('+', '').toUpperCase()]}${m.promote ? '成' : ''}`;
   };
-  const AG = [{"st": {"board": {"13": "n", "31": "k", "43": "B", "51": "p", "99": "K"}, "hands": {"b": {"R": 1, "S": 1}, "w": {"R": 1, "B": 1, "G": 4, "S": 3, "N": 3, "L": 4, "P": 17}}, "turn": "b"}, "mv": {"drop": "R", "to": "32"}, "blockable": false}, {"st": {"board": {"11": "s", "22": "k", "41": "B", "43": "g", "99": "K"}, "hands": {"b": {"G": 1}, "w": {"R": 2, "B": 1, "G": 2, "S": 3, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "G", "to": "23"}, "blockable": false}, {"st": {"board": {"11": "k", "13": "G", "51": "+B", "99": "K"}, "hands": {"b": {"N": 1}, "w": {"R": 2, "B": 1, "G": 3, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "51", "to": "33", "promote": false}, "blockable": true}, {"st": {"board": {"62": "L", "71": "+B", "92": "k", "99": "K"}, "hands": {"b": {"B": 1, "L": 1}, "w": {"R": 2, "G": 4, "S": 4, "N": 4, "L": 2, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "74"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}, {"st": {"board": {"31": "k", "33": "G", "44": "R", "51": "p", "99": "K"}, "hands": {"b": {"L": 1}, "w": {"R": 1, "B": 2, "G": 3, "S": 4, "N": 4, "L": 3, "P": 17}}, "turn": "b"}, "mv": {"from": "44", "to": "42", "promote": true}, "blockable": false}, {"st": {"board": {"31": "k", "52": "+R", "99": "K"}, "hands": {"b": {"B": 2}, "w": {"R": 1, "G": 4, "S": 4, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "13"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}];
+  const AG = [{"st": {"board": {"13": "n", "31": "k", "43": "B", "51": "p", "99": "K"}, "hands": {"b": {"R": 1, "S": 1}, "w": {"R": 1, "B": 1, "G": 4, "S": 3, "N": 3, "L": 4, "P": 17}}, "turn": "b"}, "mv": {"drop": "R", "to": "32"}, "blockable": false}, {"st": {"board": {"11": "s", "22": "k", "41": "B", "43": "g", "99": "K"}, "hands": {"b": {"G": 1}, "w": {"R": 2, "B": 1, "G": 2, "S": 3, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "G", "to": "23"}, "blockable": false}, {"st": {"board": {"11": "k", "13": "G", "51": "+B", "99": "K"}, "hands": {"b": {"N": 1}, "w": {"R": 2, "B": 1, "G": 3, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "51", "to": "33", "promote": false}, "blockable": true}, {"st": {"board": {"62": "L", "71": "+B", "92": "k", "99": "K"}, "hands": {"b": {"B": 1, "L": 1}, "w": {"R": 2, "G": 4, "S": 4, "N": 4, "L": 2, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "74"}, "blockable": true}, {"st": {"board": {"11": "k", "45": "G", "53": "R", "99": "K"}, "hands": {"b": {"N": 1, "G": 1}, "w": {"R": 1, "B": 2, "G": 2, "S": 4, "N": 3, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"from": "53", "to": "13", "promote": true}, "blockable": true}, {"st": {"board": {"31": "k", "33": "G", "44": "R", "51": "p", "99": "K"}, "hands": {"b": {"L": 1}, "w": {"R": 1, "B": 2, "G": 3, "S": 4, "N": 4, "L": 3, "P": 17}}, "turn": "b"}, "mv": {"from": "44", "to": "42", "promote": true}, "blockable": false}, {"st": {"board": {"31": "k", "52": "+R", "99": "K"}, "hands": {"b": {"B": 2}, "w": {"R": 1, "G": 4, "S": 4, "N": 4, "L": 4, "P": 18}}, "turn": "b"}, "mv": {"drop": "B", "to": "13"}, "blockable": true}, {"st": {"board": {"11": "k", "32": "S", "99": "K"}, "hands": {"b": {"G": 1, "L": 1}, "w": {"R": 2, "B": 2, "G": 3, "S": 3, "N": 4, "L": 3, "P": 18}}, "turn": "b"}, "mv": {"drop": "L", "to": "13"}, "blockable": true, "more": "1二に合駒をされても、その駒は動けないので（動くと、玉が香に取られます）、2一金打。玉が2二へ逃げたら、2三金打です。1四や1五など、はなれた所から打つと、1三に合駒をされて、玉が1二へ逃げます。"}];
   strong(shogi).lessons.push({
     id: 'shogi.dojo-aigoma', game: 'shogi', title: '合駒のある3手詰め', desc: '本来の詰将棋のルールで解く',
     steps: [
@@ -8475,7 +8475,7 @@ const NS_DDOJO4 = (() => {
       ...AG.map((p, i) => ({ type: 'mateIn', moves: 3, coords: true, state: p.st, shape: BIG,
         prompt: `3手詰め・合駒あり（${i + 1}/${AG.length}）。持ち駒は${handJa(p.st.hands.b)}。相手は残りの駒を全部持っています。`,
         hint: p.blockable ? '初手のあと、相手は合駒で防ごうとします。合駒をされても詰む初手を選びます。' : '遠くからの王手は合駒されます。近くから王手をかけて、合駒をさせない手を考えます。',
-        why: `初手は${mvName(p)}。相手のどの応手（合駒を含む）にも、次の手で詰みます。` })),
+        why: `初手は${mvName(p)}。相手のどの応手（合駒を含む）にも、次の手で詰みます。${p.more || ''}` })),
     ],
   });
   const OSHI = [{"type": "quiz", "tiles": ["m3", "m4", "m5", "m5", "p5", "p6", "p7", "s3", "s4", "s5", "s7", "s8", "z2", "z2"], "prompt": "押し引き（1）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "5萬を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m3", "m4", "m5", "m5", "p5", "p6", "p7", "s3", "s4", "s5", "s7", "s8", "z2", "z2"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は5萬切り（2種8枚）。2番手の8索切りはテンパイが崩れます。"}, {"type": "quiz", "tiles": ["m1", "m2", "m3", "p2", "p3", "p4", "p6", "p7", "p8", "s3", "s4", "s4", "s9", "s9"], "prompt": "押し引き（2）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "4索を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m1", "m2", "m3", "p2", "p3", "p4", "p6", "p7", "p8", "s3", "s4", "s4", "s9", "s9"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は4索切り（2種8枚）。2番手の3索切りは4枚。"}, {"type": "quiz", "tiles": ["m3", "m4", "m5", "p4", "p5", "p7", "p7", "p7", "p8", "s1", "s1", "s6", "s7", "s8"], "prompt": "押し引き（3）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 0, "keepOrder": true, "why": "8筒を切ればテンパイで、待ちは2種8枚あります。テンパイで待ちが広いときは、リーチを受けても押すのが基本です。"}, {"type": "discard", "sets": 4, "strict": true, "tiles": ["m3", "m4", "m5", "p4", "p5", "p7", "p7", "p7", "p8", "s1", "s1", "s6", "s7", "s8"], "prompt": "押すと決めました。テンパイを崩さず、待ちがいちばん広くなる牌を切ってください。", "hint": "切ったあとの待ちの枚数を、候補ごとに数えて比べます。", "why": "最善は8筒切り（2種8枚）。2番手の5筒切りはテンパイが崩れます。"}, {"type": "quiz", "tiles": ["m2", "m3", "m6", "m8", "p2", "p6", "p9", "p9", "s2", "s5", "s7", "z2", "z3", "z5"], "prompt": "押し引き（4）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは4シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["m4", "m5", "p3", "s1", "s1", "s2", "s4", "s8", "s9"], "candidates": ["m2", "m3", "m6", "m8", "s2"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}, {"type": "quiz", "tiles": ["m3", "m5", "m7", "p1", "p3", "p7", "p8", "p9", "s1", "s2", "s4", "s8", "z4", "z6"], "prompt": "押し引き（5）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは3シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["m1", "m3", "m8", "m8", "p2", "p5", "s6", "s6", "s7"], "candidates": ["m3", "m5", "m7", "p3", "p7"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}, {"type": "quiz", "tiles": ["m2", "m3", "m3", "m7", "p7", "p8", "p9", "s2", "s6", "s7", "s8", "s9", "z1", "z4"], "prompt": "押し引き（6）。親がリーチしました。あなたの手牌はこうです（これから1枚切ります）。押しますか、降りますか。", "choices": ["押す（テンパイを崩さずに勝負する）", "降りる（安全な牌を切る）"], "answer": 1, "keepOrder": true, "why": "あなたは3シャンテン。テンパイまでまだ遠く、あがれる見込みより振り込む危険の方が大きいので、降りるのが基本です。"}, {"type": "safetile", "discards": ["p2", "p3", "p4", "p5", "p5", "p6", "p7", "s3", "s5"], "candidates": ["m2", "m3", "m7", "p7", "p8"], "prompt": "降りると決めました。下が親（リーチした人）の捨て牌です。手牌の中から、<strong>いちばん安全な牌</strong>を選んでください。"}];
@@ -18192,4 +18192,111 @@ const NS_DMAHJONG_KIRU = (() => {
   const at = mahjong.chapters.findIndex((c) => c.title === '八　役を覚える') + 1;
   mahjong.chapters.splice(at, 0, { title: '九　何を切る？の基本', lessons: LESSONS });
   return { lessons: LESSONS };
+})();
+
+// ── js/data/similar.js ──────────────────────────────────────
+// 似たレッスンの案内。同じ話が何度か出てくるレッスンに、「くわしくは◯章」「◯章の復習」とつける（レッスンの一覧と、レッスンのはじめに出る）。
+//   ・レッスンも問題も、消さない。ここには、レッスンのIDと、何の話かだけを書く
+//   ・章の番号と名前は、そのレッスンがいまある章から作る。章を足しても、ここは直さなくてよい
+const NS_SIMILAR = (() => {
+  /** 短い入口のレッスン → [何の話か, くわしく習うレッスン]（2つまで） */
+  const MORE = {
+    'chess.stalemate': [['ステイルメイト', 'chess.kachi-stale']],
+    'chess.routine': [['タダで取られる駒の見つけ方', 'chess.tada-nani']],
+    'chess.fork': [['フォーク（両取り）', 'chess.waza-nani']],
+    'chess.pin': [['ピンとスキュア（串刺し）', 'chess.waza-pin']],
+    'chess.plan': [['序盤の仕事', 'chess.hajime-nani']],
+    'chess.discovered': [['ディスカバードアタック', 'chess.tac-disc']],
+    'chess.endgame': [['ルークでの詰ませ方', 'chess.kachi-rwall']],
+    'chess.pitfall': [['4手詰めの防ぎ方', 'chess.hajime-4te']],
+    'chess.openings': [['イタリアンなどの序盤', 'chess.rep-italian']],
+    'chess.endgame-kp': [['キングとポーンの終盤', 'chess.kpk']],
+    'chess.middlegame': [['ナイトの拠点や、7段目のルーク', 'chess.mid-outpost']],
+    'chess.rook-endgame': [['ルーク終盤の決まった形', 'chess.rook-behind']],
+    'chess.rook-basics': [['ルーセナとフィリドール', 'chess.lucena']],
+    'shogi.check': [['1手詰め', 'shogi.tsumi-jouken']],
+    'shogi.kakoi': [['美濃囲い', 'shogi.kumi-mino']],
+    'shogi.tesuji': [['割り打ちの銀', 'shogi.koma-gin'], ['垂れ歩', 'shogi.tesuji-fu']],
+    'shogi.endgame': [['終盤の早さの数え方', 'shogi.speed']],
+    'shogi.bogin': [['棒銀', 'shogi.kumi-bogin']],
+    'shogi.kuzushi': [['囲いの崩し方', 'shogi.kuzushi2']],
+    'shogi.speed': [['必至', 'shogi.hisshi'], ['詰めろ', 'shogi.tsumero']],
+    'go.territory': [['地の数え方', 'go.owari-ji']],
+    'go.end': [['終局と数え方', 'go.owari-agehama']],
+    'go.dame': [['境界の閉じ方', 'go.owari-kyoukai']],
+    'go.eye': [['眼と生き死に', 'go.iki-naze']],
+    'go.falseeye': [['欠け眼', 'go.iki-kakeme']],
+    'go.shape': [['生きの形と死にの形', 'go.iki-san']],
+    'go.seki': [['セキ', 'go.seme-seki']],
+    'go.semeai': [['攻め合い', 'go.seme-nani']],
+    'mahjong.chiitoi': [['七対子', 'mahjong.yk-chiitoi']],
+    'mahjong.yaku-why': [['役', 'mahjong.yk-han']],
+    'mahjong.yaku3': [['リーチ・タンヤオ・役牌', 'mahjong.yk-han']],
+    'mahjong.efficiency': [['切る順番', 'mahjong.kiru-jun']],
+    'mahjong.nanikiru': [['何を切るか', 'mahjong.kiru-wakeru']],
+    'mahjong.tartsu': [['弱いターツの外し方', 'mahjong.kiru-muttsu']],
+    'mahjong.oshihiki': [['安全な牌の見つけ方', 'mahjong.mamori-kimeru']],
+    'mahjong.naki': [['鳴くかどうかの決め方', 'mahjong.naki-shitsumon']],
+    'mahjong.situation': [['押すか降りるか', 'mahjong.situation-push']],
+    'mahjong.fu': [['符の数え方', 'mahjong.fu-dojo']],
+  };
+  /** 前の章で習った話が、もう一度出てくるレッスン → [何の話か, はじめに習ったレッスン] */
+  const BACK = {
+    'chess.defense': ['ねらわれた駒の助け方', 'chess.tada-nigeru'],
+    'chess.pat-rooks': ['ルーク2枚の詰み', 'chess.kachi-rooks1'],
+    'chess.pat-support': ['クイーンをキングで守る詰み', 'chess.kachi-qmate'],
+    'chess.tac-fork': ['両取り', 'chess.waza-nani'],
+    'chess.tac-pin': ['ピン', 'chess.waza-pin'],
+    'chess.tac-skewer': ['串刺し', 'chess.waza-kushi'],
+    'chess.endgame-rook': ['ルーク1枚の詰ませ方', 'chess.kachi-rface'],
+    'shogi.pat-atama': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-shiri': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-hara': ['金で詰ます形', 'shogi.tsumi-kin'],
+    'shogi.pat-ryu': ['竜で詰ます形', 'shogi.tsumi-hisha'],
+    'shogi.pat-kei': ['桂で詰ます形', 'shogi.tsumi-kei'],
+    'shogi.senpo': ['棒銀と美濃囲い', 'shogi.kumi-bogin'],
+    'shogi.uke2': ['合駒', 'shogi.mamori-aigoma'],
+    'shogi.hisshi1': ['必至', 'shogi.hisshi'],
+    'shogi.tsumero-dojo': ['詰めろ', 'shogi.tsumero'],
+    'shogi.funa': ['舟囲い', 'shogi.kumi-funa'],
+    'go.tsumego1': ['急所の見つけ方', 'go.iki-san'],
+    'go.dojo-tsumego': ['急所の見つけ方', 'go.iki-san'],
+    'go.dojo-tesuji': ['シチョウやゲタ', 'go.shicho'],
+    'go.dojo-yose': ['ヨセ', 'go.yose-edge'],
+    'mahjong.blocks': ['かたまりの数え方', 'mahjong.kiru-itsutsu'],
+    'mahjong.yomi': ['スジと壁', 'mahjong.mamori-suji'],
+    'mahjong.betaori': ['最後まで降りる方法', 'mahjong.mamori-orikiru'],
+    'mahjong.pat-nanikiru': ['切る牌の選び方', 'mahjong.kiru-matome'],
+    'mahjong.yaku-more': ['一盃口や三色など', 'mahjong.yk-iipeiko'],
+    'mahjong.yomi-suji': ['スジ', 'mahjong.mamori-suji'],
+    'mahjong.judge': ['鳴くかどうかの決め方', 'mahjong.naki-shitsumon'],
+    'mahjong.yomi-kabe': ['壁', 'mahjong.mamori-kabe'],
+    'mahjong.oshihiki-dojo': ['押すか降りるか', 'mahjong.mamori-kimeru'],
+    'mahjong.oshihiki2': ['順位で変わる打ち方', 'mahjong.situation-push'],
+    'mahjong.yaku-judge': ['鳴いたときの役', 'mahjong.yk-naki'],
+    'mahjong.han': ['翻の数え方', 'mahjong.yk-han'],
+  };
+  const homes = new WeakMap();
+  const homeOf = (g, id) => {
+    if (!homes.has(g)) homes.set(g, new Map(g.chapters.flatMap((ch) => ch.lessons.map((lesson) => [lesson.id, { lesson, ch }]))));
+    return homes.get(g).get(id);
+  };
+  /**
+   * レッスン id につける案内。なければ null。
+   *   kind … more＝くわしくは、あとの章で／back＝前の章の復習　　to … [{ topic: 何の話か, lesson, no: '七', name: '両取り・ピン・串刺し' }]
+   *   tag … 一覧に出す短い言葉　　text … レッスンのはじめに出す文
+   */
+  function of(g, id) {
+    const kind = MORE[id] ? 'more' : BACK[id] ? 'back' : '';
+    if (!kind) return null;
+    const to = (kind === 'more' ? MORE[id] : [BACK[id]]).map(([topic, key]) => {
+      const h = homeOf(g, key), [no, name] = h ? h.ch.title.split('　') : [];
+      return name && { topic, lesson: h.lesson, no, name };
+    });
+    if (!to.every(Boolean)) return null;
+    return { kind, to,
+      tag: kind === 'more' ? `くわしくは${to.map((x) => x.no).join('・')}章` : `${to[0].no}章の復習`,
+      text: kind === 'more' ? `${to.map((x) => `${x.topic}は、${x.no}章「${x.name}」で`).join('、')}、くわしく習います。` : `${to[0].no}章「${to[0].name}」で習う、${to[0].topic}の復習です。` };
+  }
+  return { MORE, BACK, of };
 })();

@@ -1196,6 +1196,89 @@ test('The lesson list opens only the current chapter, keeps what the reader open
   await expect(openOnes.locator('h2')).toContainText('両取り・ピン・串刺し');
 });
 
+test('Similar lessons point to each other: a short entry says where the topic is taught in full, and a later one says which chapter it reviews', async ({ page }) => {
+  const note = page.locator('.stage .simi'), link = note.locator('a'), row = (title) => page.locator('.chap .lrow').filter({ has: page.locator('.lrow__t', { hasText: new RegExp(`^${title}$`) }) });
+  // 一覧：入口には「くわしくは◯章」、あとのレッスンには「◯章の復習」。ほかのレッスンには、何もつかない
+  await open(page, 'chess');
+  await page.getByRole('button', { name: '章を全部ひらく' }).click();
+  await expect(row('フォーク').locator('.lrow__r')).toHaveText('くわしくは七章');
+  await expect(row('両取り（フォーク）').locator('.lrow__r')).toHaveText('七章の復習');
+  await expect(row('ナイトの両取り').locator('.lrow__r')).toHaveCount(0);
+  await expect(page.locator('.lrow__r')).toHaveCount(await page.evaluate(() => [...Object.keys(NS_SIMILAR.MORE), ...Object.keys(NS_SIMILAR.BACK)].filter((id) => id.startsWith('chess.')).length));
+
+  // 復習のレッスン：はじめに、もどるリンクが出る。2枚目からは出ない
+  await open(page, 'chess/chess.tac-fork');
+  await expect(note).toHaveText(/七章「両取り・ピン・串刺し」で習う、両取りの復習です。/);
+  await expect(link).toHaveText(/見直す『1手で、2つねらう』/);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage .board, .stage svg').first()).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await open(page, 'chess/chess.tac-fork');
+  await link.click();
+  await expect(page).toHaveURL(/#\/chess\/chess\.waza-nani$/);
+  await expect(page.locator('.crumb')).toContainText('1手で、2つねらう');
+  // 1枚目の説明に、もう案内が書いてあるレッスンと、1つの画面だけを開くリンクでは、出さない
+  await open(page, 'chess/chess.fork');
+  await expect(page.locator('.stage')).toContainText('あとの章「両取り・ピン・串刺し」で');
+  await expect(note).toHaveCount(0);
+  await open(page, 'chess/chess.tac-fork/1');
+  await expect(page.locator('.stage .look')).toBeVisible();
+  await expect(note).toHaveCount(0);
+
+  // 入口のレッスン：はじめは文だけ。終わると、くわしいレッスンへ進むリンクが出る。「つぎへ」は、いつもの次のレッスン
+  await open(page, 'go/go.seki');
+  await expect(note).toHaveText('セキは、八章「攻め合い」で、くわしく習います。');
+  await expect(link).toHaveCount(0);
+  await page.getByRole('button', { name: 'わかった' }).click();
+  for (const i of [1, 2]) {
+    const right = await page.evaluate((i) => { const s = NS_DGO.go.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'go.seki').steps[i], c = s.choices[s.answer]; return typeof c === 'string' ? c : c.t; }, i);
+    await page.locator('.stage .choice', { hasText: right }).click();
+    await page.getByRole('button', { name: /次へ|レッスンを終える/ }).click();
+  }
+  await expect(page.locator('.stage h2')).toHaveText('セキ 修了');
+  await expect(page.getByRole('button', { name: 'つぎへ：攻め合い' })).toBeVisible();
+  await expect(link).toHaveText(/見てみる『セキ：どちらも、取れない』/);
+  await link.click();
+  await expect(page).toHaveURL(/#\/go\/go\.seme-seki$/);
+});
+
+test('A shogi mate that survives interpositions: a far lance is blocked, the right one mates, and only your own pieces stay in hand', async ({ page }) => {
+  const sq = (q) => page.locator(`.stage [data-sq="${q}"]`).last(), hand = page.locator('.stage .hand__p'), said = page.locator('.stage .feedback'), info = page.locator('.stage p.note').filter({ hasText: /手/ });
+  /** マス q にある駒の字 */
+  const on = (q) => page.evaluate((q) => { const r = [...document.querySelectorAll(`.stage [data-sq="${q}"]`)].pop().getBoundingClientRect(); return [...document.querySelectorAll('.stage svg text')].filter((t) => { const b = t.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return x > r.left && x < r.right && y > r.top && y < r.bottom; }).map((t) => t.textContent).join(''); }, q);
+  await open(page, 'shogi/shogi.dojo-aigoma/9');
+  await expect(hand).toHaveText(['金', '香']);
+  // はなれた所から打つと、1三に合駒をされる。次の手で詰まないので、はじめからになる
+  await hand.filter({ hasText: '香' }).click();
+  await sq('15').click();
+  await expect.poll(() => on('13'), { timeout: 15000 }).toMatch(/[歩香桂銀金角飛]/);
+  await expect(hand).toHaveText(['金']);
+  await hand.filter({ hasText: '金' }).click();
+  await sq('21').click();
+  await expect(said).toContainText('3手では詰みませんでした');
+  await expect(hand).toHaveText(['金', '香'], { timeout: 5000 });
+  // 1三香打：玉が逃げても、合駒をされても詰む。詰ませたあとに、相手の持ち駒は出ない
+  await hand.filter({ hasText: '香' }).click();
+  await sq('13').click();
+  await expect(info.filter({ hasText: 'あと1手で詰ませます。' })).toBeVisible({ timeout: 15000 });
+  const ran = /[玉王]/.test(await on('22'));
+  await hand.filter({ hasText: '金' }).click();
+  await sq(ran ? '23' : '21').click();
+  await expect(said).toContainText('詰みました');
+  await expect(said).toContainText('その駒は動けないので');
+  await expect(hand).toHaveCount(0);
+  await expect(page.locator('.stage')).not.toContainText('あと1手で詰ませます。');
+  // 入れかえる前の問題を、まちがえた記録（もうない問題）は、復習の数に入れない
+  await page.evaluate(() => {
+    const l = NS_DSHOGI.shogi.chapters.flatMap((c) => c.lessons).find((x) => x.id === 'shogi.dojo-aigoma'), due = { box: 0, miss: 1, due: 1, at: 1 };
+    NS_STORE.store.update((st) => { st.reviews = { 'shogi.dojo-aigoma#semoj28': { ...due }, [`shogi.dojo-aigoma#${NS_LESSON.stepKeys(l)[2]}`]: { ...due } }; });
+  });
+  await open(page, 'shogi');
+  const review = page.locator('.lrow', { hasText: '合駒のある3手詰め' }).filter({ hasText: '今日の分' });
+  await expect(review).toContainText('今日の分 1問');
+  await expect(review.locator('.lrow__s')).toHaveText('1問');
+});
+
 test('“This looks wrong” copies which problem it is, and its link opens only that problem without any record', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8765' });
   const flag = page.locator('.report'), sheet = page.locator('.reportcard'), sq = (s) => page.locator(`.stage .board [data-sq="${s}"]`).last(), text = () => sheet.locator('.report__text').inputValue();

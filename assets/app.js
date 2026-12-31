@@ -1162,7 +1162,7 @@ const NS_APP = (async () => {
 
     // 復習：間違えたままの問題があるレッスン（期限が来た数も出す）
     const pend = store.pendingReviews(`${g.id}.`);
-    const dueOf = (id) => pend.filter((r) => r.lessonId === id && (r.due || 0) <= Date.now()).length;
+    const dueNow = dueReviews(g), dueOf = (id) => dueNow.filter((r) => r.lessonId === id).length;
     if (pend.length) {
       const byLesson = new Map();
       for (const r of pend) {
@@ -1229,7 +1229,7 @@ const NS_APP = (async () => {
         const done = store.isDone(l.id);
         const rec = store.state.lessons[l.id];
         const row = el('button', 'lrow');
-        const tg = tagsOf(ch, l);
+        const tg = tagsOf(ch, l), same = NS_SIMILAR.of(g, l.id);   // 似たレッスンの案内（くわしくは◯章・◯章の復習）
         row.dataset.todo = tg.todo ? '1' : '';
         row.dataset.dojo = tg.dojo ? '1' : '';
         row.dataset.play = tg.play ? '1' : '';
@@ -1237,7 +1237,7 @@ const NS_APP = (async () => {
         row.dataset.s = done ? 'done' : l.id === nextId ? 'now' : '';
         row.innerHTML = `
           <span class="lrow__no">${n}</span>
-          <span><span class="lrow__t">${l.title}</span><br><span class="lrow__d">${l.desc}</span></span>
+          <span><span class="lrow__t">${l.title}</span><br><span class="lrow__d">${l.desc}</span>${same ? `<br><span class="lrow__r" data-k="${same.kind}">${same.tag}</span>` : ''}</span>
           <span class="lrow__s">${done ? `${rec.correct}/${rec.total} 正解` : l.id === nextId ? 'つぎ' : ''}</span>`;
         row.addEventListener('click', () => (location.hash = `#/${g.id}/${l.id}`));
         list.appendChild(row);
@@ -1283,6 +1283,23 @@ const NS_APP = (async () => {
     return root;
   }
 
+  /**
+   * 似たレッスンの案内。はじめ（end なし）：「くわしくは、あとの章で」か「前の章の復習」。終わったあと（end）：くわしく習うレッスンへの入口。
+   * 1枚目の説明に、同じ章の名前がもう書いてあるときは、はじめには出さない
+   */
+  function similarNote(g, lesson, end = false) {
+    const x = NS_SIMILAR.of(g, lesson.id);
+    if (!x || (end && x.kind !== 'more') || (!end && x.kind === 'more' && x.to.every((t) => (lesson.steps[0].body || '').includes(`「${t.name}」`)))) return null;
+    const box = el('div', 'simi', `<p>${x.text}</p>`);
+    box.dataset.k = x.kind;
+    if (end || x.kind === 'back') for (const t of x.to) {
+      const a = el('a', 'simi__go', `${end ? '見てみる' : '見直す'}『${t.lesson.title}』&nbsp;→`);
+      a.href = `#/${g.id}/${t.lesson.id}`;
+      box.appendChild(a);
+    }
+    return box;
+  }
+
   function viewLesson(gameId, lessonId, mode = '') {
     if (lessonId === '_import' && GAMES[gameId]) return viewImport(gameId);
     if (lessonId === '_words' && GAMES[gameId]) return viewWords(gameId);
@@ -1314,6 +1331,7 @@ const NS_APP = (async () => {
       only,
       look,
       onReport: openReport,
+      intro: synthetic ? null : () => similarNote(g, lesson),
       // 実力テストは記録しない（毎回ちがう問題なので）。今日の1問は連続日数に数える
       transient: ['_test', '_tactics', '_exam', '_mine', '_endgame', '_score', '_tsumego', '_review'].includes(lessonId),
       onFinish: ({ correct, total, review }) => {
@@ -1357,7 +1375,8 @@ const NS_APP = (async () => {
           <h2>${lesson.title} ${review ? '復習おわり' : '修了'}</h2>
           <p>${total ? `${total}問中 ${correct}問を一発で正解しました。` : 'お疲れさまでした。'}
           ${inReview ? `間違えた問題は、${g.name}の一覧の「復習」から解き直せます。` : ''}</p>`;
-        const acts = el('div', 'actions');
+        const acts = el('div', 'actions'), more = synthetic || review ? null : similarNote(g, lesson, true);
+        if (more) stage.appendChild(more);
         if (next) {
           const b = el('button', 'btn btn--tone', `つぎへ：${next.title}`);
           b.addEventListener('click', () => (location.hash = `#/${g.id}/${next.id}`));
@@ -1655,6 +1674,18 @@ const NS_APP = (async () => {
       });
     }
     section('すべてのレッスンが一覧から開ける（IDが重ならない）', !idFails.length, ids, idFails);
+
+    // 1-2. 似たレッスンの案内：進む先のレッスンがあって、「くわしくは」はあとの章、「復習」は前の章を指しているか。はじめと終わりの文が作れるか
+    const smFails = [];
+    let sms = 0;
+    for (const [kind, table] of [['more', NS_SIMILAR.MORE], ['back', NS_SIMILAR.BACK]]) for (const id of Object.keys(table)) {
+      sms++;
+      const g = GAMES[id.split('.')[0]], at = (k) => g.chapters.findIndex((c) => c.lessons.some((l) => l.id === k)), lesson = flat(g).find((l) => l.id === id), x = lesson && NS_SIMILAR.of(g, id);
+      if (!x) { smFails.push(`${id}：レッスンか、進む先がない`); continue; }
+      if (x.kind !== kind || !x.to.every((t) => (kind === 'more' ? at(t.lesson.id) > at(id) : at(t.lesson.id) < at(id)))) smFails.push(`${id}：章の順番が逆`);
+      if (!similarNote(g, lesson, kind === 'more')?.querySelector('a[href]') || similarNote(g, lesson, kind === 'back' ? true : false)?.querySelector('a[href]')) smFails.push(`${id}：案内の出し方`);
+    }
+    section('似たレッスンの案内が、正しい章を指している', !smFails.length, sms, smFails);
 
     // 言葉の説明（用語集）：図が描けて、習うレッスンがあるか。レッスンの文の中で、言葉が見つかるか
     const wdFails = [];

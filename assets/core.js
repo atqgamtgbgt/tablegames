@@ -17670,11 +17670,13 @@ const NS_LESSON = (() => {
      * 復習では修了の記録は付けず、一発で解けた問題の復習だけを消す。
      * opts.look ＝ リンクから、その1問だけを開いて見る。レッスンの記録は何も付けない。
      * opts.onReport(runner) ＝「この問題、おかしいかも」を押したとき。
+     * opts.intro() ＝ レッスンのはじめの画面の上に出す案内（似たレッスンの案内など）。なければ null を返す。
      */
-    constructor(lesson, host, { onFinish, onExit, only = null, transient = false, look = false, onReport = null } = {}) {
+    constructor(lesson, host, { onFinish, onExit, only = null, transient = false, look = false, onReport = null, intro = null } = {}) {
       this.lesson = lesson;
       this.look = look;
       this.onReport = onReport;
+      this.intro = intro;
       this.transient = transient || look;   // 実力テストなど：ミスも修了も記録しない
       this.host = host;
       this.onFinish = onFinish;
@@ -17705,6 +17707,8 @@ const NS_LESSON = (() => {
       });
       stage.appendChild(bar);
       if (this.review) stage.appendChild(el('p', 'note', '復習：前に間違えた問題をもう一度解きます。'));
+      const intro = this.pos === 0 && !this.review && !this.look && this.intro?.();
+      if (intro) stage.appendChild(intro);
       if (this.look) stage.appendChild(el('p', 'note look', `この1${{ 対局: '局', 説明: '枚' }[KIND_OF(this.step)] || '問'}だけを開いています。レッスンの記録はつきません。`));
 
       this.titleEl = el('h2');
@@ -19744,12 +19748,13 @@ const NS_LESSON = (() => {
 
     function paintHand() {
       if (game !== 'shogi') return;
-      const hands = state.hands[state.turn] || {};
+      const hands = state.hands.b || {};   // いつも自分の持ち駒を出す（相手の番のときも、詰ませたあとも）
       if (!Object.keys(hands).length) { if (handHost) handHost.innerHTML = ''; return; }
       if (!handHost) { handHost = el('div', 'hand'); ctx.mount.appendChild(handHost); }
       renderHand(handHost, hands, {
         label: 'あなたの持ち駒', order: S.HAND_ORDER, selected: dropKind,
         onPick: (k) => {
+          if (busy || state.turn !== 'b') return;
           dropKind = dropKind === k ? null : k;
           from = null;
           const m = {};
@@ -19805,6 +19810,7 @@ const NS_LESSON = (() => {
       ply++;
       if (mated()) {
         board.onPick = null;
+        info.textContent = '';
         ctx.solved(`<b>詰みました</b>${s.why || `${ply}手で仕留めました。`}`);
         return;
       }
