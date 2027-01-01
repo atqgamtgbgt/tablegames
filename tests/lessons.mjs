@@ -2509,9 +2509,13 @@ let fuProblems = 0, fuWrong = 0, fuMoves = 0;
 
   // 対局の相手とコーチ：19路・13路のはじめは、隅から打つか。低い所へ打たないか。9路では、いままでどおりか
   assert.equal(GO.fuseki({ n: 9, s: '.'.repeat(81), turn: 'X', ko: -1, last: -1 }).length, 0, '9路では使わない');
+  { // 隅の近くの石から2間にひらくとき、2線（低すぎる所）まで行かない
+    const near = [...'.'.repeat(169)]; for (const [i, c] of [[42, 'O'], [47, 'O'], [44, 'X'], [120, 'X'], [127, 'X']]) near[i] = c;
+    const list = GO.fuseki({ n: 13, s: near.join(''), turn: 'O', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 5, last: 44 }); assert.ok(list.length > 5 && list.every((z) => { const c = GO.cornerOf(13, z.i); return Math.min(c.u, c.v) >= 3; }), '13路のヒラキが、2線になる');
+  }
   for (const n of [19, 13]) for (let g = 0; g < 25; g++) {
     let x = { n, s: '.'.repeat(n * n), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 }; const used = new Set();
-    for (let k = 0; k < (n === 19 ? 16 : 8); k++) { const list = GO.fuseki(x); if (!list.length) break; const m = GO.pick({ st: x, level: ['easy', 'normal', 'hard'][g % 3] }).move, c = GO.cornerOf(n, m), d = Math.min(c.u, c.v); fuMoves++; assert.ok(d >= 3 && d <= 6 && list.some((z) => z.i === m), `${n}路の${k + 1}手目が ${m}（${d}線）`); if (k < 4) { assert.ok(Math.max(c.u, c.v) <= 5 && !used.has(c.q), `${n}路の${k + 1}手目が、空いている隅ではない`); used.add(c.q); } x = GO.apply(x, m); }
+    for (let k = 0; k < (n === 19 ? 16 : 8); k++) { const list = GO.fuseki(x); if (!list.length) break; for (const z of list) { const e = GO.cornerOf(n, z.i); assert.ok(Math.min(e.u, e.v) >= 3, `${n}路の${k + 1}手目の候補に、低すぎる点（${z.kind} ${z.i}）`); } const m = GO.pick({ st: x, level: ['easy', 'normal', 'hard'][g % 3] }).move, c = GO.cornerOf(n, m), d = Math.min(c.u, c.v); fuMoves++; assert.ok(d >= 3 && d <= 6 && list.some((z) => z.i === m), `${n}路の${k + 1}手目が ${m}（${d}線）`); if (k < 4) { assert.ok(Math.max(c.u, c.v) <= 5 && !used.has(c.q), `${n}路の${k + 1}手目が、空いている隅ではない`); used.add(c.q); } x = GO.apply(x, m); }
   }
   // はじめの20手の点検
   const run20 = (black, white) => { let x = { n: N, s: '.'.repeat(N * N), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 }; const moves = []; for (let k = 0; k < 20; k++) { const i = (k % 2 ? white : black)(x, k >> 1); moves.push({ color: x.turn, i }); x = GO.apply(x, i); } return fusekiScore(moves, N); }, play20 = (black, white) => run20(black, white).map((z) => (z.ok ? 1 : 0)).join('');
