@@ -11782,7 +11782,7 @@ const NS_PLAY = (() => {
       ...(start ? [...kifBoard(start), '先手：あなた', '後手：コンピュータ']
         : handicap && handicap !== '平手' ? [`手合割：${handicap}`, '下手：あなた', '上手：コンピュータ'] : ['手合割：平手', '先手：あなた', '後手：コンピュータ']),
       '手数----指手---------消費時間--', ...lines,
-      result === 'win' ? `${String(frames.length).padStart(4)} 投了` : ''].filter(Boolean).join('\n');
+      ['win', 'resign'].includes(result) ? `${String(frames.length).padStart(4)} 投了` : ''].filter(Boolean).join('\n');
   }
 
   /** 形勢グラフ（SVG）。vals は開始局面からの評価（プレイヤー側から見て＋が有利） */
@@ -13128,7 +13128,7 @@ const NS_PLAY = (() => {
    * 時間が切れても、負けにはしない。「本番なら、ここで負け」と伝えて、そのまま続けられる
    */
   function makeClock(ctx, game, { after, mine, done, moves = null, fixed = null }) {
-    const kinds = CLOCKS[game], KEY = `clock.${game}`, row = el('div', 'tclock'), pick = el('label', 'ailevel'), face = el('p', 'tclock__face'), note = el('p', 'note tclock__note');
+    const kinds = CLOCKS[game], KEY = `clock.${game}`, row = el('div', 'tclock'), pick = el('label', 'tclock__pick'), face = el('p', 'tclock__face'), note = el('p', 'note tclock__note');
     let id = fixed || settings.get(KEY) || 'off', left = null, spent = 0, seen = 0, was = false, over = false, ended = false, rec = null, last = performance.now(), beep = -1;
     const kind = () => kinds[id] || null;
     pick.innerHTML = `時計 <select>${[['off', 'なし'], ...Object.entries(kinds).map(([k, c]) => [k, c.ja])].map(([k, ja]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${ja}</option>`).join('')}</select>`;
@@ -14164,9 +14164,9 @@ const NS_PLAY = (() => {
       evalOf: (f) => NS_THINK.run('eval', ['shogi', { board: f.board, hands: f.hands, turn: f.turn }, shape, 110]).then((v) => (f.turn === 'b' ? v : -v)),
       exportName: 'KIF',
       exportText: () => (variant === 'big' || ten || shuban ? '' : '# ※小さい盤の対局です。通常の将棋ソフトでは読み込めません\n')
-        + toKIF(kifu, lastResult, shape, { handicap: gameHc, start: shuban ? { board: kifu[0].board, hands: kifu[0].hands } : null }),
+        + toKIF(kifu, quit ? 'resign' : lastResult, shape, { handicap: gameHc, start: shuban ? { board: kifu[0].board, hands: kifu[0].hands } : null }),
     });
-    let lastResult = null;
+    let lastResult = null, quit = false;   // quit ＝ 投了で終わった（棋譜の最後に「投了」と書く）
     let resultSaved = false;   // この局の勝敗をもう記録したか（「1手もどす」で指し直しても二重に記録しない）
     let checked = false;       // はじめの15手の点検（ten）を、もう出したか
     /** はじめの15手の点検：5つの仕事ができたかを出す。4つできていれば合格。このまま続けて指してもよい */
@@ -14260,6 +14260,7 @@ const NS_PLAY = (() => {
       finished = true; busy = false;
       tell('対局が終わりました。');
       quiz.clear(); predict.clear();
+      quit = r === 'lose:resign';
       lastResult = r === 'win' || r === 'win:perpetual' ? 'win' : r === 'draw' ? 'draw' : 'lose';
       saver.clear();
       tally.flush();
@@ -20291,7 +20292,7 @@ const NS_LESSON = (() => {
     };
     const good = r.kind !== 'mate' && score >= (stay ? 250 : -60);   // その手でも、悪くはない（ただし、答えの手ほどではない）
     const [head, body] = r.kind === 'mate' ? ['チェックメイトされました', `${them}の${who}が ${r.to} へ来て、あなたのキングの逃げ場がなくなりました。`]
-      : r.kind === 'uke' ? chessUke(next, r, r.d) : r.kind === 'grab' ? [`${them}に取られました`, lost()] : [`${them}は、こう受けます`, `${who}が、${r.to} へ動きました。${stay ? `これで、${left + 1}手では詰まなくなりました。` : ''}`];
+      : r.kind === 'uke' ? chessUke(next, r, r.d) : r.kind === 'grab' ? [`${them}に取られました`, lost()] : [C.inCheck(after, side, opts) ? `${them}に、チェックされました` : `${them}は、こう受けます`, `${who}が、${r.to} へ動きました。${stay ? `これで、${left + 1}手では詰まなくなりました。` : ''}`];
     const tail = own || !good ? '' : `<br>${s.soft || `悪い手ではありません。でも、${stay ? '<strong>いま、チェックメイトまで行ける手</strong>があります。' : '<strong>もっと良い手</strong>があります。'}`}`;
     return { head: good && !own ? 'おしい' : head, text: `${own || body}${tail}${stay && end && r.d ? condRow(r.d, 'チェック') : ''}`, r, after, good };
   }

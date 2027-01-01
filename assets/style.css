@@ -1083,17 +1083,20 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 
 /* 対局の時計 */
 .tclock { margin: .2rem 0 .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; }
-.tclock .ailevel { margin: 0; }
+.tclock__pick { display: flex; align-items: center; gap: .4rem; font-size: .84rem; color: var(--sumi-soft); }
+.tclock__pick select { font: inherit; margin-left: .3rem; }
 .tclock__face { margin: 0; padding: .1rem .7rem; border-radius: var(--r-sm); background: #fff; font-size: .8rem; color: var(--sumi-soft); }
 .tclock__face b { font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--sumi); }
 .tclock__face[data-low="1"] { box-shadow: inset 0 0 0 2px var(--ng); }
 .tclock__face[data-low="1"] b { color: var(--ng); }
-.tclock:not([data-on="1"]) > :not(.ailevel), .tclock__note:empty { display: none; }
+.tclock:not([data-on="1"]) > :not(.tclock__pick), .tclock__note:empty { display: none; }
 .tclock__note { flex-basis: 100%; margin: 0; }
 
 /* 「人と対局するまえに」の図（振り駒・ニギリ・サイコロ・時計） */
-.hfig { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: .5rem .55rem; margin: .7rem 0 1rem; }
-.hfig__koma { width: clamp(2.5rem, 14vw, 4rem); text-align: center; line-height: 1.2; }
+.hfig { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: .5rem .4rem; margin: .7rem 0 1rem; }
+.hfig__koma { width: min(12.5vw, 4rem); text-align: center; line-height: 1.2; }
+.hfig__koma[data-k="立"] { width: auto; }
+.hfig__koma[data-k="立"] svg { width: min(12.5vw, 4rem); margin-inline: auto; }
 .hfig__koma svg { width: 100%; height: auto; display: block; overflow: visible; }
 .hfig small { display: block; font-size: .76rem; color: var(--sumi-soft); white-space: nowrap; }
 .hfig__box { display: flex; flex-direction: column; justify-content: center; padding: .45rem .8rem .55rem; border-radius: var(--r-sm); background: #fff; text-align: center; }
@@ -1109,8 +1112,8 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 .mina { margin: .4rem 0 .6rem; }
 .mina .replay__board, .mina > .boardwrap { max-width: 26rem; margin-inline: auto; }
 .mina__cap { margin: .5rem 0 .3rem; text-align: center; min-height: 1.6em; }
-.mina__nums { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; }
-.mina__n { box-sizing: border-box; min-width: 2.2rem; height: 2.2rem; padding: 0 .2rem; border: 1px solid var(--paper-2); border-radius: 50%; background: transparent; color: var(--sumi-soft); font: inherit; font-size: .86rem; cursor: pointer; }
+.mina__nums { display: flex; flex-wrap: wrap; justify-content: center; gap: .32rem .25rem; }
+.mina__n { box-sizing: border-box; min-width: 1.9rem; height: 1.9rem; padding: 0 .15rem; border: 1px solid var(--paper-2); border-radius: 50%; background: transparent; color: var(--sumi-soft); font: inherit; font-size: .86rem; cursor: pointer; }
 .mina__n[data-me="1"] { background: #fff; border-color: var(--tone); color: var(--sumi); font-weight: 700; }
 .mina__n[aria-current="step"] { background: var(--tone); border-color: var(--tone); color: #fff; }
 .mina__nav { justify-content: center; }

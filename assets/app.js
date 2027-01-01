@@ -263,7 +263,7 @@ const NS_APP = (async () => {
     for (const h of seen('.boardwrap')) if (h._board) add('盤', h._board.text());
     for (const h of seen('.hand')) add(h.querySelector('.hand__label')?.textContent || '持ち駒', [...h.querySelectorAll('.hand__p')].map((b) => b.textContent.trim()).join('・') || 'なし');
     const trace = run.trace?.();
-    if (play) add('相手など', seen('.ailevel').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
+    if (play) add('相手など', seen('.ailevel, .tclock[data-on="1"] .tclock__pick').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
     if (trace) add(g.id === 'mahjong' ? '場' : '手順', trace);
     else for (const h of seen('.tiles').slice(0, 4)) add('牌', NS_TILES.tilesText([...h.querySelectorAll('[data-t]')].map((t) => t.dataset.t)));
     add('アプリ', `版${appVersion()}・画面${innerWidth}×${innerHeight}・${deviceName()}`);

@@ -1689,6 +1689,141 @@ test('Shogi mate in three: the reply to each check is played out, every defence 
   await expect(page.locator('.stage')).toContainText('美濃囲い（みのがこい）がくずれた形');
 });
 
+test('Before playing against people: a touched piece has to move, a lost game is traced back to its cause, the clock runs only on your turn, and resigning asks twice', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), prompt = page.locator('.stage .prompt'), at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), button = (t) => page.getByRole('button', { name: t, exact: true }), press = (t) => button(t).click(), slow = { timeout: 15000 };
+  const chip = (n) => page.locator('.stage .mina__n').nth(n - 1).click(), cap = page.locator('.stage .mina__cap'), face = page.locator('.stage .tclock__face'), note = page.locator('.stage .tclock__note'), status = page.locator('.stage .status, .stage .note'), pick = (t) => page.locator('.stage .choice', { hasText: t }).first().click();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // さわった駒：ほかの駒は動かせない。まちがいのあとは、相手の手を見せて、もとの形に戻る
+  await open(page, 'chess/chess.hito-sawaru');
+  await press('わかった');
+  await at('d1');
+  await expect(said).toContainText('f5 のナイトに、さわっています');
+  await at('g1'); await at('d4');   // 何もいないマスも、ナイトの行き先でなければ、何も起きない
+  await expect(said).toContainText('黒に取られました', slow);
+  await press('もう一度');
+  await at('h4');
+  await expect(said).toContainText('チェックメイトされました', slow);
+  await press('もう一度');
+  await expect(button('答えを見る')).toBeVisible();
+  await at('e3');
+  await expect(said).toContainText('その手です');
+  await press('次へ');
+  // 相手の駒にさわった：取れない駒・取らない手は、選べない
+  await at('f1');
+  await expect(said).toContainText('その駒では、取れません');
+  await at('c4'); await at('c5');
+  await expect(said).toContainText('印の付いた駒を、取ってください');
+  await at('d5');
+  await expect(said).toContainText('その手です');
+
+  // 1局の見直し：終わりの局面から始まる。前すぎる手・おそすぎる手で、ひとことがちがう
+  await open(page, 'shogi/shogi.hito-minaoshi');
+  await press('わかった');
+  await expect(cap).toContainText('10手目 相手：8七飛成');
+  await expect(button('この手が原因')).toBeDisabled();   // 相手の手は、選べない
+  await chip(3); await press('この手が原因');
+  await expect(said).toContainText('まだ大丈夫です');
+  await expect(said).not.toContainText('ヒント');
+  await chip(9); await press('この手が原因');
+  await expect(said).toContainText('もう手おくれです');
+  await expect(said).toContainText('ヒント');
+  await press('はじめへ');
+  await expect(cap).toContainText('はじめの局面');
+  await expect(button('1手もどる')).toBeDisabled();
+  await press('1手すすむ');
+  await expect(cap).toContainText('1手目 あなた：2六歩');
+  await press('答えを見る');
+  await expect(said).toContainText('答えは、7手目です');
+  await press('この手が原因');
+  await expect(said).toContainText('その通り。7手目です');
+  await expect(page.locator('.stage .mina__graph circle')).toHaveCount(1);
+  await expect(button('次へ')).toBeVisible();
+  // 麻雀：いちばん損をした切り方。ほかの巡には、手が進む牌の枚数が出る
+  await open(page, 'mahjong/mahjong.hito-minaoshi');
+  await press('わかった');
+  await expect(page.locator('.stage .mina__hand .tile')).toHaveCount(14);
+  await chip(1); await press('この切り方が原因');
+  await expect(said).toContainText('手が進む牌は');
+  await chip(3); await press('この切り方が原因');
+  await expect(said).toContainText('その通り。3巡目です');
+  await expect(page.locator('.stage .mina__hand .is-good')).toHaveAttribute('aria-label', '北');
+
+  // 図：振り駒の5枚・サイコロ2つ・時計
+  await open(page, 'shogi/shogi.hito-hajime');
+  await press('わかった');
+  await expect(page.locator('.stage .hfig__koma[data-k="歩"]')).toHaveCount(3);
+  await expect(page.locator('.stage .hfig__koma[data-k="と"]')).toHaveCount(2);
+  await pick('あなた');
+  await expect(said).toContainText('振った人が先手');
+  await open(page, 'go/go.hito-tokei');
+  await press('わかった');
+  await expect(page.locator('.stage .hfig')).toContainText('秒読み・あと3回');
+  await pick('3回');
+  await expect(said).toContainText('1回もへりません');
+
+  // 時計つきの対局：自分の番だけ進む。時間が切れても、負けにはせずに伝える
+  await open(page, 'chess/chess.hito-play');
+  await page.evaluate(() => Object.assign(NS_PLAY.CLOCKS.chess.f10, { main: 2, inc: 0 }));
+  await press('わかった');
+  await expect(prompt).toContainText('よろしくお願いします');
+  await expect(face).toContainText('0:02');
+  await expect(note).toContainText('時間切れです', slow);
+  await expect(note).toContainText('このまま続けられます');
+  // 投了は、2回押す。1回目のあとに手を指すと、取り消しになる
+  await press('投了');
+  await expect(button('投了する')).toBeVisible();
+  await expect(page.locator('.stage')).toContainText('負けをみとめて、終わりにしますか？');
+  await at('e2'); await at('e4');
+  await expect(button('投了')).toBeVisible(slow);
+  await expect(button('投了する')).toHaveCount(0);
+  await expect(button('ヒント')).toBeEnabled(slow);
+  await press('投了'); await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await expect(said).toContainText('流れが変わった手を1つ');
+  await expect(note).toContainText('時計の記録：1手');
+  await press('レッスンを終える');   // 勝てなくても、このレッスンは終わり
+  await expect.poll(() => page.evaluate(() => NS_STORE.store.isDone('chess.hito-play'))).toBe(true);
+
+  // 囲碁の投了も、2回目で決まる。麻雀の時計は、1手ごとの時間と、ためてある時間
+  await open(page, 'go/go.hito-play');
+  await press('わかった');
+  await expect(face).toContainText('3:00');
+  await press('投了');
+  await expect(page.locator('.stage')).not.toContainText('投了しました');
+  await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await open(page, 'mahjong/mahjong.hito-play');
+  await page.evaluate(() => Object.assign(NS_PLAY.CLOCKS.mahjong.f5, { main: 1, free: 1 }));
+  await press('わかった');
+  await expect(face).toContainText('1＋1');
+  await expect(note).toContainText('引いた牌が、そのまま切られます', slow);
+
+  // ふつうの対局：はじめは時計なし。えらんだ時計を、次も使う。続きを聞いているあいだは、時計が進まない
+  await open(page, 'shogi/shogi.big');
+  while (await button('わかった').count()) await press('わかった');
+  await expect(face).toBeHidden();
+  await page.locator('.stage .tclock select').selectOption('b30');
+  await expect(face).toContainText('秒読み');
+  await at('77'); await at('76');
+  await expect(button('1手もどす')).toBeEnabled(slow);
+  await page.waitForFunction(() => /^2\d/.test(document.querySelector('.stage .tclock__face').textContent), null, slow);
+  await open(page, 'shogi/shogi.big');
+  while (await button('わかった').count()) await press('わかった');
+  await expect(button('続きから指す')).toBeVisible();
+  await expect(page.locator('.stage .tclock select')).toHaveValue('b30');
+  await page.waitForTimeout(1600);
+  await expect(face).toContainText('30');
+  await press('続きから指す');
+  await page.waitForFunction(() => /^2\d/.test(document.querySelector('.stage .tclock__face').textContent), null, slow);
+  await press('投了'); await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await press('棋譜を書き出す（KIF）');
+  await expect(page.locator('.stage .kifu__text')).toHaveValue(/\n +3 投了$/);   // 2手指したあとの、3手目の番で投了
+  expect(errors).toEqual([]);
+});
+
 test('Dotted words open a short meaning, the back button only closes it, and the glossary finds words in hiragana', async ({ page }) => {
   const card = page.locator('.wordcard'), word = (t) => page.locator('.stage .word', { hasText: t }).first(), shut = () => card.getByRole('button', { name: '閉じる', exact: true }).click(), head = card.locator('h2');
   // レッスンの中：押すと意味と図が出る。端末の「戻る」では、レッスンから出ずに、説明だけが閉じる
