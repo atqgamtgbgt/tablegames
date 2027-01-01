@@ -3424,7 +3424,7 @@ const GO_FACTORY = () => {
         if (size > 1 && !tall) return;
         const [l, r] = [list[k - 1], list[k + 1]], far = (y) => (y ? Math.abs(y.t - x.t) : 9), close = [l, r].filter((y) => y && y.c === o && far(y) <= 4);
         if (!close.length || [l, r].some((y) => y && y.c === c && far(y) <= 4)) return;
-        for (const [side, y] of [[-1, l], [1, r]]) if (far(y) >= step + 2) for (const d of tall ? [3] : [3, 4]) add(sideAt(n, e, x.t + side * step, d), 70 - (d === x.d ? 0 : 3) + Math.min(4, far(y) - 5), 'hiraki', { from: x.i, by: close[0].i, step, e, side });
+        for (const [side, y] of [[-1, l], [1, r]]) if (far(y) >= step + 2 && x.t + side * step >= 3 && x.t + side * step <= n - 2) for (const d of tall ? [3] : [3, 4]) add(sideAt(n, e, x.t + side * step, d), 70 - (d === x.d ? 0 : 3) + Math.min(4, far(y) - 5), 'hiraki', { from: x.i, by: close[0].i, step, e, side });
         const up = [1, 2].map((j) => sideAt(n, e, x.t, x.d + j));
         if (!tall && [l, r].every((y) => y && y.c === o && far(y) <= 5) && up.every((j) => s[j] === '.')) add(up[1], 74, 'tobi', { from: x.i, by: close[0].i, e });
       });
