@@ -263,7 +263,7 @@ const NS_APP = (async () => {
     for (const h of seen('.boardwrap')) if (h._board) add('盤', h._board.text());
     for (const h of seen('.hand')) add(h.querySelector('.hand__label')?.textContent || '持ち駒', [...h.querySelectorAll('.hand__p')].map((b) => b.textContent.trim()).join('・') || 'なし');
     const trace = run.trace?.();
-    if (play) add('相手など', seen('.ailevel').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
+    if (play) add('相手など', seen('.ailevel, .tclock[data-on="1"] .tclock__pick').filter((n) => n.querySelector('select')).map((n) => `${n.firstChild.textContent.trim()} ${n.querySelector('select').selectedOptions[0]?.textContent}`).join('・'));
     if (trace) add(g.id === 'mahjong' ? '場' : '手順', trace);
     else for (const h of seen('.tiles').slice(0, 4)) add('牌', NS_TILES.tilesText([...h.querySelectorAll('[data-t]')].map((t) => t.dataset.t)));
     add('アプリ', `版${appVersion()}・画面${innerWidth}×${innerHeight}・${deviceName()}`);
@@ -1773,6 +1773,39 @@ const NS_APP = (async () => {
     }
     section('チェスの勝ちきる問題が、詰みまでの表と合っている', !kcFails.length, kcs, kcFails);
 
+    // チェス「キングを攻める」：手順が指せるか。まちがいの説明に書いた手が指せるか。詰みの問題は、書いた手数で詰み、もっと短い詰みがないか
+    prog.textContent = 'キングを攻める問題の検算中…';
+    await breathe();
+    const seFails = [];
+    let ses = 0;
+    for (const l of flat(GAMES.chess)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'seme') continue;
+      ses++;
+      for (const e of NS_LESSON.semeErrors(st)) seFails.push(`${l.id} #${i}：${e}`);
+      const k = (st.line.length + 1) / 2;
+      if (st.goal === 'mate' && !st.loose && k <= 2) {
+        if (!C.findForcedMate(st.board, 'w', { w: 8, h: 8 }, k, 4000)) seFails.push(`${l.id} #${i}：${k}手で詰まない`);
+        else if (k > 1 && C.findForcedMate(st.board, 'w', { w: 8, h: 8 }, k - 1, 2000)) seFails.push(`${l.id} #${i}：もっと短い詰みがある`);
+      }
+      await breathe();
+    }
+    section('チェスのキングを攻める問題が、盤と合っている', !seFails.length, ses, seFails);
+
+    // 「人と対局するまえに」：見直しの1局が指せて、答えの手がいちばん損をしているか。振り駒・ニギリ・サイコロ・時計の図の答えが、計算と合うか
+    prog.textContent = '1局の見直しの検算中…';
+    await breathe();
+    const hiFails = [];
+    let his = 0;
+    for (const g of Object.values(GAMES)) for (const l of flat(g)) for (const [i, st] of l.steps.entries()) {
+      const want = st.type === 'quiz' ? NS_LESSON.hitoAnswer(st) : null;
+      if (st.type !== 'minaoshi' && !want) continue;
+      his++;
+      if (want) { if (st.choices.map((c, k) => (c.t.includes(want) ? k : -1)).filter((k) => k >= 0).join() !== String(st.answer)) hiFails.push(`${l.id} #${i}：図から計算した答え「${want}」と合わない`); continue; }
+      for (const e of NS_LESSON.minaErrors(st, g.id)) hiFails.push(`${l.id} #${i}：${e}`);
+      await breathe();
+    }
+    section('1局の見直しと、振り駒・ニギリ・サイコロ・時計の問題が、計算と合っている', !hiFails.length, his, hiFails);
+
     // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
     prog.textContent = '1手詰めの検算中…';
     await breathe();
@@ -1798,6 +1831,19 @@ const NS_APP = (async () => {
       }
     }
     section('将棋の1手詰めの、詰む手が1つだけ', !tmFails.length, tms, tmFails);
+
+    // 2-3b. 将棋の3手詰め（1手ずつ進める問題）：3手で詰む1手目が1つだけか。書いてある相手の受けと、とどめが、盤のルールに合っているか
+    prog.textContent = '3手詰めの検算中…';
+    await breathe();
+    const sanFails = [];
+    let sans = 0;
+    for (const l of flat(GAMES.shogi)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'tsume3') continue;
+      sans++;
+      for (const e of NS_LESSON.tsume3Errors(st)) sanFails.push(`${l.id} #${i}：${e}`);
+      if (sans % 3 === 0) await breathe();
+    }
+    section('将棋の3手詰めの、1手目が1つだけ', !sanFails.length, sans, sanFails);
 
     // 将棋「囲いと攻めの組み立て」：さがす問題の答えがあるか。正解・相手の応手・つづきの正解・まちがいのあとに見せる手が、本当に指せるか
     const kmFails = [];
@@ -1857,6 +1903,9 @@ const NS_APP = (async () => {
           else if (ask === 'all') { if (!kinds.every((t) => ans.includes(t) === sc.sure(t))) mjFails.push(`${l.id} #${i}：100％安全な牌と答えが合わない`); }
           else if (ask === 'push') { if (!(st.odds[st.answer][2] > st.odds[st.answer === 'push' ? 'fold' : 'push'][2])) mjFails.push(`${l.id} #${i}：打ってみた結果と答えが合わない`); }
         }
+        // 鳴いた人への守り方：牌の枚数・読みと答え・当たりやすさの数字（または、打ってみた結果）が合っているか
+        if (st.type === 'fuuro') { mj++; for (const e of NS_LESSON.fuuroErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
+        if (st.type === 'mayoi') { mj++; for (const e of NS_LESSON.mayoiErrors(st)) mjFails.push(`${l.id} #${i}：${e}`); }
         if (st.type === 'yk') {
           // 役の問題：牌の枚数と、正解が1つに決まるか（役・翻・あと何枚かは、手の牌から計算する）
           mj++;
@@ -1929,6 +1978,20 @@ const NS_APP = (async () => {
           // 終わりの局面：手順がぜんぶ打てて、正解の手が、ほかのどの手よりも得か
           gos++;
           for (const e of NS_LESSON.endErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          continue;
+        }
+        if (st.type === 'gfu') {
+          // 布石の1手：盤から計算した答えの点が、見える範囲にあるか。ほかの点に打ったときも、理由と相手の手が出せるか
+          gos++;
+          for (const e of NS_LESSON.fuErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          if (gos % 10 === 0) await breathe();
+          continue;
+        }
+        if (st.type === 'gkou') {
+          // コウ争い：正しく打てば最後まで進むか。まちがいの手の理由と、白の手の説明が出せるか
+          gos++;
+          for (const e of NS_LESSON.kouErrors(st).slice(0, 3)) goFails.push(`${l.id} #${i}：${e}`);
+          if (gos % 10 === 0) await breathe();
           continue;
         }
         if (st.type !== 'gmove' && st.type !== 'gseq') continue;
@@ -2393,7 +2456,7 @@ const NS_APP = (async () => {
           finish(some);
           if (open() !== String(want)) mnFails.push(`${g.name}の${i + 1}章から始めた人に、${open()}番の章が開いた（正しくは${want}）`);
         }
-        if (goalsOf(g).length !== 2) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
+        if (goalsOf(g).length !== 3) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
       }
       // 1問だけ出すときの問題文に、番号や「もう1問」のような、レッスンの中だけの言い方が残らない
       for (const g of Object.values(GAMES)) for (const { lesson, step, i } of problemPool(g)) {

@@ -146,6 +146,155 @@ test('A risky tile against riichi is explained, and folding works in the drill a
   await expect(page.locator('.stage .coach')).toContainText(/現物です|リーチのあとに通った牌です/);
 });
 
+test('Hard decisions in mahjong: riichi or silent, furiten, kan and staying tenpai to the end are judged from the position, and the coach gives the same advice in play', async ({ page }) => {
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), said = page.locator('.stage .feedback'), choice = (t) => page.locator('.stage .choice', { hasText: t }), ok = page.getByRole('button', { name: 'わかった' }), next = page.getByRole('button', { name: '次へ', exact: true }), coach = page.locator('.stage .coach');
+  // リーチするか：まちがえると理由だけ。解くと、打ってみた結果の表が出る
+  await open(page, 'mahjong/mahjong.mayoi-riichi');
+  await ok.click();
+  await ok.click();
+  await expect(page.locator('.stage .my__wait')).toContainText('残り7枚');
+  await choice('だまって待つ').click();
+  await expect(said).toContainText('この手には、役がありません');
+  await expect(page.locator('.stage .my__sim')).toHaveCount(0);
+  await choice('リーチする').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.stage .my__sim .on')).toContainText('リーチする');
+  await next.click();
+  // いま切られた牌で、ロンできるか
+  await expect(page.locator('.stage .my__ev [data-now]')).toContainText('上家');
+  await choice('ロンできる').click();
+  await expect(said).toContainText('役がありません');
+  await choice('ロンできない').click();
+  await expect(said).toContainText('その通り');
+
+  // フリテン：ロンできる牌を、ぜんぶ選ぶ。解くと、捨て牌に印がつく
+  await open(page, 'mahjong/mahjong.mayoi-furiten');
+  await ok.click();
+  await ok.click();
+  await page.locator('.stage .choice').first().click();
+  await expect(page.locator('.mr .is-proof')).toHaveCount(1);
+  await next.click();
+  await choice('フリテンではない').click();
+  await next.click();
+  await choice('5萬').click();
+  await expect(said).toContainText('5萬では、ロンできません');
+  await choice('どれも、ロンできない').click();
+  await expect(said).toContainText('その通り');
+
+  // 流局したときの点と、テンパイのままになる切り方
+  await open(page, 'mahjong/mahjong.mayoi-ryukyoku');
+  await ok.click();
+  await expect(page.locator('.stage .my__seat[data-t]')).toHaveCount(2);
+  await choice('+1,500点').click();
+  await expect(said).toContainText('その通り');
+  await open(page, 'mahjong/mahjong.mayoi-keiten');
+  await ok.click();
+  await ok.click();
+  await tile('m9').click();
+  await expect(said).toContainText('9萬を切ると、テンパイではなくなります');
+  await tile('s5').click();
+  await expect(said).toContainText('その通り');
+
+  // テンパイする場面から打つ：ヒントと、リーチしたあとの講評
+  await open(page, 'mahjong/mahjong.mayoi-game');
+  await ok.click();
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(coach).toContainText('おすすめです');
+  await page.getByRole('button', { name: 'リーチ', exact: true }).click();
+  await page.locator('.stage .mjhand .tile[data-s="on"]').first().click();
+  await expect(coach).toContainText('リーチ');
+
+  // もうすぐ流局する場面から、ヒントのとおりに打つと、最後まで進んで、点の動きが出る
+  await page.evaluate(() => { const l = NS_DMAHJONG_MAYOI.lessons.at(-1), main = document.querySelector('#main'); main.innerHTML = '<div class="shell"><div id="h"></div></div>'; const r = new NS_LESSON.LessonRunner(l, document.querySelector('#h'), {}); r.pos = 2; r.render(); });
+  await expect(page.locator('.stage .prompt')).toContainText('もうすぐ流局');
+  const over = page.getByRole('button', { name: '別の場面', exact: true });
+  await expect(async () => {
+    if (await over.count()) return;
+    const press = async (re) => { const b = page.locator('.stage .actions button', { hasText: re }).first(); if (!(await b.count())) return false; await b.click({ timeout: 1000 }); return true; };
+    if (await press(/^(ロン！|ツモ！)$/)) throw new Error('つづく');
+    if (await page.locator('.stage .actions button', { hasText: /^パス$/ }).count()) { await press(/^(ポン|チー)/); throw new Error('つづく'); }
+    if (await press(/^ヒント$/)) await page.locator('.stage .mjhand .tile[data-s="ok"]').last().click({ timeout: 1000 });
+    throw new Error('つづく');
+  }).toPass({ timeout: 60000, intervals: [150] });
+  await expect(said).toContainText(/流局しました|あがりました|振り込みました|ほかの人のあがり/);
+
+  // ふつうの対局でも、4枚そろったときはカンの助言、流局が近いときはテンパイを守る助言が出る（配られる手を、決めておく）
+  await open(page, 'mahjong');
+  const start = (hand, few) => page.evaluate(([hand, few]) => {
+    const G = NS_MJ4.Game.prototype, deal = (window.__deal ||= G.deal);
+    G.deal = function () {   // 山の、はじめの13枚が自分の手になる
+      const rest = NS_MAHJONG.makeWall(); for (const t of hand) rest.splice(rest.indexOf(t), 1);
+      deal.call(this, [...hand, ...rest]); if (few) this.wall = this.wall.slice(0, 4 + ((4 - this.oya) % 4)); return this;
+    };
+    const lesson = NS_DMAHJONG.mahjong.chapters.flatMap((c) => c.lessons).find((l) => l.id === 'mahjong.rules4'), main = document.querySelector('#main');
+    main.innerHTML = '<div class="shell"><div id="h"></div></div>';
+    const r = new NS_LESSON.LessonRunner(lesson, document.querySelector('#h'), {}); r.pos = lesson.steps.length - 1; r.render();
+  }, [hand, few]);
+  await start('z5 z5 z5 z5 m2 m3 m4 p2 p3 p4 s6 s7 s9'.split(' '), false);
+  await expect(coach).toContainText('白のカンが、おすすめです', { timeout: 30000 });
+  await page.getByRole('button', { name: '暗槓（白）' }).click();
+  await expect(page.locator('.stage .mjhand .tile').first()).toBeVisible();
+  await start('m1 m2 m3 m5 m6 m7 p3 p4 p5 s7 s8 z5 z5'.split(' '), true);
+  await expect(coach).toContainText('テンパイを守れます', { timeout: 30000 });
+});
+
+test('Players who have called: the yaku is read, safe tiles are tapped, the real hand is shown, and every discard is reviewed in the practice game', async ({ page }) => {
+  const tile = (t) => page.locator(`.mr__hand .tile[data-t="${t}"]`).first(), said = page.locator('.stage .feedback'), choice = (t) => page.locator('.stage .choice', { hasText: t }), ok = page.getByRole('button', { name: 'わかった' }), truth = page.locator('.stage .fr__truth');
+  // 鳴いた組と捨て牌から、役を読む。解くと、その人の本当の手が出る
+  await open(page, 'mahjong/mahjong.fuuro-yaku');
+  await ok.click();
+  await expect(page.locator('.stage .fr__li')).toHaveCount(4);
+  await ok.click(); await ok.click();
+  await expect(page.locator('.stage .mr__row[data-r]')).toHaveCount(1);
+  await expect(truth).toHaveCount(0);
+  await choice('タンヤオ').click();
+  await expect(said).toContainText('發が入っています');
+  await choice('役牌').click();
+  await expect(said).toContainText('その通り');
+  await expect(truth).toContainText('3筒・6筒待ちのテンパイでした');
+  await expect(truth.locator('.tile')).toHaveCount(4);
+
+  // 現物と、いま通った牌：ちがう牌には、当たる形を見せる。解くと、当たりやすさの数字が出る
+  await open(page, 'mahjong/mahjong.fuuro-genbutsu');
+  await ok.click();
+  await tile('p8').click();
+  await expect(said).toContainText('8筒は、100％安全ではありません');
+  await expect(said).toContainText('下家の捨て牌に、8筒はありません');
+  await tile('m5').click();
+  await expect(said).toContainText('その通り');
+  await expect(page.locator('.mr .is-proof')).toHaveCount(1);
+  await expect(page.locator('.mr__hand .mr__p')).toHaveCount(14);
+
+  // ホンイツ：危ない牌を、ぜんぶ選ぶ
+  await open(page, 'mahjong/mahjong.fuuro-iro');
+  await ok.click();
+  await tile('m5').click();
+  await expect(said).toContainText('5萬は、当たりにくい牌です');
+  await expect(said).toContainText('索子と字牌を集めているので');
+  await tile('s4').click();
+  await expect(said).toContainText('あと1種類');
+  await tile('s6').click();
+  await expect(said).toContainText('その通り');
+
+  // 押すか、降りるか：打ってみた結果の表が出る
+  await open(page, 'mahjong/mahjong.fuuro-kimeru');
+  await ok.click();
+  await choice('降りる').click();
+  await expect(said).toContainText('相手は安い手です');
+  await choice('押す').click();
+  await expect(page.locator('.stage .feedback .nk__sim')).toContainText('1局の');
+
+  // 鳴いた人がいるところから打つ：ヒントは安全な牌をすすめて、切るたびに講評が出る
+  await open(page, 'mahjong/mahjong.fuuro-game');
+  await ok.click();
+  await expect(page.locator('.stage')).toContainText('切る牌を選んでください。');
+  await expect(page.locator('.stage .mjhand .tile[data-s="safe"]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(page.locator('.stage .coach')).toContainText('100%当たりません');
+  await page.locator('.stage .mjhand .tile[data-s="ok"]').last().click();
+  await expect(page.locator('.stage .coach')).toContainText(/100%当たりません/);
+});
+
 test('Yaku problems show the hand in groups with its han, and the yaku guide follows the hand in a game', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const said = page.locator('.stage .feedback'), next = () => page.getByRole('button', { name: '次へ' }).click();
@@ -501,6 +650,233 @@ test('Go endgame problems count the loss on the board, captured stones are fille
   await expect(said).toContainText('勝ちました');
 });
 
+test('Go full-board openings: the first mistake gives only a reason, the second shows where White goes, and the first twenty moves are checked', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), button = (name) => page.locator('.stage').getByRole('button', { name, exact: true }), stones = page.locator('.goban circle[r="46.5"]'), slow = { timeout: 15000 };
+  const at = (x, y) => page.locator(`.goban .gp[data-sq="${(y - 1) * 19 + x - 1}"]`), confirm = (v) => page.evaluate((v) => NS_SETTINGS.settings.set('goConfirm', v), v), triangles = page.locator('.goban path[stroke-width="7"]');
+
+  // 1回目のまちがいは、理由だけ（白がどこに打つかは見せない）。2回目は、白の手を盤で見せて、「答えを見る」も出る
+  await open(page, 'go/go.fu-shimari');
+  await confirm(false);
+  await button('わかった').click();
+  await expect(stones).toHaveCount(1);
+  await at(3, 14).click();
+  await expect(said).toContainText('そちらは、△の石が3線で、もう低くまもっています');
+  await expect(said).toContainText('このままだと、白に先に近づかれて、固められなくなります。');
+  await page.waitForTimeout(1300);
+  await expect(stones).toHaveCount(2);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(1);
+  await at(8, 11).click();
+  await expect(said).toContainText('白に、先に近づかれました（カカリ）', slow);
+  await expect(stones).toHaveCount(3);
+  await button('もう一度').click();
+  await button('答えを見る').click();
+  await expect(page.locator('.goban circle[r="24"]')).toHaveCount(4);   // 条件に合う点は、全部正解
+  await at(6, 17).click();
+  await expect(said).toContainText('その通り');
+  await expect(button('次へ')).toBeVisible();
+
+  // 答えの形に近い手は、まちがいに数えない。仮置き（2回タップ）でも打てる
+  await open(page, 'go/go.fu-hiraki/2');
+  await confirm(true);
+  await at(9, 16).click();
+  await expect(stones).toHaveCount(4);
+  await at(9, 16).click();
+  await expect(said).toContainText('おしい手です');
+  await button('もう一度').click();
+  await confirm(false);
+  await at(13, 17).click();
+  await expect(said).toContainText('白が、あいだに入ってきました（打ち込み・うちこみ）', slow);   // 答えの点ではないので、1回目から見せる
+  await button('もう一度').click();
+  await at(9, 17).click();
+  await expect(said).toContainText('2間ビラキです');
+
+  // 盤の全体で考える問題：はじめは印がなく、正しい場所の近くに打つと、その石に△がつく。とばしたあとに白の手が出ない
+  await open(page, 'go/go.fu-kyuba/4');
+  await expect(triangles).toHaveCount(0);
+  await at(12, 10).click();
+  await expect(said).toContainText('すわる場所のない石が、そのままです。打った所は中央です。');
+  await button('もう一度').click();
+  await at(4, 6).click();
+  await expect(said).toContainText('せますぎます。もう少し、広くひらけます。');
+  await button('もう一度').click();
+  await at(17, 9).click();
+  await expect(said).toContainText('△の石は、すわる場所がありません', slow);
+  await expect(triangles).toHaveCount(1);
+  await button('もう一度').click();
+  await at(3, 8).click();
+  await expect(said).toContainText('その通り');
+  // 文字の印は、広い盤では大きく出る
+  await open(page, 'go/go.fu-nani/4');
+  await expect(page.locator('.goban text[font-size="88"]')).toHaveCount(3);
+
+  // はじめの20手：相手は空いている隅から打つ。コーチは、布石のきまりで見る。20手たつと、5つの仕事を点検して、続きも打てる
+  await open(page, 'go/go.fu-play');
+  await button('わかった').click();
+  const stage = page.locator('.stage'), save = () => page.evaluate(() => JSON.parse(localStorage.getItem('bangi.go.save.fuseki19') || '{"moves":[]}').moves.map((m) => m.i));
+  await expect(stage).toContainText('まず、空いている隅の3線・4線に打ちましょう');
+  await expect(stage.locator('select[data-hc]')).toHaveCount(0);
+  await at(16, 4).click();
+  await expect(stage).toContainText('空いている隅に打ちました', slow);
+  await expect.poll(async () => (await save()).length, slow).toBe(2);
+  expect(await page.evaluate((i) => { const c = NS_GO.cornerOf(19, i); return c.q !== 1 && Math.min(c.u, c.v) >= 3 && Math.max(c.u, c.v) <= 5; }, (await save())[1])).toBe(true);
+  await at(10, 10).click();
+  await expect(stage).toContainText('まだ、空いている隅があります', slow);
+  await expect(stage.locator('a[href="#/go/go.fu-nani"]').first()).toBeAttached();
+  await expect.poll(async () => (await save()).length, slow).toBe(4);
+  await button('1手もどす').click();
+  await expect.poll(async () => (await save()).length, slow).toBe(2);
+  const good = async () => {   // いまの局面で、いちばん大きい手（なければ、空いている4線の点）
+    const i = await page.evaluate((list) => { const G = NS_GO; let st = { n: 19, s: '.'.repeat(361), turn: 'X', ko: -1, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 }; for (const m of list) st = G.apply(st, m); return G.fuseki(st)[0]?.i ?? [...st.s].findIndex((c, q) => c === '.' && Math.min(G.cornerOf(19, q).u, G.cornerOf(19, q).v) === 4 && !G.play(st.s, 19, q, 'X', st.ko).illegal); }, await save());
+    await at((i % 19) + 1, ((i / 19) | 0) + 1).click();
+  };
+  for (let k = 2; k < 20; k += 2) {
+    await good();
+    if (k < 18) await expect.poll(async () => (await save()).length, { timeout: 40000 }).toBe(k + 2);
+  }
+  await expect(page.locator('.tenlist li')).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.tenlist li').first()).toHaveText('空いている隅に、2回 打った');
+  await button('このまま続きを打つ').click();
+  await expect(stage).toContainText('あなたの番です');
+  await expect.poll(async () => (await save()).length, slow).toBe(20);
+  await open(page, 'go/go.fu-play');
+  await button('わかった').click();
+  await button('続きから打つ').click();
+  await expect(stage).toContainText('前回の続きです。あなたの番です。');
+  await good();
+  await expect.poll(async () => (await save()).length, { timeout: 40000 }).toBe(22);
+  await expect(page.locator('.tenlist')).toHaveCount(0);   // 点検は、もう出ない
+});
+
+test('Go ko fights: the ko cannot be retaken at once, a small threat is ignored on the board, and the last game is won by winning the ko', async ({ page }) => {
+  const stage = page.locator('.stage'), said = stage.locator('.feedback'), button = (name) => stage.getByRole('button', { name, exact: true }), slow = { timeout: 20000 };
+  const at = (x, y) => page.locator(`.goban .gp[data-sq="${(y - 1) * 9 + x - 1}"]`), confirm = (v) => page.evaluate((v) => NS_SETTINGS.settings.set('goConfirm', v), v);
+  const stones = page.locator('.goban circle[r="46.5"]'), triangles = page.locator('.goban path[stroke-width="7"]');
+
+  // 取られたばかりのコウには、すぐに打てない。まちがいには数えず、理由だけを言う
+  await open(page, 'go/go.kou-zai/2');
+  await confirm(false);
+  await expect(stage).toContainText('白がコウを取ったばかりです。黒は、すぐには取り返せません。');
+  const first = await stones.count();
+  await at(7, 2).click();
+  await expect(said).toContainText('先に、ほかの所に1手打ちます');
+  await expect(stones).toHaveCount(first);
+  await at(5, 5).click();
+  await expect(said).toContainText('色のうすい所は、この問題では使いません');
+
+  // 1回目のまちがいは、理由と、白の1手だけ。2回目は、どうなるかを最後まで見せて、「答えを見る」も出る
+  await at(2, 1).click();
+  await expect(said).toContainText('つぎに取れるのは、白石1個だけです。白は受けずに、コウを終わらせます。');
+  await expect(said).toContainText('白が、コウを終わらせました。', slow);
+  await expect(stones).toHaveCount(first - 1);   // 黒の1手と白の1手で、黒石3個が取られた
+  await button('もう一度').click();
+  await expect(stones).toHaveCount(first);
+  await expect(button('答えを見る')).toHaveCount(0);
+  await at(1, 2).click();
+  await expect(said).toContainText(/黒石3個を取られました。|白石1個を取りました。/, slow);
+  await button('もう一度').click();
+  await button('答えを見る').click();
+  await expect(said).toContainText('答えは、緑の点です');
+
+  // コウ材を打つ → 白が受ける → コウを取る → 白はコウ材がない → コウを終わらせる
+  await at(9, 7).click();
+  await expect(said).toContainText('白が、受けました。', slow);
+  await at(7, 2).click();
+  await expect(said).toContainText('白は、もうコウ材がありません。', slow);
+  await at(7, 1).click();
+  await expect(said).toContainText('コウに勝ちました', slow);
+  await expect(button('終える')).toBeVisible();
+
+  // 勝てるけれど、分かりにくい手は、まちがいに数えない。仮置き（2回タップ）でも打てる
+  await open(page, 'go/go.kou-ukeru/3');
+  await confirm(true);
+  const two = await stones.count();
+  await at(7, 3).click();
+  await expect(stones).toHaveCount(two);
+  await at(7, 3).click();
+  await expect(said).toContainText('それでも、コウには勝てます');
+  await button('もう一度').click();
+  await confirm(false);
+  await at(9, 1).click();
+  await expect(said).toContainText('その通り', slow);
+
+  // コウのある9路盤：盤の下に、コウの大きさとコウ材の数。相手もコーチも、最後まで読んで打つ
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 1つ');
+  await expect(triangles).toHaveCount(3);
+  await expect(stage.locator('select[data-hc]')).toHaveCount(0);
+  /** いまの局面で、正しい手（good）・まちがいの手（bad）・コウ争いの途中か（live） */
+  const now = () => page.evaluate(() => {
+    const G = NS_GO, C = NS_PLAY.GO_SETUPS.kou9, sv = JSON.parse(localStorage.getItem('bangi.go.save.kou9') || 'null'), B = C.boards[sv ? sv.no : NS_SETTINGS.settings.get('go.kou9.next') || 0], s = B.setup.split('/').join(''), ko0 = B.ko ? (B.ko[1] - 1) * 9 + B.ko[0] - 1 : -1;
+    let st = { n: 9, s, turn: 'X', ko: ko0, caps: { X: 0, O: 0 }, passes: 0, moves: 0, last: -1 };
+    for (const m of sv ? sv.moves : []) st = G.apply(st, m.i);
+    const R = NS_KOU.whole(9, s, C.kou), x = { s: st.s, ko: st.ko, turn: st.turn }, k = R.koIsle({ s, ko: ko0, turn: 'X' }), live = !R.settled(x, k), r = live && st.turn === 'X' ? R.right(x, k) : null;
+    return { moves: st.moves, turn: st.turn, live, why: r?.why, good: r?.right[0], bad: r?.list.filter((v) => v.i >= 0 && !r.right.includes(v.i) && !r.near.includes(v.i)).at(-1)?.i };
+  });
+  const mine = async (moves) => { await expect.poll(async () => { const p = await now(); return p.turn === 'X' ? p.moves : -1; }, slow).toBe(moves); await expect(stage).not.toContainText('相手が考えています'); return now(); }, tap = (i) => page.locator(`.goban .gp[data-sq="${i}"]`).click();
+  let p = await now();
+  expect(p.why).toBe('take');
+  await tap(p.bad);
+  await expect(stage).toContainText('先に、コウを取るところでした。', slow);
+  await expect(stage.locator('a[href="#/go/go.kou-saki"]').first()).toBeAttached();
+  await mine(2);
+  await button('1手もどす').click();
+  await expect.poll(async () => (await now()).moves).toBe(0);
+  await tap((await now()).good);
+  p = await mine(2);
+  expect(p.why).toBe('guard');
+  // パスは、一度たしかめる。ヒントは、1回目は言葉だけ、もう一度押すと場所が出る
+  await button('パス').click();
+  await expect(said).toContainText('まだ、コウ争いが続いています');
+  await button('打ち続ける').click();
+  await button('もう終わり？').click();
+  await expect(said).toContainText('コウ争いが、続いています');
+  await button('ヒント').click();
+  await expect(said).toContainText('いま、白が打った所を見ましょう。ほうっておくと、黒石');
+  await button('ヒント').click();
+  await expect(stage).toContainText('私なら', slow);
+  // 途中でやめて、つづきから（つぎの局面の番号が変わっていても、とちゅうの局面にもどる）
+  await page.evaluate(() => NS_SETTINGS.settings.set('go.kou9.next', 2));
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await button('続きから打つ').click();
+  for (let q = 0; q < 12 && p.live; q++) {
+    await tap(p.good);
+    await expect.poll(async () => { const z = await now(); return z.turn === 'X' && z.moves > p.moves; }, slow).toBe(true);
+    await expect(stage).not.toContainText('相手が考えています', slow);
+    p = await now();
+  }
+  await expect(stage).toContainText('コウ争いは、黒の勝ちです。');
+  await expect(triangles).toHaveCount(0);
+  for (let q = 0; q < 6 && !(await button('黒の勝ち').count()); q++) { await button('パス').click(); await expect(stage).not.toContainText('相手が考えています', slow); await page.waitForTimeout(400); }
+  await button('黒の勝ち').click();
+  await expect(said).toContainText('予想どおりです', slow);
+  await button('この結果で終える').click();
+  await expect(said).toContainText('勝ちました');
+  await expect(said).toContainText('ちがう局面が出ます');
+  expect(await page.evaluate(() => NS_SETTINGS.settings.get('go.kou9.next'))).toBe(1);
+  // つぎの局面は、白がコウを取ったところから。すぐには取り返せない
+  await button('もう一局').click();
+  await expect(stage).toContainText('白が、コウを取ったところです（○）。');
+  await expect(stage).toContainText('コウに勝つと：△の黒石3個が助かります');
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 0つ');
+  p = await now();
+  expect([p.moves, p.why]).toEqual([0, 'zai']);
+  await at(2, 3).click();
+  await expect(said).toContainText('取られた直後は、すぐには取り返せません');
+  await tap(p.good);
+  await expect(stage).toContainText('良いコウ材です', slow);
+  expect((await mine(2)).why).toBe('take');
+  // 3つ目の局面：白には、小さいコウ材もある。数えるのは、コウより大きいものだけ
+  await page.evaluate(() => { localStorage.removeItem('bangi.go.save.kou9'); NS_SETTINGS.settings.set('go.kou9.next', 2); });
+  await open(page, 'go/go.kou-play');
+  await button('わかった').click();
+  await expect(stage).toContainText('大きいコウ材：黒 1つ・白 1つ');
+  expect(await page.evaluate(() => { const C = NS_PLAY.GO_SETUPS.kou9, s = C.boards[2].setup.split('/').join(''), R = NS_KOU.whole(9, s, C.kou), x = { s, ko: -1, turn: 'X' }; return new Set(R.threats(x, 'O', R.koIsle(x)).map((t) => t.isle)).size; })).toBe(2);
+});
+
 test('Chess forks: the knight is tried square by square, and a wrong move is answered on the board', async ({ page }) => {
   const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' });
   const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click();
@@ -675,6 +1051,155 @@ test('Chess endgames: the king\'s space is shown, a draw or a lost piece is seen
   }
   await expect(said).toContainText('4手で詰ませました。いちばん早い手順です');
   await expect(page.getByRole('button', { name: '次へ', exact: true })).toBeVisible();
+});
+
+test('Attacking the king in chess: every reply is played out, a plan comes first, and practice games start from attacks and defences', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), strip = page.locator('.stage .sm3 li b'), now = page.locator('.stage .sm3 [aria-current="step"]'), coach = page.locator('.stage .cbub__text');
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), move = async (m) => { await at(m.slice(0, 2)); await at(m.slice(2)); }, button = (t) => page.getByRole('button', { name: t, exact: true }), press = (t) => button(t).click(), slow = { timeout: 20000 };
+  /** レッスン id の n 番目の画面だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DCHESS_SEME.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.chess', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n - 1]}`] });
+    }, [id, n]);
+    await open(page, 'chess/_daily');
+  };
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // 穴をさがす：ポーンが守っているマス・関係ないマスには、理由が出る
+  await open(page, 'chess/chess.seme-kabe');
+  await press('わかった');
+  await at('e4');
+  await expect(said).toContainText('見るのは、キングの前の f6・g6・h6 です');
+  await at('g6');
+  await expect(said).toContainText('いまポーンがいます');
+  await at('f6'); await at('h6');
+  await expect(said).toContainText('全部見つかりました');
+
+  // 1手ずつ進める：まちがいには黒の手を盤で見せて、もとの形へ戻る。正しい手のあとは、黒が受ける
+  await only('chess.seme-kabe', 7);
+  await expect(strip).toHaveText(['？', '・']);
+  await move('h6h7');
+  await expect(said).toContainText('黒の番です');
+  await expect(said).toContainText('キングに取られました', slow);
+  await expect(piece('h7')).toHaveText(/♚/);
+  await press('もう一度');
+  await expect(piece('h6')).toHaveText(/♕|♛/);
+  await move('e3g3');
+  await at('g3'); await at('g1');   // 黒の番のあいだに押しても、何も起きない
+  expect(await piece('g3').count()).toBe(1);   // 動かしたルークは、そのまま（前の形に戻らない）
+  await expect(said).toContainText('つぎの1手は？', slow);
+  await expect(strip.first()).toContainText('g3');
+  await expect(now).toContainText('2手目');
+  await move('h6g6');
+  await expect(said).toContainText('チェックになっていません');
+  await press('もう一度');
+  await move('h6h7');
+  await expect(said).toContainText('まだチェックメイトではありません');
+  await expect(said.locator('.cond4 > [data-s="ng"]')).toHaveText([/取れない/], slow);
+  await press('もう一度');
+  await expect(button('答えを見る')).toBeVisible();   // 2回まちがえたら、答えも見られる
+  await move('h6g7');
+  await expect(said).toContainText('チェックメイトです');
+  await press('手順をもう一度見る');
+  await expect(strip).toHaveText(['？', '・'].map(() => /./), slow);
+  await expect(strip.nth(1)).toContainText('g7', slow);
+  await expect(button('レッスンを終える')).toBeVisible();
+
+  // 黒のほかの受け方も、続けて詰ませる
+  await only('chess.seme-oku', 5);
+  await move('e5e8');
+  await expect(said).toContainText('つぎの1手は？', slow);
+  await move('e2e8');
+  await expect(said).toContainText('ほかの受け方');
+  await expect(button('レッスンを終える')).toHaveCount(0);
+  await press('ほかの受け方も、たしかめる');
+  await expect(said).toContainText('前へ逃げました', slow);
+  await move('e2e6');
+  await expect(said).toContainText('チェックメイトです');
+  await expect(button('レッスンを終える')).toBeVisible();
+
+  // 取り返す前の1手：はじめに、黒が取るところを見せる。すぐ取り返すと、ルークを取られる
+  await only('chess.seme-mae', 4);
+  await expect(piece('e6')).toHaveCount(0, slow);
+  await move('d1d4');
+  await expect(said).toContainText('e1 のルークを守る駒が、いなくなりました', slow);
+  await expect(piece('e1')).toHaveText(/♜/);
+  await press('もう一度');
+  await move('e1e8');
+  await expect(said).toContainText('つぎの1手は？', slow);
+  await move('d1d4');
+  await expect(said).toContainText('先に交換しておけば');
+
+  // 方針を選ぶまで、盤は動かせない
+  await only('chess.seme-keikaku', 3);
+  await move('f3e4');
+  await expect(said).toContainText('先に、盤の下から、方針を選んでください');
+  await press('攻めの駒を、もう1枚呼ぶ');
+  await expect(said).toContainText('自分のキングが先です');
+  await press('先に、自分のキングを守る');
+  await expect(said).toContainText('では、どの手でしょう');
+  await move('f3e4');
+  await expect(said).toContainText('チェックメイトされました', slow);
+  await press('もう一度');
+  await move('f3h3');
+  await expect(said).toContainText('その手です');
+
+  // 選ぶ問題の矢印は、答えたあとに出る
+  await only('chess.seme-h7', 5);
+  await expect(page.locator('.stage .board .arw')).toHaveCount(0);
+  await page.locator('.stage .choice', { hasText: 'うまくいかない' }).click();
+  await expect(page.locator('.stage .board .arw')).toHaveCount(2);
+
+  // 黒の番を待っているあいだに、とばす：終わりのボタンは消えない
+  await only('chess.seme-hagasu', 2);
+  await move('h4g6');
+  await press('わからないので次へ');
+  await page.waitForTimeout(1800);
+  await at('d3'); await at('h3');
+  await expect(said).toContainText('とばしました');
+  await expect(button('レッスンを終える')).toBeVisible();
+
+  // 攻めの局面からの対局：ひとことが出て、1手で詰むときは「狙われている駒」の質問で止めない。勝つと、つぎは別の局面
+  await page.evaluate(() => { NS_SETTINGS.settings.set('predict', false); });
+  await open(page, 'chess/chess.seme-play');
+  await press('わかった');
+  await expect(coach).toContainText('黒のキングの前の、同じマスを見ています');
+  await move('d3h7');
+  await expect(coach).toContainText('1手でチェックメイトにできます', { timeout: 30000 });
+  await expect(page.getByRole('button', { name: /わからない（答えを見る）/ })).toHaveCount(0);
+  await move('h7h8');
+  await expect(said).toContainText('勝ちました', slow);
+  await press('べつの局面で、もう一局');
+  await expect(coach).toContainText('穴があいています');
+  await expect(piece('h6')).toHaveText(/♗|♝/);
+  // 守りの局面：はじめに、どこで詰まされるかを聞く。防ぐと、守り方を添えてほめる
+  await open(page, 'chess/chess.seme-play/3');
+  await expect(coach).toContainText('白がナイト1枚、得をしています', slow);
+  await expect(coach).toContainText('次に詰ませる狙いがあります');
+  await at('h2');
+  await expect(page.locator('.stage .note').filter({ hasText: '正解です' })).toHaveCount(1);
+  await move('g2g3');
+  await expect(page.locator('.stage .coach')).toContainText('守り方：ポーンで道をふさぐ・逃げ道を作る', { timeout: 30000 });
+
+  // ふつうの対局でも：いま詰ませられるなら、狙われている駒の話をしない。取り返す前に、もっと大きい駒が取れれば知らせる
+  const moves = () => page.evaluate(() => JSON.parse(localStorage.getItem('bangi.save.chess.waza-play.full') || '{"moves":[]}').moves.length);
+  const run = async (line) => {
+    const m = line.split(' ');
+    await page.evaluate((black) => { NS_THINK.pickMove = async () => { const x = black.shift(); return { from: x.slice(0, 2), to: x.slice(2) }; }; }, m.filter((_, i) => i % 2));
+    for (let i = 0; i < m.length; i += 2) { const n = await moves(); await move(m[i]); await expect(async () => { expect(await moves()).toBe(n + 2); }).toPass(slow); }
+  };
+  await open(page, 'chess/chess.waza-play');
+  await press('わかった');
+  await run('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6');
+  await expect(page.locator('.stage .note').filter({ hasText: 'あなたの番です' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /わからない（答えを見る）/ })).toHaveCount(0);
+  await press('最初から');
+  await run('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 d7d6 c1g5 g8f6 e1g1 f6e4');
+  await expect(coach).toContainText('取り返せますが、その前に、もっと大きい駒を取れないか');
+  expect(errors).toEqual([]);
 });
 
 test('Chess first ten moves: squares are tapped, castling follows Black\'s reply, mate is stopped as Black, and ten moves are checked', async ({ page }) => {
@@ -1032,6 +1557,271 @@ test('Shogi mate in one: a check that is not mate is answered on the board, and 
   await expect(said).toContainText('前回の続きから指せます');
   await page.getByRole('button', { name: '新しく始める' }).click();
   await expect(piece('31')).toHaveCount(1);
+});
+
+test('Shogi mate in three: the reply to each check is played out, every defence is mated, and the last game holds one three-move mate', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), piece = (q) => page.locator(`.stage .board [data-p="${q}"]`), again = page.getByRole('button', { name: 'もう一度' }), strip = page.locator('.stage .te3 li b'), now = page.locator('.stage .te3 [aria-current="step"]');
+  const at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), hand = (k) => page.locator(`.stage .hand__p[data-k="${k}"]`).last().click(), next = () => page.getByRole('button', { name: '次へ', exact: true }).click();
+  const slow = { timeout: 15000 };
+  /** レッスン id の n 番目の問題だけを、「今日の1問」として開く */
+  const only = async (id, n) => {
+    await page.evaluate(([id, n]) => {
+      const l = NS_DSHOGI_SAN.lessons.find((x) => x.id === id), d = new Date(), two = (x) => String(x).padStart(2, '0');
+      NS_STORE.store.recordLesson(l.id, { correct: 1, total: 1 });
+      NS_SETTINGS.settings.set('daily.shogi', { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, ids: [`${l.id}#${NS_LESSON.stepKeys(l)[n]}`] });
+    }, [id, n]);
+    await open(page, 'shogi/_daily');
+  };
+
+  // はじめの2問：1手目と相手の受けは、盤が見せてくれる。待っているあいだに押しても、何も起きない
+  await open(page, 'shogi/shogi.san-shikumi');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(now).toHaveCount(0);
+  await at('34');
+  await expect(strip).toHaveText(['▲3一竜', '△1二玉', '？'], slow);
+  await expect(said).toContainText('玉が、1二へ逃げました');
+  await hand('G'); await at('21');
+  await expect(said).toContainText('王手になっていません');
+  await again.click();
+  await hand('G'); await at('23');
+  await expect(said).toContainText('まだ詰みではありません');
+  await expect(said).toContainText('支えている駒がない', slow);
+  await expect(said.locator('.cond4 [data-s="ng"]').first()).toBeVisible();
+  await again.click();
+  await expect(piece('12')).toHaveCount(1);   // とどめをまちがえても、1手目からではなく、とどめの前に戻る
+  await hand('G'); await at('22');
+  await expect(said).toContainText('詰みです');
+  await expect(strip).toHaveText(['▲3一竜', '△1二玉', '▲2二金打']);
+
+  // まちがいの1手目：相手がどう受けるかを盤で見せて、もとの形へ戻る。正しい1手目のあとは、相手が受けて、とどめを待つ
+  await only('shogi.san-ukekata', 2);
+  await hand('G'); await at('51');
+  await expect(said).toContainText('相手の番になりました');
+  await expect(said).toContainText('玉に逃げられました', slow);
+  await expect(said).toContainText('ここからは、次の1手で詰みません');
+  await expect(piece('52')).toHaveCount(0);
+  await again.click();
+  await expect(piece('52')).toHaveCount(1);
+  // 取られた駒は、相手の持ち駒に入って見える。もとに戻すと、なくなる
+  await at('62'); await at('53');
+  await page.getByRole('button', { name: '成る', exact: true }).click();
+  await expect(said).toContainText('5三の馬を支えている駒がない', slow);
+  await expect(page.locator('.stage .hand').first()).toContainText('角');
+  await again.click();
+  await expect(page.locator('.stage .hand').first()).toContainText('なし');
+  await page.getByRole('button', { name: 'ヒント' }).click();
+  await expect(said).toContainText('6二の角は、玉の頭');
+  await hand('G'); await at('53');
+  await expect(said).toContainText('その手です');
+  await expect(strip).toHaveText(['▲5三金打', '△6一玉', '？'], slow);
+  await hand('G'); await at('71');
+  // 1つ詰ませたら、ほかの受け方も詰ます。全部詰ませて、はじめて正解になる
+  await expect(said).toContainText('ほかの受け方');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toHaveCount(0);
+  await at('71');
+  await page.getByRole('button', { name: 'ほかの受け方も、詰ます' }).click();
+  await expect(strip).toHaveText(['▲5三金打', '△4一玉', '？'], slow);
+  await hand('G'); await at('42');
+  await expect(said).toContainText('逃げた場所で、とどめの場所も変わります');
+  // 解いたあと、はじめの形から、3手を続けて見せる
+  await page.getByRole('button', { name: '手順をもう一度見る' }).click();
+  await expect(piece('52')).toHaveCount(1);
+  await expect(strip).toHaveText(['▲5三金打', '△6一玉', '▲7一金打'], slow);
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+
+  // 取り返す手は「同」と書く。取った駒は、おたがいの持ち駒に入る。成るか成らないかは、自分で選ぶ
+  await only('shogi.san-sorasu', 4);
+  await hand('R'); await at('12');
+  await expect(strip).toHaveText(['▲1二飛打', '△同金', '？'], slow);
+  await expect(page.locator('.stage .hand').first()).toContainText('飛');
+  await at('23'); await at('12');
+  await page.getByRole('button', { name: '成らない', exact: true }).click();
+  await expect(said).toContainText('横の2二に利きません', slow);
+  await again.click();
+  await at('23'); await at('12');
+  await page.getByRole('button', { name: '成る', exact: true }).click();
+  await expect(strip.nth(2)).toHaveText('▲同銀成');
+  await expect(said).toContainText('詰みです');
+
+  // 2回まちがえると、答えも見られる。王手でない手は、すぐに理由が出る。とばしたあとに盤をさわっても、終わりのボタンが残る
+  await only('shogi.san-kin', 1);
+  await hand('S'); await at('55');
+  await expect(said).toContainText('3手詰めでは、1手目も王手です');
+  await again.click();
+  await hand('G'); await at('32');
+  await expect(said).toContainText('とどめに使う駒が、銀だけになります', slow);
+  await again.click();
+  await page.getByRole('button', { name: '答えを見る' }).click();
+  await expect(said).toContainText('3二に銀を打つ');
+  await hand('S'); await at('32');
+  await page.getByRole('button', { name: 'わからないので次へ' }).click();   // 相手の受けを待っている間に、とばす
+  await page.waitForTimeout(1600);
+  await at('12');
+  await expect(said).toContainText('とばしました');
+  await expect(page.getByRole('button', { name: 'レッスンを終える' })).toBeVisible();
+
+  // 王手になるマスを、全部さがす
+  await open(page, 'shogi/shogi.san-sagasu');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await at('33');
+  await expect(said).toContainText('玉に利きが届きません');
+  for (const q of ['12', '32', '14', '34']) await at(q);
+  await expect(said).toContainText('全部見つかりました');
+  await next();
+  await expect(strip).toHaveText(['？', '・', '・']);
+
+  // 3手詰めのある終盤から始まる対局：見のがすと、コーチが伝えて、レッスンをすすめる。「1手もどす」で指し直して、詰ませられる
+  await open(page, 'shogi/shogi.san-play');
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await expect(page.locator('.stage')).toContainText('舟囲い（ふながこい）がくずれた形です。この局面には、3手詰めがあります');
+  await at('17'); await at('16');
+  await expect(page.locator('.stage')).toContainText('3手詰めがありました', { timeout: 30000 });
+  await expect(page.locator('.stage a[href="#/shogi/shogi.san-sagasu"]').first()).toBeAttached();
+  await page.getByRole('button', { name: '1手もどす' }).first().click();
+  await expect(piece('17')).toHaveCount(1);
+  await hand('B'); await at('41');
+  await expect(piece('22')).toHaveCount(1, { timeout: 30000 });
+  await expect(page.locator('.stage')).toContainText(/あなたの番です。|注意：/, { timeout: 30000 });
+  await at('41'); await at('23');
+  await page.getByRole('button', { name: '成る', exact: true }).click();
+  await expect(said).toContainText('詰みました', { timeout: 30000 });
+  await page.getByRole('button', { name: 'もう一局' }).click();
+  await expect(page.locator('.stage')).toContainText('美濃囲い（みのがこい）がくずれた形');
+});
+
+test('Before playing against people: a touched piece has to move, a lost game is traced back to its cause, the clock runs only on your turn, and resigning asks twice', async ({ page }) => {
+  const said = page.locator('.stage .feedback'), prompt = page.locator('.stage .prompt'), at = (q) => page.locator(`.stage .board rect[data-sq="${q}"]`).last().click(), button = (t) => page.getByRole('button', { name: t, exact: true }), press = (t) => button(t).click(), slow = { timeout: 15000 };
+  const chip = (n) => page.locator('.stage .mina__n').nth(n - 1).click(), cap = page.locator('.stage .mina__cap'), face = page.locator('.stage .tclock__face'), note = page.locator('.stage .tclock__note'), status = page.locator('.stage .status, .stage .note'), pick = (t) => page.locator('.stage .choice', { hasText: t }).first().click();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // さわった駒：ほかの駒は動かせない。まちがいのあとは、相手の手を見せて、もとの形に戻る
+  await open(page, 'chess/chess.hito-sawaru');
+  await press('わかった');
+  await at('d1');
+  await expect(said).toContainText('f5 のナイトに、さわっています');
+  await at('g1'); await at('d4');   // 何もいないマスも、ナイトの行き先でなければ、何も起きない
+  await expect(said).toContainText('黒に取られました', slow);
+  await press('もう一度');
+  await at('h4');
+  await expect(said).toContainText('チェックメイトされました', slow);
+  await press('もう一度');
+  await expect(button('答えを見る')).toBeVisible();
+  await at('e3');
+  await expect(said).toContainText('その手です');
+  await press('次へ');
+  // 相手の駒にさわった：取れない駒・取らない手は、選べない
+  await at('f1');
+  await expect(said).toContainText('その駒では、取れません');
+  await at('c4'); await at('c5');
+  await expect(said).toContainText('印の付いた駒を、取ってください');
+  await at('d5');
+  await expect(said).toContainText('その手です');
+
+  // 1局の見直し：終わりの局面から始まる。前すぎる手・おそすぎる手で、ひとことがちがう
+  await open(page, 'shogi/shogi.hito-minaoshi');
+  await press('わかった');
+  await expect(cap).toContainText('10手目 相手：8七飛成');
+  await expect(button('この手が原因')).toBeDisabled();   // 相手の手は、選べない
+  await chip(3); await press('この手が原因');
+  await expect(said).toContainText('まだ大丈夫です');
+  await expect(said).not.toContainText('ヒント');
+  await chip(9); await press('この手が原因');
+  await expect(said).toContainText('もう手おくれです');
+  await expect(said).toContainText('ヒント');
+  await press('はじめへ');
+  await expect(cap).toContainText('はじめの局面');
+  await expect(button('1手もどる')).toBeDisabled();
+  await press('1手すすむ');
+  await expect(cap).toContainText('1手目 あなた：2六歩');
+  await press('答えを見る');
+  await expect(said).toContainText('答えは、7手目です');
+  await press('この手が原因');
+  await expect(said).toContainText('その通り。7手目です');
+  await expect(page.locator('.stage .mina__graph circle')).toHaveCount(1);
+  await expect(button('次へ')).toBeVisible();
+  // 麻雀：いちばん損をした切り方。ほかの巡には、手が進む牌の枚数が出る
+  await open(page, 'mahjong/mahjong.hito-minaoshi');
+  await press('わかった');
+  await expect(page.locator('.stage .mina__hand .tile')).toHaveCount(14);
+  await chip(1); await press('この切り方が原因');
+  await expect(said).toContainText('手が進む牌は');
+  await chip(3); await press('この切り方が原因');
+  await expect(said).toContainText('その通り。3巡目です');
+  await expect(page.locator('.stage .mina__hand .is-good')).toHaveAttribute('aria-label', '北');
+
+  // 図：振り駒の5枚・サイコロ2つ・時計
+  await open(page, 'shogi/shogi.hito-hajime');
+  await press('わかった');
+  await expect(page.locator('.stage .hfig__koma[data-k="歩"]')).toHaveCount(3);
+  await expect(page.locator('.stage .hfig__koma[data-k="と"]')).toHaveCount(2);
+  await pick('あなた');
+  await expect(said).toContainText('振った人が先手');
+  await open(page, 'go/go.hito-tokei');
+  await press('わかった');
+  await expect(page.locator('.stage .hfig')).toContainText('秒読み・あと3回');
+  await pick('3回');
+  await expect(said).toContainText('1回もへりません');
+
+  // 時計つきの対局：自分の番だけ進む。時間が切れても、負けにはせずに伝える
+  await open(page, 'chess/chess.hito-play');
+  await page.evaluate(() => Object.assign(NS_PLAY.CLOCKS.chess.f10, { main: 2, inc: 0 }));
+  await press('わかった');
+  await expect(prompt).toContainText('よろしくお願いします');
+  await expect(face).toContainText('0:02');
+  await expect(note).toContainText('時間切れです', slow);
+  await expect(note).toContainText('このまま続けられます');
+  // 投了は、2回押す。1回目のあとに手を指すと、取り消しになる
+  await press('投了');
+  await expect(button('投了する')).toBeVisible();
+  await expect(page.locator('.stage')).toContainText('負けをみとめて、終わりにしますか？');
+  await at('e2'); await at('e4');
+  await expect(button('投了')).toBeVisible(slow);
+  await expect(button('投了する')).toHaveCount(0);
+  await expect(button('ヒント')).toBeEnabled(slow);
+  await press('投了'); await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await expect(said).toContainText('流れが変わった手を1つ');
+  await expect(note).toContainText('時計の記録：1手');
+  await press('レッスンを終える');   // 勝てなくても、このレッスンは終わり
+  await expect.poll(() => page.evaluate(() => NS_STORE.store.isDone('chess.hito-play'))).toBe(true);
+
+  // 囲碁の投了も、2回目で決まる。麻雀の時計は、1手ごとの時間と、ためてある時間
+  await open(page, 'go/go.hito-play');
+  await press('わかった');
+  await expect(face).toContainText('3:00');
+  await press('投了');
+  await expect(page.locator('.stage')).not.toContainText('投了しました');
+  await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await open(page, 'mahjong/mahjong.hito-play');
+  await page.evaluate(() => Object.assign(NS_PLAY.CLOCKS.mahjong.f5, { main: 1, free: 1 }));
+  await press('わかった');
+  await expect(face).toContainText('1＋1');
+  await expect(note).toContainText('引いた牌が、そのまま切られます', slow);
+
+  // ふつうの対局：はじめは時計なし。えらんだ時計を、次も使う。続きを聞いているあいだは、時計が進まない
+  await open(page, 'shogi/shogi.big');
+  while (await button('わかった').count()) await press('わかった');
+  await expect(face).toBeHidden();
+  await page.locator('.stage .tclock select').selectOption('b30');
+  await expect(face).toContainText('秒読み');
+  await at('77'); await at('76');
+  await expect(button('1手もどす')).toBeEnabled(slow);
+  await page.waitForFunction(() => /^2\d/.test(document.querySelector('.stage .tclock__face').textContent), null, slow);
+  await open(page, 'shogi/shogi.big');
+  while (await button('わかった').count()) await press('わかった');
+  await expect(button('続きから指す')).toBeVisible();
+  await expect(page.locator('.stage .tclock select')).toHaveValue('b30');
+  await page.waitForTimeout(1600);
+  await expect(face).toContainText('30');
+  await press('続きから指す');
+  await page.waitForFunction(() => /^2\d/.test(document.querySelector('.stage .tclock__face').textContent), null, slow);
+  await press('投了'); await press('投了する');
+  await expect(said).toContainText('投了しました', slow);
+  await press('棋譜を書き出す（KIF）');
+  await expect(page.locator('.stage .kifu__text')).toHaveValue(/\n +3 投了$/);   // 2手指したあとの、3手目の番で投了
+  expect(errors).toEqual([]);
 });
 
 test('Dotted words open a short meaning, the back button only closes it, and the glossary finds words in hiragana', async ({ page }) => {

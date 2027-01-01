@@ -197,9 +197,25 @@ button { font: inherit; color: inherit; }
 .feedback b { font-family: var(--mincho); display: block; margin-bottom: .2rem; }
 /* 詰みの4つの条件：そろったもの（○）と、足りないもの（×） */
 .cond4 { display: flex; flex-wrap: wrap; gap: .3rem .4rem; margin: .5rem 0 .2rem; font-size: .84rem; line-height: 1.5; }
-.cond4 span { padding: .05rem .5rem; border-radius: 1rem; white-space: nowrap; }
+.cond4 > span { padding: .05rem .5rem; border-radius: 1rem; white-space: nowrap; }
 .cond4 [data-s="ok"] { background: color-mix(in srgb, var(--ok) 18%, #fff); }
 .cond4 [data-s="ng"] { background: color-mix(in srgb, var(--ng) 16%, #fff); font-weight: 700; }
+/* 3手詰め：いま何手目を考えているかの、3コマの帯 */
+.te3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; width: min(100%, 26rem); margin: 0 auto .7rem; padding: 0; list-style: none; }
+.te3 li { padding: .3rem .2rem .35rem; border-radius: var(--r-sm); background: color-mix(in srgb, var(--paper-2) 60%, transparent); text-align: center; line-height: 1.4; }
+.te3 small { display: block; font-size: clamp(.6rem, 3.35vw, .76rem); white-space: nowrap; color: var(--sumi-soft); }
+.te3 b { font-family: var(--mincho); font-size: clamp(.8rem, 4.2vw, .98rem); white-space: nowrap; }
+.te3 [data-s="now"] { background: color-mix(in srgb, var(--tone) 14%, #fff); box-shadow: inset 0 0 0 2px var(--tone); }
+/* キングを攻める：自分の手を1コマずつ（下に、黒の受け）。指す前に方針を選ぶ問題では、盤の下に選択肢が出る */
+.sm3 { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: .3rem; width: min(100%, 26rem); margin: .5rem auto .7rem; padding: 0; list-style: none; }
+.sm3 li { padding: .3rem .2rem .35rem; border-radius: var(--r-sm); background: color-mix(in srgb, var(--paper-2) 60%, transparent); text-align: center; line-height: 1.4; white-space: nowrap; }
+.sm3 small, .sm3 i { display: block; font-size: clamp(.56rem, 3.3vw, .76rem); font-style: normal; color: var(--sumi-soft); }
+.sm3 b { font-size: clamp(.7rem, 4.2vw, .98rem); }
+.sm3 .pc { margin-right: .1em; font-weight: 400; }
+.sm3 [data-s="now"] { background: color-mix(in srgb, var(--tone) 14%, #fff); box-shadow: inset 0 0 0 2px var(--tone); }
+.plan { width: min(100%, 26rem); margin: .9rem auto 0; }
+.plan__q { margin: 0 0 .5rem; font-weight: 700; }
+
 /* 「詰んでいますか？」の選択肢：スマホでも、盤といっしょに見えるように2列にする */
 .choices--mate { grid-template-columns: 1fr 1fr; }
 .choices--mate .choice { padding: .6rem .5rem; text-align: center; word-break: auto-phrase; }
@@ -833,6 +849,45 @@ button, a, .tile, .choice { touch-action: manipulation; }
 .mr__note { margin: .1rem 0 0; font-size: .76rem; color: var(--sumi-soft); }
 .mr__note .mr__cut { display: inline-block; height: 1em; vertical-align: -.15em; padding: 0; }
 .mr__note .mr__cut:not(:empty) { padding: .1em .15em; height: auto; vertical-align: baseline; }
+.fr__col { min-width: 0; display: grid; gap: .28rem; }
+.fr__melds { display: flex; flex-wrap: wrap; gap: .28rem .5rem; }
+.fr__m { display: inline-flex; align-items: center; gap: 1px; padding: .1rem .22rem; border: 1px solid color-mix(in srgb, var(--shu) 45%, transparent); border-radius: 4px; background: rgba(255, 255, 255, .7); }
+.fr__m small { margin-right: .18rem; font-size: .66rem; font-weight: 700; color: var(--shu); }
+.fr__truth { padding: .4rem .5rem .5rem; border: 1px dashed var(--shu); border-radius: var(--r-sm); background: rgba(255, 255, 255, .6); }
+.fr__truth p { margin: 0 0 .25rem; font-size: .8rem; color: var(--sumi); }
+.fr__truth p:last-child { margin: .3rem 0 0; }
+.fr__list { display: grid; gap: .5rem; margin-top: .75rem; --rt: 1.45rem; --rth: 1.95rem; }
+.fr__li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .3rem .6rem; padding: .5rem .65rem; background: #fff; border: 1px solid var(--paper-2); border-radius: var(--r-sm); }
+.fr__li b { font-size: 1rem; }
+.fr__li .fr__melds { justify-content: flex-end; }
+.fr__li p { grid-column: 1 / -1; margin: 0; font-size: .92rem; line-height: 1.6; }
+.fr__li--s { grid-template-columns: 5.4rem 1fr; padding: .4rem .65rem; }
+.fr__li--s .fr__melds { display: none; }
+.fr__li--s p { grid-column: 2; }
+/* ── 迷いやすい判断：リーチ・フリテン・カン・流局 ─────────── */
+.my__wait { margin: .55rem 0 0; text-align: center; }
+.my__w { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); border-radius: 999px; background: #fff; font-size: .88rem; }
+.my__w .mr__t, .my__ev .mr__t, .my__tile .mr__t { --rt: 1.4rem; --rth: 1.9rem; }
+.my__w b { margin-left: .15rem; font-size: .84rem; }
+.my__melds { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-top: .45rem; --rt: 1.4rem; --rth: 1.9rem; }
+.tile[data-s="cut"] { border-color: var(--shu); box-shadow: 0 0 0 2px color-mix(in srgb, var(--shu) 55%, transparent); transform: translateY(-.35rem); opacity: 1; }
+.tile[data-s="mark"] { border-color: var(--tone); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent); opacity: 1; }
+.my__ev { display: grid; gap: .35rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.my__ev li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .35rem; padding: .35rem .6rem; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .6); font-size: .9rem; }
+.my__ev li[data-now] { border-color: var(--shu); background: color-mix(in srgb, var(--shu) 7%, #fff); }
+.my__ev small { font-size: .8rem; color: var(--sumi-soft); }
+.my__ev em { margin-left: auto; padding: 0 .4rem; border-radius: 3px; background: var(--shu); color: #fff; font-style: normal; font-size: .74rem; font-weight: 700; }
+.my__ten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin-top: .8rem; }
+.my__seat { display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding: .55rem .55rem; font-size: .88rem; white-space: nowrap; border: 1px solid var(--paper-2); border-radius: var(--r-sm); background: rgba(255, 255, 255, .6); color: var(--sumi-soft); }
+@media (max-width: 359px) { .my__seat { flex-direction: column; gap: .1rem; padding: .4rem; } }
+.my__seat[data-t] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, #fff); color: var(--sumi); }
+.my__seat[data-t] span { font-weight: 700; color: var(--tone); }
+.my__which { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .9rem 0 .5rem; }
+.my__which .my__tile { width: auto; min-width: 5.6rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .8rem; }
+.my__opts .choice { flex-wrap: wrap; gap: .1rem .6rem; }   /* 横に入らない説明は、下の行に出す */
+.my__sim { font-size: .82rem; }
+@media (max-width: 380px) { .my__sim { font-size: .78rem; } .my__sim th, .my__sim td { padding: .32rem .2rem; } }
+@media (max-width: 340px) { .my__sim { font-size: .74rem; } .my__sim thead th { font-size: .66rem; } .my__sim th, .my__sim td { padding: .3rem .1rem; } .feedback .my__sim { width: calc(100% + .7rem); margin-inline: -.35rem; } }
 .mr__cap { margin: .75rem 0 0; font-size: .82rem; color: var(--sumi-soft); text-align: center; }
 .mr__hand { margin-top: .25rem; }
 .mr__hand.has-pct .tiles { padding-bottom: 1.05rem; }
@@ -1025,3 +1080,48 @@ html[data-words="off"] .word { text-decoration: none; cursor: inherit; pointer-e
 .tenlist li { padding-left: 1.6rem; position: relative; line-height: 1.6; }
 .tenlist li::before { content: '✓'; position: absolute; left: .1rem; color: #1f6b4c; font-weight: 700; }
 .tenlist li[data-ok="false"]::before { content: '△'; color: #a8322a; }
+
+/* 対局の時計 */
+.tclock { margin: .2rem 0 .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; }
+.tclock__pick { display: flex; align-items: center; gap: .4rem; font-size: .84rem; color: var(--sumi-soft); }
+.tclock__pick select { font: inherit; margin-left: .3rem; }
+.tclock__face { margin: 0; padding: .1rem .7rem; border-radius: var(--r-sm); background: #fff; font-size: .8rem; color: var(--sumi-soft); }
+.tclock__face b { font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--sumi); }
+.tclock__face[data-low="1"] { box-shadow: inset 0 0 0 2px var(--ng); }
+.tclock__face[data-low="1"] b { color: var(--ng); }
+.tclock:not([data-on="1"]) > :not(.tclock__pick), .tclock__note:empty { display: none; }
+.tclock__note { flex-basis: 100%; margin: 0; }
+
+/* 「人と対局するまえに」の図（振り駒・ニギリ・サイコロ・時計） */
+.hfig { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: .5rem .4rem; margin: .7rem 0 1rem; }
+.hfig__koma { width: min(12.5vw, 4rem); text-align: center; line-height: 1.2; }
+.hfig__koma[data-k="立"] { width: auto; }
+.hfig__koma[data-k="立"] svg { width: min(12.5vw, 4rem); margin-inline: auto; }
+.hfig__koma svg { width: 100%; height: auto; display: block; overflow: visible; }
+.hfig small { display: block; font-size: .76rem; color: var(--sumi-soft); white-space: nowrap; }
+.hfig__box { display: flex; flex-direction: column; justify-content: center; padding: .45rem .8rem .55rem; border-radius: var(--r-sm); background: #fff; text-align: center; }
+.hfig__box svg { height: 3.2rem; max-width: 100%; display: block; margin: .25rem auto 0; }
+.hfig__w { fill: #fdfcf8; stroke: #8d8878; stroke-width: 1.2; }
+.hfig__b { fill: #1f2326; }
+.hfig__num { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.hfig__die svg { width: 4rem; height: 4rem; display: block; fill: #1f2326; }
+.hfig__die rect { fill: #fff; stroke: #b9b3a2; stroke-width: 1.5; }
+.hfig__one { fill: var(--shu); }
+
+/* 1局の見直し */
+.mina { margin: .4rem 0 .6rem; }
+.mina .replay__board, .mina > .boardwrap { max-width: 26rem; margin-inline: auto; }
+.mina__cap { margin: .5rem 0 .3rem; text-align: center; min-height: 1.6em; }
+.mina__nums { display: flex; flex-wrap: wrap; justify-content: center; gap: .32rem .25rem; }
+.mina__n { box-sizing: border-box; min-width: 1.9rem; height: 1.9rem; padding: 0 .15rem; border: 1px solid var(--paper-2); border-radius: 50%; background: transparent; color: var(--sumi-soft); font: inherit; font-size: .86rem; cursor: pointer; }
+.mina__n[data-me="1"] { background: #fff; border-color: var(--tone); color: var(--sumi); font-weight: 700; }
+.mina__n[aria-current="step"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+.mina__nav { justify-content: center; }
+.mina__hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: .55rem .2rem; margin: 1rem 0 .8rem; }
+.mina__hand .tile { width: min(2.5rem, calc((100% - 6 * .2rem - .6rem) / 7)); height: auto; aspect-ratio: 3 / 4; cursor: default; }
+.mina__river { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15rem; margin: .5rem 0; font-size: .8rem; color: var(--sumi-soft); }
+.mina__river .tile { width: 1.5rem; height: 2rem; border-bottom-width: 2px; cursor: default; }
+.mina__river b { margin-right: .4rem; }
+.mina .is-drawn { margin-left: .5rem; }
+.mina .is-cut { transform: translateY(-.45rem); box-shadow: 0 0 0 2px var(--ng); }
+.mina .is-good { box-shadow: 0 0 0 3px var(--ok); }
