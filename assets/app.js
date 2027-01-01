@@ -1791,6 +1791,21 @@ const NS_APP = (async () => {
     }
     section('チェスのキングを攻める問題が、盤と合っている', !seFails.length, ses, seFails);
 
+    // 「人と対局するまえに」：見直しの1局が指せて、答えの手がいちばん損をしているか。振り駒・ニギリ・サイコロ・時計の図の答えが、計算と合うか
+    prog.textContent = '1局の見直しの検算中…';
+    await breathe();
+    const hiFails = [];
+    let his = 0;
+    for (const g of Object.values(GAMES)) for (const l of flat(g)) for (const [i, st] of l.steps.entries()) {
+      const want = st.type === 'quiz' ? NS_LESSON.hitoAnswer(st) : null;
+      if (st.type !== 'minaoshi' && !want) continue;
+      his++;
+      if (want) { if (st.choices.map((c, k) => (c.t.includes(want) ? k : -1)).filter((k) => k >= 0).join() !== String(st.answer)) hiFails.push(`${l.id} #${i}：図から計算した答え「${want}」と合わない`); continue; }
+      for (const e of NS_LESSON.minaErrors(st, g.id)) hiFails.push(`${l.id} #${i}：${e}`);
+      await breathe();
+    }
+    section('1局の見直しと、振り駒・ニギリ・サイコロ・時計の問題が、計算と合っている', !hiFails.length, his, hiFails);
+
     // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
     prog.textContent = '1手詰めの検算中…';
     await breathe();
@@ -2441,7 +2456,7 @@ const NS_APP = (async () => {
           finish(some);
           if (open() !== String(want)) mnFails.push(`${g.name}の${i + 1}章から始めた人に、${open()}番の章が開いた（正しくは${want}）`);
         }
-        if (goalsOf(g).length !== 2) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
+        if (goalsOf(g).length !== 3) mnFails.push(`${g.name}の目安が${goalsOf(g).length}つ`);
       }
       // 1問だけ出すときの問題文に、番号や「もう1問」のような、レッスンの中だけの言い方が残らない
       for (const g of Object.values(GAMES)) for (const { lesson, step, i } of problemPool(g)) {
