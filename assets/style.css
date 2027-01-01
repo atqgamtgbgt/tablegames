@@ -197,7 +197,7 @@ button { font: inherit; color: inherit; }
 .feedback b { font-family: var(--mincho); display: block; margin-bottom: .2rem; }
 /* 詰みの4つの条件：そろったもの（○）と、足りないもの（×） */
 .cond4 { display: flex; flex-wrap: wrap; gap: .3rem .4rem; margin: .5rem 0 .2rem; font-size: .84rem; line-height: 1.5; }
-.cond4 span { padding: .05rem .5rem; border-radius: 1rem; white-space: nowrap; }
+.cond4 > span { padding: .05rem .5rem; border-radius: 1rem; white-space: nowrap; }
 .cond4 [data-s="ok"] { background: color-mix(in srgb, var(--ok) 18%, #fff); }
 .cond4 [data-s="ng"] { background: color-mix(in srgb, var(--ng) 16%, #fff); font-weight: 700; }
 /* 3手詰め：いま何手目を考えているかの、3コマの帯 */
@@ -206,6 +206,15 @@ button { font: inherit; color: inherit; }
 .te3 small { display: block; font-size: clamp(.6rem, 3.35vw, .76rem); white-space: nowrap; color: var(--sumi-soft); }
 .te3 b { font-family: var(--mincho); font-size: clamp(.8rem, 4.2vw, .98rem); white-space: nowrap; }
 .te3 [data-s="now"] { background: color-mix(in srgb, var(--tone) 14%, #fff); box-shadow: inset 0 0 0 2px var(--tone); }
+/* キングを攻める：自分の手を1コマずつ（下に、黒の受け）。指す前に方針を選ぶ問題では、盤の下に選択肢が出る */
+.sm3 { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: .3rem; width: min(100%, 26rem); margin: .5rem auto .7rem; padding: 0; list-style: none; }
+.sm3 li { padding: .3rem .2rem .35rem; border-radius: var(--r-sm); background: color-mix(in srgb, var(--paper-2) 60%, transparent); text-align: center; line-height: 1.4; white-space: nowrap; }
+.sm3 small, .sm3 i { display: block; font-size: clamp(.56rem, 3.3vw, .76rem); font-style: normal; color: var(--sumi-soft); }
+.sm3 b { font-size: clamp(.7rem, 4.2vw, .98rem); }
+.sm3 .pc { margin-right: .1em; font-weight: 400; }
+.sm3 [data-s="now"] { background: color-mix(in srgb, var(--tone) 14%, #fff); box-shadow: inset 0 0 0 2px var(--tone); }
+.plan { width: min(100%, 26rem); margin: .9rem auto 0; }
+.plan__q { margin: 0 0 .5rem; font-weight: 700; }
 
 /* 「詰んでいますか？」の選択肢：スマホでも、盤といっしょに見えるように2列にする */
 .choices--mate { grid-template-columns: 1fr 1fr; }

@@ -6,6 +6,7 @@
 //   ・チェス「タダで取られない・タダで取る」の答えが、エンジンの読みでもはっきり得か。タップする駒が、取り合いを最後まで数えた結果と同じか。選択問題の説明が、盤の上でも本当か
 //   ・チェス「勝ちきる」の答えと、まちがいの手1つずつへのひとことを、全部の局面を計算した表（アプリの表とは別に、ここで作る）と照らし合わせる
 //   ・チェス「はじめの10手」の答えが、問題の文の条件に合って損をしない手の全部か（利きと取り合いは、ここで数え直す）。まちがいの手1つずつへのひとことが本当で、見せる黒の手が良い手か。対局のあとの点検が、正しく数えるか
+//   ・チェス「キングを攻める」の詰みを、アプリのルールとは別に書いたルールで、全部の受けを読んで確かめる（答えの手だけが、その手数で詰むか）。得をする手・守る手は、アプリの読みでも、ほかの手よりはっきり良いか。文に出てくる駒が盤にいるか、まちがいのあとに見せる黒の手とひとことが本当か、練習の11局面が書いたとおりの形か
 //   ・将棋「駒得の手筋」の答えが、エンジンの読みでもいちばん得か。続きのある問題は、相手の応手と次の答えが指せるか
 //   ・将棋「玉の守り方」の答えなら、5手先まで詰まされないか。ほかの手は全部、相手に詰まされるところまで見せられるか
 //   ・将棋「1手詰め」の詰む手が、答えの1つだけか（アプリのルールと、ここに書いた別の数え方の、2通りで確かめる）。まちがいのあとに見せる相手の手が、良い手か。説明に出てくる駒とマスが、盤と合っているか
@@ -35,8 +36,8 @@ const box = { console, setTimeout, clearTimeout, structuredClone, TextEncoder, T
   document: { documentElement: { style: {}, dataset: {} }, createElement: any, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], body: any() } };
 box.window = box.self = box.globalThis = box;
 vm.createContext(box);
-vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, kachi: NS_DCHESS_KACHI.lessons, open: NS_DCHESS_HAJIME.lessons, openScore: NS_PLAY.openScore, kumi: NS_DSHOGI_KUMI.lessons, kumiScore: NS_PLAY.kumiScore, KXK: NS_KXK, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, yakuCourse: NS_DMAHJONG_YAKU.lessons, kiru: NS_DMAHJONG_KIRU.lessons, ykTool: NS_LESSON, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, seme: NS_DGO_SEME.lessons, raceWhy: NS_LESSON.raceWhy, lifeErrors: NS_LESSON.lifeErrors, endErrors: NS_LESSON.endErrors, mayoi: NS_DMAHJONG_MAYOI.lessons, mayoiAnswer: NS_LESSON.mayoiAnswer, mayoiErrors: NS_LESSON.mayoiErrors, fuuro: NS_DMAHJONG_FUURO.lessons, FU: NS_FUURO, fuuroAnswer: NS_LESSON.fuuroAnswer, fuuroScene: NS_LESSON.fuuroScene, fuuroErrors: NS_LESSON.fuuroErrors, kou: NS_DGO_KOU.lessons, KOU: NS_KOU, fuseki: NS_DGO_FUSEKI.lessons, fusekiScore: NS_PLAY.fusekiScore, tsumi: NS_DSHOGI_TSUMI.lessons, san: NS_DSHOGI_SAN.lessons, sanEnds: NS_PLAY.SHUBAN.shuban3.list, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF, similar: NS_SIMILAR };`, box);
-const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, kachi, open, openScore, kumi, kumiScore, KXK, wazaTool, riichiMamori, yakuCourse, kiru, ykTool, reachScene, P4, iki, seme, raceWhy, lifeErrors, endErrors, mayoi, mayoiAnswer, mayoiErrors, fuuro, FU, fuuroAnswer, fuuroScene, fuuroErrors, kou, KOU, fuseki, fusekiScore, tsumi, san, sanEnds, shuban, shubanStart, toKIF, similar } = box.__t;
+vm.runInContext(`${get('core.js')}\n${get('curriculum.js')}\n;globalThis.__t = { S: NS_SHOGI, C: NS_CHESS, GO: NS_GO, M: NS_MAHJONG, AI: NS_MJAI, MJ4: NS_MJ4, setups: NS_PLAY.GO_SETUPS, K: NS_COACH, checkGoals: NS_GOALS.checkGoals, games: [NS_DCHESS.chess, NS_DSHOGI.shogi, NS_DGO.go, NS_DMAHJONG.mahjong], koma: NS_DSHOGI_KOMA.lessons, tada: NS_DCHESS_TADA.lessons, waza: NS_DCHESS_WAZA.lessons, kachi: NS_DCHESS_KACHI.lessons, open: NS_DCHESS_HAJIME.lessons, seCourse: NS_DCHESS_SEME.lessons, seTool: NS_LESSON, chessScenes: NS_PLAY.CHESS_SCENES, chessScene: NS_PLAY.chessScene, openScore: NS_PLAY.openScore, kumi: NS_DSHOGI_KUMI.lessons, kumiScore: NS_PLAY.kumiScore, KXK: NS_KXK, wazaTool: { ...NS_LESSON, chessTactic: NS_GOALS.chessTactic }, riichiMamori: NS_DMAHJONG_MAMORI.lessons, yakuCourse: NS_DMAHJONG_YAKU.lessons, kiru: NS_DMAHJONG_KIRU.lessons, ykTool: NS_LESSON, reachScene: NS_LESSON.reachScene, P4: NS_PLAY4, iki: NS_DGO_IKI.lessons, seme: NS_DGO_SEME.lessons, raceWhy: NS_LESSON.raceWhy, lifeErrors: NS_LESSON.lifeErrors, endErrors: NS_LESSON.endErrors, mayoi: NS_DMAHJONG_MAYOI.lessons, mayoiAnswer: NS_LESSON.mayoiAnswer, mayoiErrors: NS_LESSON.mayoiErrors, fuuro: NS_DMAHJONG_FUURO.lessons, FU: NS_FUURO, fuuroAnswer: NS_LESSON.fuuroAnswer, fuuroScene: NS_LESSON.fuuroScene, fuuroErrors: NS_LESSON.fuuroErrors, kou: NS_DGO_KOU.lessons, KOU: NS_KOU, fuseki: NS_DGO_FUSEKI.lessons, fusekiScore: NS_PLAY.fusekiScore, tsumi: NS_DSHOGI_TSUMI.lessons, san: NS_DSHOGI_SAN.lessons, sanEnds: NS_PLAY.SHUBAN.shuban3.list, shuban: NS_PLAY.SHOGI_SHUBAN, shubanStart: NS_PLAY.shubanStart, toKIF: NS_PLAY.toKIF, similar: NS_SIMILAR };`, box);
+const { S, C, GO, M, AI, MJ4, setups, K, checkGoals, games, koma, tada, waza, kachi, open, seCourse, seTool, chessScenes, chessScene, openScore, kumi, kumiScore, KXK, wazaTool, riichiMamori, yakuCourse, kiru, ykTool, reachScene, P4, iki, seme, raceWhy, lifeErrors, endErrors, mayoi, mayoiAnswer, mayoiErrors, fuuro, FU, fuuroAnswer, fuuroScene, fuuroErrors, kou, KOU, fuseki, fusekiScore, tsumi, san, sanEnds, shuban, shubanStart, toKIF, similar } = box.__t;
 
 // ── 章の番号とレッスンのID ──
 const KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -55,7 +56,7 @@ let notes = 0;
 {
   const strip = (t) => String(t || '').replace(/<[^>]+>/g, ''), NUM_OF = (i) => kanji(i + 1), used = new Set();
   // 「何の話か」が文のままでは出てこないもの：両方のレッスンに出てくるはずの言葉
-  const KEY = { 'chess.routine': '取られ 守', 'chess.discovered': 'ディスカバード 後ろの駒', 'chess.defense': '逃げ 取', 'chess.pat-support': 'クイーン キング 守', 'chess.endgame-rook': 'ルーク 向かい合', 'shogi.check': '詰み 逃げ', 'shogi.pat-atama': '金 詰', 'shogi.pat-shiri': '金 詰', 'shogi.pat-hara': '金 詰', 'shogi.pat-ryu': '竜 詰', 'shogi.pat-kei': '桂 詰', 'shogi.dojo-3': '王手 逃げ', 'go.territory': '囲んだ 目', 'go.end': 'アゲハマ', 'go.opening': '隅 少ない石', 'go.board19': '隅 辺 中央', 'go.kyuba': '大場 急場 弱い石', 'go.joseki': '三々 押さえ|オサえ 広い',
+  const KEY = { 'chess.routine': '取られ 守', 'chess.tac-remove': '守 どか', 'chess.pat-back': 'バックランク', 'chess.mid-plan': '迷 質問', 'chess.discovered': 'ディスカバード 後ろの駒', 'chess.defense': '逃げ 取', 'chess.pat-support': 'クイーン キング 守', 'chess.endgame-rook': 'ルーク 向かい合', 'shogi.check': '詰み 逃げ', 'shogi.pat-atama': '金 詰', 'shogi.pat-shiri': '金 詰', 'shogi.pat-hara': '金 詰', 'shogi.pat-ryu': '竜 詰', 'shogi.pat-kei': '桂 詰', 'shogi.dojo-3': '王手 逃げ', 'go.territory': '囲んだ 目', 'go.end': 'アゲハマ', 'go.opening': '隅 少ない石', 'go.board19': '隅 辺 中央', 'go.kyuba': '大場 急場 弱い石', 'go.joseki': '三々 押さえ|オサえ 広い',
     'mahjong.nanikiru': '切 タネ', 'mahjong.tartsu': '弱い 外', 'mahjong.naki': '役牌 鳴', 'mahjong.betaori': '安全 降り', 'mahjong.situation': 'トップ リーチ', 'mahjong.pat-nanikiru': 'テンパイ 孤立|ひとり', 'mahjong.judge': '役牌 鳴', 'mahjong.oshihiki2': 'オーラス トップ', 'mahjong.somete': 'ホンイツ 色', 'mahjong.riichi': 'リーチ 役がない|役のない|役なし' };
   /** レッスンの文ぜんぶ（題名・説明・問題文・解説） */
   const textOf = (l) => strip([l.title, l.desc, ...l.steps.flatMap((x) => [x.title, x.body, x.prompt, x.why, x.hint, ...(x.choices || []).map((c) => (typeof c === 'string' ? c : Object.values(c).join()))])].join('／'));
@@ -161,6 +162,15 @@ let wordCount = 0, wordFigs = 0;
   const files = (w, c, p) => Object.entries(pos('chess', w)).filter(([, x]) => x === p).map(([q]) => q[0]).filter((x) => c.includes(x)).length;
   assert.deepEqual([files('パスポーン', 'cde', 'p'), files('二重ポーン', 'e', 'P'), files('孤立ポーン', 'ce', 'p'), files('孤立ポーン', 'd', 'p'), files('オープンファイル', 'e', 'p') + files('オープンファイル', 'e', 'P')], [0, 2, 0, 1, 0], '図：ポーンの形');
   { const p = pos('chess', '悪いビショップ'), dark = (q) => (q.charCodeAt(0) + Number(q[1])) % 2 === 0; assert.ok(Object.entries(p).filter(([, x]) => x === 'P').every(([q]) => dark(q) === dark('c1')), '図：悪いビショップ'); }
+  {
+    // キングの攻めと守り：壁が守る3マス・穴・番人・奥の段・捨て駒
+    const has = (p, f, t) => C.attacks(p, f, { w: 8, h: 8 }).includes(t), by = (p, t, k) => Object.keys(p).filter((q) => p[q] === k && has(p, q, t)), [wall, hole, guard, back, gift] = ['壁', '穴', '番人', '奥の段', '捨て駒'].map((w) => pos('chess', w)), mv = (p, x) => C.applyMove(p, x.slice(0, 2), x.slice(2, 4), { w: 8, h: 8 });
+    assert.ok(['f6', 'g6', 'h6'].every((t) => by(wall, t, 'p').length) && ['f7', 'g7', 'h7'].every((q) => wall[q] === 'p') && wall.g8 === 'k', '図：壁');
+    assert.ok(['f6', 'h6'].every((t) => !by(hole, t, 'p').length) && hole.g6 === 'p' && hole.f6 === 'B' && hole.h6 === 'Q', '図：穴');
+    assert.ok(by(guard, 'h7', 'n').join() === 'f6' && !stuck(mv(guard, 'd3h7')) && stuck(mv((({ f6, ...o }) => o)(guard), 'd3h7')), '図：番人');
+    assert.ok(back.e8 === 'R' && C.inCheck(back, 'b') && stuck(back) && ['f7', 'g7', 'h7'].every((q) => back[q] === 'p'), '図：奥の段');
+    const g1 = mv(gift, 'h3h7'); assert.ok(gift.h3 === 'R' && C.inCheck(g1, 'b') && C.allLegalMoves(g1, 'b').map((m) => m.from + m.to).join() === 'h8h7' && stuck(mv(mv(g1, 'h8h7'), 'g4h5')), '図：捨て駒');
+  }
 
   // 将棋：動けるマス・王手・詰みの形
   const five = { w: 5, h: 5 }, kingAt = (p) => Object.keys(p).find((q) => p[q] === 'k');
@@ -702,6 +712,172 @@ let openProblems = 0, openReplies = 0, openNotes = 0, openLow = [0, ''];
   ]) assert.equal(score(line), want, `点検：${line}`);
   assert.deepEqual(['e2e4 d7d5 e4d5 g8f6', 'e2e4 e7e5 f2f4 e5f4', 'e2e4 e7e5 g1f3 b8c6'].map((x) => openScore(frames(x), 'w').at(-1).text), ['駒の点で、1点得している', '駒の損は、ポーン1つだけ', '駒を損していない'], '点検：駒の点の文');
   assert.deepEqual([...openScore(frames('e2e4 e7e5 g1f3 b8c6'), 'b').map((x) => x.ok)], [true, false, false, true, true], '点検：黒の側');
+}
+
+// ── チェス「キングを攻める」 ──
+let seProblems = 0, seMoves = 0, seReplies = 0, seTexts = 0;
+{
+  const { semeWays, semeNo, semeStop, semeWrong, semeErrors, spotAnswer } = seTool;
+  /* アプリのルールを使わずに書いた、チェスの動き方。盤は64個のならび（a1＝0、h8＝63）。キャスリングは、この章の局面では出てこない */
+  const sqOf = (i) => 'abcdefgh'[i & 7] + ((i >> 3) + 1), no = (q) => 'abcdefgh'.indexOf(q[0]) + 8 * (Number(q[1]) - 1);
+  const step = (i, dx, dy) => { const x = (i & 7) + dx, y = (i >> 3) + dy; return x < 0 || x > 7 || y < 0 || y > 7 ? -1 : x + 8 * y; };
+  const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], JUMP = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], all64 = [...Array(64).keys()];
+  const RAY = all64.map((i) => DIR.map(([dx, dy]) => { const out = []; for (let j = step(i, dx, dy); j >= 0; j = step(j, dx, dy)) out.push(j); return out; })), NEAR = all64.map((i) => DIR.map(([dx, dy]) => step(i, dx, dy)).filter((j) => j >= 0)), HOP = all64.map((i) => JUMP.map(([dx, dy]) => step(i, dx, dy)).filter((j) => j >= 0));
+  const white = (p) => p !== '' && p < 'a', mine = (p, w) => p !== '' && white(p) === w, arr = (b) => { const a = Array(64).fill(''); for (const [q, p] of Object.entries(b)) if (p) a[no(q)] = p; return a; }, key = (b) => arr(b).join('.');
+  /** w の駒が、i のマスに届いているか（駒のマスを全部返す） */
+  const reach = (a, i, w) => {
+    const out = [], is = (j, k) => mine(a[j], w) && a[j].toUpperCase() === k;
+    for (const j of HOP[i]) if (is(j, 'N')) out.push(j);
+    for (const j of NEAR[i]) if (is(j, 'K')) out.push(j);
+    for (const dx of [-1, 1]) { const j = step(i, dx, w ? -1 : 1); if (j >= 0 && is(j, 'P')) out.push(j); }
+    RAY[i].forEach((ray, d) => { const j = ray.find((x) => a[x]); if (j !== undefined && (is(j, 'Q') || is(j, d < 4 ? 'R' : 'B'))) out.push(j); });
+    return out;
+  };
+  const kingOf = (a, w) => a.indexOf(w ? 'K' : 'k'), inCheck = (a, w) => reach(a, kingOf(a, w), !w).length > 0;
+  const play = (a, [f, t, up, ep]) => { const n = a.slice(); n[t] = up || n[f]; n[f] = ''; if (ep !== undefined) n[ep] = ''; return n; };
+  /** ルールどおりに指せる手 [出発, 到着, 昇格の駒, アンパッサンで取る駒のマス]。two ＝ いま2マス進んだポーンのマス */
+  const legal = (a, w, two = -1) => {
+    const out = [], add = (f, t, ...o) => { const m = [f, t, ...o]; if (!inCheck(play(a, m), w)) out.push(m); };
+    for (let i = 0; i < 64; i++) {
+      const p = a[i]; if (!mine(p, w)) continue; const k = p.toUpperCase();
+      if (k === 'P') {
+        const up = w ? 1 : -1, last = w ? 7 : 0, go = (t, ep) => (t >> 3 === last ? ['Q', 'N'].forEach((z) => add(i, t, w ? z : z.toLowerCase(), ep)) : add(i, t, undefined, ep)), one = step(i, 0, up);
+        if (!a[one]) { go(one); if (i >> 3 === (w ? 1 : 6) && !a[one + 8 * up]) go(one + 8 * up); }
+        for (const dx of [-1, 1]) { const t = step(i, dx, up); if (t < 0) continue; if (a[t] && !mine(a[t], w)) go(t); else if (!a[t] && two === step(i, dx, 0)) go(t, two); }
+      } else if (k === 'N' || k === 'K') { for (const t of k === 'N' ? HOP[i] : NEAR[i]) if (!mine(a[t], w)) add(i, t); }
+      else RAY[i].forEach((ray, d) => { if (k === 'R' ? d > 3 : k === 'B' && d < 4) return; for (const t of ray) { if (!mine(a[t], w)) add(i, t); if (a[t]) break; } });
+    }
+    return out;
+  };
+  const twoOf = (a, [f, t]) => (a[f].toUpperCase() === 'P' && Math.abs(f - t) === 16 ? t : -1), name = (m) => sqOf(m[0]) + sqOf(m[1]), find = (a, w, x) => legal(a, w).find((m) => name(m) === x), stuck = (a, w, two) => !legal(a, w, two).length;
+  /** m を指すと、どう受けても、あと n 手（m を入れて）までに詰むか */
+  let hot = null;
+  const wins = (a, w, m, n) => {
+    const b = play(a, m), two = twoOf(a, m), chk = inCheck(b, !w);
+    if (n === 1 && !chk) return false;
+    const rs = legal(b, !w, two); if (!rs.length) return chk; if (n === 1) return false;
+    const h = hot, i = h ? rs.findIndex((r) => r[0] === h[0] && r[1] === h[1]) : -1; if (i > 0) rs.unshift(rs.splice(i, 1)[0]);
+    return rs.every((r) => { const c = play(b, r), ok = legal(c, w, twoOf(b, r)).some((x) => wins(c, w, x, n - 1)); if (!ok) hot = r; return ok; });
+  };
+  const mates = (a, w, n, two) => legal(a, w, two).filter((m) => wins(a, w, m, n)).map(name), threat = (a) => (inCheck(a, true) ? [] : [...new Set(mates(a, false, 1).map((x) => x.slice(2)))].sort());
+
+  const clean = (t) => String(t || '').replace(/<[^>]+>/g, ''), JA = { キング: 'K', クイーン: 'Q', ルーク: 'R', ビショップ: 'B', ナイト: 'N', ポーン: 'P' }, KIND = 'キング|クイーン|ルーク|ビショップ|ナイト|ポーン', SQ = '[a-h][1-8]', worthOf = (p) => ({ P: 1, N: 3, B: 3, R: 5, Q: 9 })[p.toUpperCase()] || 0;
+  const think = (b, depth, only) => C.deep.think(b, 'w', OPT, { depth, timeMs: 20000, only }), app = (b, m) => C.applyMove(b, m.slice(0, 2), m.slice(2, 4), OPT);
+  /** 駒の数が、ふつうの対局でありえる数か（ビショップは、マスの色ちがいで1枚ずつまで） */
+  const sane = (a) => [true, false].every((w) => { const own = all64.filter((i) => mine(a[i], w)), n = (k, f = () => true) => own.filter((i) => a[i].toUpperCase() === k && f(i)).length, dark = (i) => ((i & 7) + (i >> 3)) % 2 === 0; return n('K') === 1 && n('P') <= 8 && n('Q') <= 1 && n('R') <= 2 && n('N') <= 2 && n('B', dark) <= 1 && n('B', (i) => !dark(i)) <= 1 && !n('P', (i) => i < 8 || i > 55); });
+  /** 文に出てくる「f6 のナイト」が、盤（のどれか）に、本当にいるか */
+  const named = (id, text, boards) => { for (const [, q, k, end] of clean(text).matchAll(new RegExp(`(${SQ}) の(${KIND})(はいません|を取ってチェックしました)?`, 'g'))) { seTexts++; const here = boards.some((a) => a[no(q)].toUpperCase() === JA[k]); assert.ok(end ? !here : here, `${id}：「${q} の${k}」が、盤にいない（${clean(text)}）`); } };
+
+  const pass = (a) => a, LAST = 'チェックメイト';
+  for (const l of seCourse) l.steps.forEach((s, i) => {
+    const id = `${l.id} #${i + 1}`;
+    if (s.type === 'play') return;
+    if (s.type === 'teach') { if (s.board) { const a = arr(s.board.position); assert.ok(sane(a), `${id}：駒の数`); named(id, s.body, [a, ...legal(a, true).map((m) => play(a, m))]); assert.ok(inCheck(a, false) || !mates(a, true, 1).length || /詰ませ|次に、/.test(clean(s.body)), `${id}：説明の図に、気づいていない1手詰めがある`); } return; }
+    seProblems++;
+    const said = clean(s.prompt);
+    assert.ok(!/さっき|いま見つけ|前の問題|次の問題|もう1問|番の質問/.test(said + clean(JSON.stringify(s.plan || ''))), `${id}：1問だけ見ても、通じる文`);
+    if (s.type === 'quiz') {
+      assert.ok(s.choices.every((c, k) => (k === s.answer) !== !!c.why), `${id}：まちがいの理由`);
+      if (!s.board) return; const a = arr(s.board.position); assert.ok(sane(a) && !s.board.arrows.length, `${id}：駒の数・はじめから矢印が出ていないか`);
+      for (const r of s.after || []) assert.ok(legal(a, a[no(r.from)] < 'a').some((m) => name(m) === r.from + r.to) || reach(a, no(r.to), white(a[no(r.from)])).includes(no(r.from)) || RAY[no(r.from)].some((ray) => ray.includes(no(r.to))), `${id}：矢印 ${r.from}${r.to}`);
+      named(id, [s.prompt, s.why, ...s.choices.flatMap((c) => [c.t, c.why])].join('／'), [a, ...[true, false].flatMap((w) => legal(a, w).map((m) => play(a, m)))]);
+      return;
+    }
+    const a0 = arr(s.board); assert.ok(sane(a0) && (s.rule === 'runs' || !inCheck(a0, false)), `${id}：駒の数・黒がチェックされたままでないか`);
+    if (s.type === 'spots') {
+      // 穴・逃げられるマス・届く駒・詰まされるマスを、ここで求め直す
+      const w = (s.side || 'w') === 'w', king = kingOf(a0, w), front = (king & 7) < 4 ? [0, 1, 2] : [5, 6, 7], row = w ? 2 : 5, pawn = w ? 'P' : 'p', own = all64.filter((x) => mine(a0[x], w));
+      const want = { hole: () => front.map((x) => x + 8 * row).filter((x) => a0[x] !== pawn && !reach(a0, x, w).some((y) => a0[y] === pawn)), runs: () => legal(a0, w).filter((m) => m[0] === king).map((m) => m[1]), hit: () => legal(a0, w).filter((m) => m[1] === no(s.at)).map((m) => m[0]),
+        guard: () => reach(a0, no(s.at), w).filter((x) => x !== king), wall: () => own.filter((x) => s.at.some((t) => reach(a0, no(t), w).includes(x))), mate: () => threat(a0).map(no) }[s.rule]();
+      assert.equal([...new Set(want)].map(sqOf).sort().join(), [...spotAnswer(s, OPT)].sort().join(), `${id}：答え`);
+      const start = a0.slice(); if (s.rule === 'hole') for (const x of front) start[x + 8 * (w ? 1 : 6)] = pawn;   // 穴の問題は、動く前の壁のことも書いてある
+      return named(id, `${s.prompt}／${s.why}`, [a0, start]);
+    }
+    // ── 手順の問題 ──
+    assert.deepEqual([...semeErrors(s)], [], id);
+    const ways = semeWays(s), n0 = (s.line.length + 1) / 2, boards = [a0], count = { 1: '1手で', 2: '2手で', 3: '3手で' };
+    if (s.pre) { const p0 = arr(s.pre.board), m = find(p0, false, s.pre.move); assert.ok(m && sane(p0) && play(p0, m).join('.') === a0.join('.'), `${id}：はじめに見せる黒の手`); boards.push(p0); const [, t, k] = said.match(new RegExp(`(${SQ}) (?:で白の|の)(${KIND})(?:を取りました)`)) || []; assert.ok(t === s.pre.move.slice(2) && p0[no(t)] === JA[k], `${id}：取られた駒の名前`); }
+    const num = said.match(/([123])手で(?:チェックメイト|、次に詰む形)/); if (num) assert.equal(n0, Number(num[1]), `${id}：手数`);
+    if (/次に詰む形/.test(said) && !num) assert.ok(s.line.length === 3 && !inCheck(play(a0, find(a0, true, s.line[0])), false) && s.goal === 'mate', `${id}：次に詰む形`);
+    // 「g2 で詰ませようとしています」「e5 のポーンにねらわれています」など、問題の文が本当か
+    const aim = said.match(new RegExp(`(${SQ}) で詰ませようと|次にルークを (${SQ}) へ入れて|(${SQ}) をねらっています。詰まされないように`)); if (aim) assert.ok(aim[2] ? mates(a0, false, 1).some((x) => a0[no(x.slice(0, 2))] === 'r' && x.slice(2) === aim[2]) : threat(a0).includes(aim[1] || aim[3]), `${id}：黒のねらい（${threat(a0)}）`);
+    for (const [, q, k, by, j] of said.matchAll(new RegExp(`白の(?:(${SQ}) の)?(${KIND})が、(?:(${SQ}) の|黒の)(${KIND})(?:とナイト)?にねらわれて`, 'g'))) assert.ok(all64.some((t) => a0[t] === JA[k] && (!q || sqOf(t) === q) && reach(a0, t, false).some((f) => a0[f].toUpperCase() === JA[j] && (!by || sqOf(f) === by))), `${id}：ねらわれている駒`);
+    if (/あぶなくありません|あなたのキングをねらう黒の駒は、いません/.test(said)) assert.equal(threat(a0).join(), '', `${id}：あぶなくない`);
+    if (/タダで取れる黒の駒はなく/.test(said)) assert.deepEqual(legal(a0, true).filter((m) => a0[m[1]] && !legal(play(a0, m), false).some((r) => r[1] === m[1])).map(name), [], `${id}：タダで取れる黒の駒はない`);
+    if (/防げる手は、1つだけ/.test(said)) for (const m of legal(a0, true)) { const b = play(a0, m), ok = name(m) === s.line[0]; assert.equal(!mates(b, false, 2).length && C.deep.think(app(s.board, name(m)), 'b', OPT, { depth: 5, timeMs: 20000 }).score < 400, ok, `${id}：防げる手（${name(m)}）`); }
+    if (s.plan) { const safe = !threat(a0).length, c = s.plan.choices, t = clean(c[s.plan.answer].t); assert.ok(c.every((x, k) => (k === s.plan.answer) !== !!x.why) && (/自分のキングを守る/.test(t) ? !safe : /詰ませる/.test(t) || safe), `${id}：方針`); }
+
+    ways.forEach((w, wi) => {
+      let b = s.board, a = a0; const path = [a0], nm = `${id}${wi ? ` 受け${wi + 1}` : ''}`;
+      w.line.forEach((x, p) => {
+        if (p % 2 === 0 && p >= w.at) {
+          seMoves++;
+          const end = p === w.line.length - 1, k = semeNo(w, p), rest = (w.line.length - p + 1) / 2, or = end ? [...(w.or || [])] : [], ans = [x, ...or], loose = p / 2 < (s.loose || 0), at = `${nm} ${p + 1}手目`;
+          if (s.goal === 'mate' && !loose) {
+            // 答えの手だけが、その手数で必ず詰む。もっと短い詰みはない
+            const won = mates(a, true, rest); if (rest === 1) assert.ok(won.includes(x), `${at}：詰まない`); else { assert.equal(won.join(), x, `${at}：その手数で詰む手`); assert.equal(mates(a, true, rest - 1).join(), '', `${at}：もっと短い詰み`); }
+          } else {
+            // 得をする手・守る手は、アプリの読みで、ほかの手よりはっきり良い
+            const rest2 = C.allLegalMoves(b, 'w', OPT).filter((m) => !ans.includes(m.from + m.to)), good = Math.min(...ans.map((y) => think(b, 6, [{ from: y.slice(0, 2), to: y.slice(2, 4) }]).score)), other = think(b, 6, rest2).score;
+            assert.ok(s.soft ? good >= other - 60 : good >= other + 60, `${at}：答え ${good} ほかの手 ${other}`);
+            if (s.goal === 'safe') for (const y of ans) assert.equal(threat(play(a, find(a, true, y))).join(), '', `${at}：${y} で、詰みを防げていない`);
+          }
+          // まちがいの手：書いてあるものは全部、ほかは3つずつ。ひとことが本当か・見せる黒の手が、悪い手ではないか
+          const told = Object.keys(w.misses?.[k] || {}), won1 = mates(a, true, 1), rest3 = legal(a, true).map(name).filter((y) => !ans.includes(y) && !told.includes(y) && !won1.includes(y)), pick = [...told, ...rest3.filter((_, j) => j % Math.ceil(rest3.length / 3 || 1) === (seMoves % 5))];
+          for (const y of new Set(pick)) {
+            seReplies++;
+            const c = play(a, find(a, true, y)), stop = semeStop(s, w, p, b, y, OPT), here = `${at} ${y}`;
+            if (stop) { assert.ok(stop.head.startsWith('ステイル') ? stuck(c, false) && !inCheck(c, false) : end && !inCheck(c, false), `${here}：${stop.head}`); named(here, stop.text, [a, c]); continue; }
+            const r = semeWrong(s, w, p, b, y, OPT); if (!r.r) { assert.ok(/もっと早い手/.test(r.head), here); continue; }
+            const m = find(c, false, r.r.from + r.r.to); assert.ok(m, `${here}：黒の ${r.r.from}${r.r.to} が指せない`);
+            const d = play(c, m), text = clean(r.text), to = r.r.to; named(here, text, [a, c, d]); assert.ok(!/undefined|NaN/.test(text + r.head), here);
+            if (/チェックメイトされました/.test(r.head)) assert.ok(stuck(d, true) && inCheck(d, true), `${here}：詰まされていない`);
+            if (/キングに取られました/.test(r.head)) assert.ok(m[1] === no(y.slice(2)) && a[kingOf(a, false)] === c[m[0]], `${here}：キングで取っていない`);
+            if (/逃げられました/.test(r.head)) assert.ok(c[m[0]] === 'k' && !inCheck(d, false), `${here}：逃げていない`);
+            for (const [, q] of text.matchAll(new RegExp(`(?:ほかに、|や )(${SQ})(?= へも| など|や)`, 'g'))) assert.ok(find(c, false, sqOf(kingOf(c, false)) + q), `${here}：${q} へは逃げられない`);
+            if (/黒に取られました/.test(r.head) && !told.includes(y)) { const z = text.match(new RegExp(`(${SQ}) の(${KIND})を、(${SQ}) の(${KIND})に取られました`)); assert.ok(z && z[1] === to && c[no(to)] === JA[z[2]] && z[3] === r.r.from && c[no(z[3])].toUpperCase() === JA[z[4]], `${here}：取られた駒`); const cost = text.match(/差し引き(\d)点の損/); if (cost) assert.ok(Number(cost[1]) < worthOf(c[no(to)]) && Number(cost[1]) > 0, `${here}：差し引き`); }
+            const not = text.match(/これで、(\d)手では詰まなくなりました/); if (not) assert.ok(Number(not[1]) === rest && !mates(d, true, rest - 1).length, `${here}：まだ${not[1]}手で詰む`);
+            if (/もっと良い手|まで行ける手/.test(text) && !s.soft) assert.ok(s.goal !== 'mate' || !loose, here);
+            // 書いておいた黒の手は、いちばん良い手とくらべて、1点半より悪くない
+            if (w.replies?.[k]?.[y] && legal(c, false).length > 1) { const e = app(b, y), best = C.deep.think(e, 'b', OPT, { depth: 5, timeMs: 20000 }).score, got = C.deep.think(e, 'b', OPT, { depth: 5, timeMs: 20000, only: [{ from: r.r.from, to }] }).score; assert.ok(got >= best - 150, `${here}：見せる黒の手 ${r.r.from}${to}（${got}）が、良い手（${best}）ではない`); }
+          }
+          for (const t of [w.hints?.[k], w.leads?.[k]]) named(at, t, [a, play(a, find(a, true, x)), ...path]);
+        }
+        const mv = find(a, p % 2 === 0, x); assert.ok(mv, `${nm}：${x} が指せない`); a = play(a, mv); b = app(b, x); path.push(a); assert.equal(key(b), a.join('.'), `${nm}：${x} のあとの盤が、アプリとちがう`);
+        if (p % 2 === 1 && p >= w.at) named(nm, w.says?.[w.at ? (p - w.at) / 2 : (p - 1) / 2], path);
+      });
+      boards.push(...path);
+      if (s.goal === 'mate') assert.ok(stuck(a, false) && inCheck(a, false), `${nm}：最後に${LAST}になっていない`);
+      // どの受けにも、とどめが書いてあるか（本線と also のほかの受けは、同じとどめで詰む）
+      if (s.goal === 'mate' && w.line.length - w.at === (w.at ? 2 : 3) && !wi) {
+        const p1 = play(a0, find(a0, true, s.line[0])), fin = new Set(ways.filter((z) => z.at <= 1).map((z) => z.line[2]));
+        for (const r of legal(p1, false, twoOf(a0, find(a0, true, s.line[0])))) { const c = play(p1, r), won = mates(c, true, 1); assert.ok(won.length && (inCheck(p1, false) ? won.some((x) => fin.has(x)) : true), `${id}：黒の ${name(r)} のあとの、とどめ（${won}）`); }
+      }
+    });
+    named(id, [s.prompt, s.why, s.plan?.why, ...(s.plan?.choices || []).flatMap((c) => [c.t, c.why])].join('／'), boards);
+    for (const [k, o] of (s.misses || []).entries()) for (const [y, t] of Object.entries(o || {})) { let a = a0; s.line.slice(0, 2 * k).forEach((x, p) => { a = play(a, find(a, p % 2 === 0, x)); }); const c = play(a, find(a, true, y)); named(`${id} ${y}`, t, [a, c, ...legal(c, false).map((m) => play(c, m))]); }
+  });
+  assert.equal(pass(seProblems), 70, '問題の数');
+
+  // ── 練習の対局：途中の局面 ──
+  const info = (a) => all64.reduce((t, x) => t + (a[x] ? (white(a[x]) ? 1 : -1) * worthOf(a[x]) : 0), 0), minors = (a, w) => all64.filter((x) => mine(a[x], w) && 'NB'.includes(a[x].toUpperCase())).length, pawns = (a, w) => a.filter((p) => p === (w ? 'P' : 'p')).length;
+  assert.ok(chessScenes.attack.list.length === 6 && chessScenes.defend.list.length === 5);
+  for (const [kind, { list }] of Object.entries(chessScenes)) for (const [i, x] of list.entries()) {
+    const id = `${kind} ${i + 1}つ目`, b = chessScene(x), a = arr(b), best = think(b, 6).score, home = (w) => { const k = kingOf(a, w); return (k & 7) > 4 && (k >> 3) === (w ? 0 : 7); };
+    assert.ok(sane(a) && !inCheck(a, true) && !inCheck(a, false) && !mates(a, true, 1).length, `${id}：はじめの形`);
+    assert.ok(legal(a, true).every((m) => !a[m[1]] || worthOf(a[m[1]]) - (legal(play(a, m), false).some((r) => r[1] === m[1]) ? worthOf(a[m[0]]) : 0) < 3), `${id}：大きい駒が、タダで取れてしまう`);
+    if (kind === 'attack') { assert.ok(home(false) && info(a) >= -1 && info(a) <= 4 && !threat(a).length && best >= 80, `${id}：駒の差 ${info(a)}・白の読み ${best}`); }
+    else {
+      assert.ok(home(true) && info(a) >= 3 && threat(a).length, `${id}：駒の差 ${info(a)}・黒のねらい ${threat(a)}`);
+      const safe = legal(a, true).filter((m) => !threat(play(a, m)).length); assert.ok(safe.length && safe.length < legal(a, true).length && best >= 200, `${id}：防げる手 ${safe.length}・白の読み ${best}`);
+      if (/ナイト1枚/.test(x.hello)) assert.equal(minors(a, true) - minors(a, false), 1, `${id}：ナイト1枚の得`); if (/ポーン1枚、得/.test(x.hello)) assert.equal(pawns(a, true) - pawns(a, false), 1, `${id}：ポーン1枚の得`);
+    }
+    named(id, x.hello, [a]);
+  }
+  // 対局のめあて：攻めの駒が増えた・壁がくずれた・次に詰ませる形・詰みを防いだ、を見つける
+  const goalOf = (b, x, g) => { const after = app(b, x), m = { from: x.slice(0, 2), to: x.slice(2, 4) }; return checkGoals([g], { before: b, after, move: m, color: 'w', ctx: OPT })[0]; }, [s1, , s3] = chessScenes.attack.list.map(chessScene), d1 = chessScene(chessScenes.defend.list[0]);
+  assert.match(goalOf(s1, 'd3h7', 'chess.seme').what, /3枚から2枚に減りました/, 'めあて：壁'); assert.match(goalOf(s3, 'd1h5', 'chess.seme').what, /次に詰ませる形/, 'めあて：次に詰む形');
+  assert.match(goalOf(d1, 'g2g3', 'chess.uke').what, /h2 で詰まされる形でしたが、防ぎました（守り方：ポーンで道をふさぐ/, 'めあて：守る'); assert.ok(!goalOf(d1, 'a3a4', 'chess.uke') && !goalOf(d1, 'a3a4', 'chess.seme'), 'めあて：詰まされる手は、ほめない');
 }
 
 // ── 麻雀「鳴く？鳴かない？」 ──
@@ -3002,4 +3178,4 @@ let kouProblems = 0, kouWrong = 0, kouTurns = 0;
   }
 }
 
-console.log(`PASS: chapter order, lesson ids, ${notes} notes between similar lessons, ${wordCount} words (${wordFigs} figures checked against the rules), ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${kachiProblems} chess winning-endgame problems (${kachiSpots} positions and ${kachiWrong} wrong moves checked against an exact table), ${openProblems} chess first-ten-moves problems (${openReplies} replies and ${openNotes} comments on wrong moves checked), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${kiruProblems} mahjong what-to-discard problems (smallest margin ${kiruGap} tiles, ${kiruRoles} comments on discards checked), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${aigoma} shogi three-move mates with interpositions (${aigomaReplies} defences read), ${sanProblems} shogi mate-in-three problems (${sanReplies} defences read, ${sanShown} replies shown after wrong checks), ${kumiProblems} shogi castle-and-attack problems (${kumiReplies} replies and ${kumiNotes} comments on wrong moves checked), ${mamoriProblems} mahjong riichi-defence problems, ${ykProblems} mahjong yaku problems (${Object.entries(ykAsks).map(([k, n]) => `${k} ${n}`).join(', ')}), ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${raceProblems} go capture-race problems (${raceMovesRead} readings, ${raceNotes} numbers and comments checked), ${goProblems} go middle-game problems (${goRead} read by the engine), ${owProblems} go finishing and counting problems (${owRead} endgames read two ways), ${fuProblems} go full-board opening problems (${fuWrong} comments on wrong moves and ${fuMoves} opening moves of the computer checked), ${kouProblems} go ko-fight problems (${kouTurns} turns read by a second reader, ${kouWrong} comments on wrong moves checked), ${mayoiProblems} problems on hard decisions near and after tenpai (${mayoiTexts} statements in the texts checked, ${mayoiEngine} answers also asked to the game engine or the coach), ${fuuroProblems} problems on reading players who have called (${fuuroTexts} statements in the texts, ${fuuroShapes} waits shown for wrong tiles, ${P4.OPEN_SCENES.length} practice deals, ${fuuroTurns} coach comments checked)`);
+console.log(`PASS: chapter order, lesson ids, ${notes} notes between similar lessons, ${wordCount} words (${wordFigs} figures checked against the rules), ${chessProblems} chess piece-safety and tactics problems (smallest margin ${chessLow[0].toFixed(1)} at ${chessLow[1]}, ${chessReplies} replies shown after wrong moves), ${kachiProblems} chess winning-endgame problems (${kachiSpots} positions and ${kachiWrong} wrong moves checked against an exact table), ${openProblems} chess first-ten-moves problems (${openReplies} replies and ${openNotes} comments on wrong moves checked), ${seProblems} chess king-attack problems (${seMoves} answers searched with separate rules, ${seReplies} replies to wrong moves and ${seTexts} pieces named in the texts checked), ${nakiProblems} mahjong calling problems (smallest margin ${nakiLow[0]} points at ${nakiLow[1]}), ${kiruProblems} mahjong what-to-discard problems (smallest margin ${kiruGap} tiles, ${kiruRoles} comments on discards checked), ${problems} shogi tactics (smallest margin ${low[0].toFixed(1)} at ${low[1]}), ${guards} shogi king-safety problems, ${tsume} shogi mate-in-one problems (${shownReplies} replies shown after wrong checks), ${aigoma} shogi three-move mates with interpositions (${aigomaReplies} defences read), ${sanProblems} shogi mate-in-three problems (${sanReplies} defences read, ${sanShown} replies shown after wrong checks), ${kumiProblems} shogi castle-and-attack problems (${kumiReplies} replies and ${kumiNotes} comments on wrong moves checked), ${mamoriProblems} mahjong riichi-defence problems, ${ykProblems} mahjong yaku problems (${Object.entries(ykAsks).map(([k, n]) => `${k} ${n}`).join(', ')}), ${lifeProblems} go life-and-death problems (${lifeRead} readings), ${raceProblems} go capture-race problems (${raceMovesRead} readings, ${raceNotes} numbers and comments checked), ${goProblems} go middle-game problems (${goRead} read by the engine), ${owProblems} go finishing and counting problems (${owRead} endgames read two ways), ${fuProblems} go full-board opening problems (${fuWrong} comments on wrong moves and ${fuMoves} opening moves of the computer checked), ${kouProblems} go ko-fight problems (${kouTurns} turns read by a second reader, ${kouWrong} comments on wrong moves checked), ${mayoiProblems} problems on hard decisions near and after tenpai (${mayoiTexts} statements in the texts checked, ${mayoiEngine} answers also asked to the game engine or the coach), ${fuuroProblems} problems on reading players who have called (${fuuroTexts} statements in the texts, ${fuuroShapes} waits shown for wrong tiles, ${P4.OPEN_SCENES.length} practice deals, ${fuuroTurns} coach comments checked)`);

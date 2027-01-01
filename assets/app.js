@@ -1773,6 +1773,24 @@ const NS_APP = (async () => {
     }
     section('チェスの勝ちきる問題が、詰みまでの表と合っている', !kcFails.length, kcs, kcFails);
 
+    // チェス「キングを攻める」：手順が指せるか。まちがいの説明に書いた手が指せるか。詰みの問題は、書いた手数で詰み、もっと短い詰みがないか
+    prog.textContent = 'キングを攻める問題の検算中…';
+    await breathe();
+    const seFails = [];
+    let ses = 0;
+    for (const l of flat(GAMES.chess)) for (const [i, st] of l.steps.entries()) {
+      if (st.type !== 'seme') continue;
+      ses++;
+      for (const e of NS_LESSON.semeErrors(st)) seFails.push(`${l.id} #${i}：${e}`);
+      const k = (st.line.length + 1) / 2;
+      if (st.goal === 'mate' && !st.loose && k <= 2) {
+        if (!C.findForcedMate(st.board, 'w', { w: 8, h: 8 }, k, 4000)) seFails.push(`${l.id} #${i}：${k}手で詰まない`);
+        else if (k > 1 && C.findForcedMate(st.board, 'w', { w: 8, h: 8 }, k - 1, 2000)) seFails.push(`${l.id} #${i}：もっと短い詰みがある`);
+      }
+      await breathe();
+    }
+    section('チェスのキングを攻める問題が、盤と合っている', !seFails.length, ses, seFails);
+
     // 2-3. 将棋の1手詰め：詰む手が答えの1つだけか。詰まない王手には、見せる相手の手があるか。「詰んでいますか？」の問題は、防ぎ方が1種類だけか
     prog.textContent = '1手詰めの検算中…';
     await breathe();
